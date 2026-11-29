@@ -29,16 +29,16 @@
       {
         "check": "present",
         "role": "testbench",
-        "path": "tb/lane_mix.py",
+        "path": "tb/lane_modmatrix.py",
         "passed": true,
-        "content_hash": "sha256:e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2"
+        "content_hash": "sha256:514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3"
       },
       {
         "check": "present",
         "role": "testbench",
-        "path": "tb/lane_modmatrix.py",
+        "path": "tb/lane_normreplay.py",
         "passed": true,
-        "content_hash": "sha256:514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3"
+        "content_hash": "sha256:a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132"
       },
       {
         "check": "present",
@@ -73,7 +73,7 @@
         "role": "testbench",
         "path": "tb/run_tb.py",
         "passed": true,
-        "content_hash": "sha256:d640811fde4227f24b4d0d19e75e6b5692bbfaef8e5580cea241d66d83310fe3"
+        "content_hash": "sha256:44e6007409c59c2752262a2b204280bf403f1f6d99b2c82852acf9b7047435f0"
       },
       {
         "check": "present",
@@ -229,7 +229,7 @@
         "path": "evidence/item9-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:6e4584554ce0c9292af16fa04e4188e2d4e7194176a7bc36ba99750d8187fc07"
+      "content_hash": "sha256:aa5851ad7ee2e4a0146874a894a39b066b139f2906209fe44de442d9b035afa0"
     }
   }
 }
