@@ -6,6 +6,34 @@ Merged PRs and closed issues from the initial 30-day maintenance window. These e
 
 - [2026-09](work_log/WORK_LOG_2026-09.md)
 
+## Entries
+
+### 2026-11-29
+
+- **PR #600**: chore: resync installed Loom surfaces
+
+### 2026-11-28
+
+- **Issue #575** (closed): Compute each channel mean once in the mixer variance check
+- **PR #577**: perf(spectral): compute each mixer channel mean once
+- **Issue #585** (closed): Split the self-contained square/saw VCO (vco2) lane out of tb/run_tb.py into a sibling module
+- **PR #588**: refactor: move the square/saw VCO testbench lane out of run_tb.py into lane_vco2.py
+- **Issue #595** (closed): Trim 79 unused lane re-exports from tb/run_tb.py
+- **PR #596**: refactor: trim unused lane imports from the testbench runner
+- **Issue #593** (closed): Split the self-contained patch-control (patch) lane out of tb/run_tb.py into a sibling module
+- **PR #594**: refactor: move the patch-control lane out of run_tb.py into lane_patch.py
+- **Issue #591** (closed): Derive the noise reference stream once per sound index in the receipt loop
+- **PR #592**: perf: reuse noise receipt streams by full sound index
+
+### 2026-11-27
+
+- **Issue #589** (closed): Split the self-contained sine VCO (vco) lane out of tb/run_tb.py into a sibling module
+- **PR #590**: refactor: move the sine VCO lane out of run_tb.py into lane_vco.py
+- **Issue #580** (closed): Return a failing exit status when noise constants emission raises
+- **PR #582**: fix: return exit status 1 when noise constants emission fails
+- **Issue #586** (closed): Consolidate duplicated safety gates, atomic JSON writer, and CLI dispatch across the Explorer modules
+- **PR #587**: refactor: share the Explorer safety gates, atomic JSON writer and CLI dispatch
+
 ### 2026-11-26
 
 - **PR #574**: refactor: extract the modmatrix testbench lane into lane_modmatrix.py
@@ -351,36 +379,4 @@ Merged PRs and closed issues from the initial 30-day maintenance window. These e
 
 - **PR #218**: ci: fork-gate every Blacksmith runner label — fork PRs to GitHub-hosted
 - **PR #251**: ci: move off Blacksmith to GitHub-hosted runners (operator decision 2026-09-30, D5)
-
-### 2026-09-29
-
-- **Issue #247** (closed): Consolidate 31 duplicated sha256/digest helper functions across 28 files
-- **PR #249**: refactor: extract shared sha256/digest helpers into torchsynth_voice.digest
-- **PR #250**: refactor: route review_directed_phase digest through torchsynth_voice.digest
-
-### 2026-09-28
-
-- **Issue #3** (closed): [Epic #1] Phase plan: qualify the canonical CPU reference
-- **Issue #5** (closed): [Epic #1] Phase plan: directed fixtures and scorecard contract
-- **Issue #56** (closed): [Epic #2] Phase plan: reusable substrate and RTL architecture
-- **Issue #207** (closed): Amend DR-0010 + protocol docs: codify transport-declared-only noise-stream digest (operator decision recorded)
-- **Issue #222** (closed): Renovate misconfigured: proposes incompatible bumps to pinned Python versions
-- **Issue #225** (closed): Repin drifted path:line citations in the accepted DR chain (DR-0010 x2, DR-0008 C9)
-- **Issue #230** (closed): renovate.json5 fails validation: "uv" is not a supported Renovate manager
-- **Issue #233** (closed): Repair the remaining +9-line drifted DR-0003 citations behind one DR-0008 / choice-register digest rebinding
-- **Issue #235** (closed): spec record: the completeness-scan exclusion paragraph enumerates two skips but the literal scan carries four
-- **Issue #236** (closed): Consolidate duplicated RTL mutation-runner boilerplate in tb/run_tb.py
-- **Issue #239** (closed): Remove orphaned one-shot script: tools/render_format_sweep_results.py
-- **Issue #242** (closed): Remove 5 unused functions in torchsynth_voice: dead code with zero call sites
-- **PR #226**: docs: close the directed-fixture and scorecard phase with a generated review
-- **PR #228**: feat(spec): consolidate the canonical CPU reference phase and enforce it in CI (#3)
-- **PR #229**: chore(renovate): stop proposing bumps to intentional Python pins
-- **PR #234**: docs(spec): anchor DR-0010's record-to-record citations by section, not line (#225)
-- **PR #237**: docs: record declared-only noise-stream digest decision (DR-0010 amendment)
-- **PR #238**: refactor(tb): extract shared run_rtl_mutation skeleton for the seven RTL mutation runners
-- **PR #240**: docs: fix undercount of check_dispatch_profile_sites scan exclusions
-- **PR #241**: docs(spec): anchor the remaining DR-0003 citations on sections and rebind the DR-0008 / choice-register digests
-- **PR #244**: refactor: remove five unused torchsynth_voice helpers
-- **PR #245**: chore: remove orphaned one-shot format-sweep table renderer
-- **PR #246**: ci: move short and scheduled jobs off Blacksmith to GitHub-hosted
 
