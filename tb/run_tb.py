@@ -60,9 +60,7 @@ from tb_harness import (  # noqa: E402,F401  (re-exported for consumers)
     write_lut_memh,
 )
 
-from torchsynth_voice import directed as dr  # noqa: E402
 from torchsynth_voice import golden_vectors as gv  # noqa: E402
-from torchsynth_voice import mix_golden as mx  # noqa: E402
 from torchsynth_voice import noise_stream_golden as nsg  # noqa: E402
 from torchsynth_voice.fixed_voice import (  # noqa: E402
     AcceptedFormats,
