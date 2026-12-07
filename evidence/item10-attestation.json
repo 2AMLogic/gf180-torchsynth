@@ -17,14 +17,14 @@
         "role": "hygiene",
         "path": ".github/workflows/ci.yml",
         "passed": true,
-        "content_hash": "sha256:e854079e97e85b7ec0bc7512904406bf98b5b036ec18659b1be66d099fd2857a"
+        "content_hash": "sha256:04a248ade5a89a21499e4fbc18844397b196312f8123eaf7da1aa893599085e0"
       },
       {
         "check": "present",
         "role": "hygiene",
         "path": ".github/workflows/tb-sim.yml",
         "passed": true,
-        "content_hash": "sha256:b987549c9b23cf0affc43e369e818be2fd52c9438f26ee709c64af55b94b657b"
+        "content_hash": "sha256:23a0a785581bb47dfd97227a5e50e6b9dfe6c13a5a995833d4b39874f094cfec"
       },
       {
         "check": "present",

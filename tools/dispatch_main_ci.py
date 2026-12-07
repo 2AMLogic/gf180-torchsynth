@@ -73,6 +73,8 @@ SUITES: dict[str, dict[str, Any]] = {
             "sim-selftest (3.13)",
             "sim-lanes-vco",
             "sim-lanes-engines",
+            "sim-lanes-noise",
+            "sim-lanes-mix",
             "oneshot-tail-chain",
             "oneshot-whole-voice",
             "rtl-module-qualification",
