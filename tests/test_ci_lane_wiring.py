@@ -761,6 +761,8 @@ class TestWorkflowBudgetsFitTheHostedLimit(unittest.TestCase):
         "sim-selftest",
         "sim-lanes-vco",
         "sim-lanes-engines",
+        "sim-lanes-noise",
+        "sim-lanes-mix",
         "oneshot-tail-chain",
         "oneshot-whole-voice",
         "rtl-module-qualification",
@@ -778,7 +780,9 @@ class TestWorkflowBudgetsFitTheHostedLimit(unittest.TestCase):
             with self.subTest(job=name):
                 self.assertGreaterEqual(len(job["steps"]), 3)
         self.assertEqual(len(jobs["sim-lanes-vco"]["steps"]), 3 + 2)
-        self.assertEqual(len(jobs["sim-lanes-engines"]["steps"]), 3 + 7)
+        self.assertEqual(len(jobs["sim-lanes-engines"]["steps"]), 3 + 4)
+        self.assertEqual(len(jobs["sim-lanes-noise"]["steps"]), 3 + 1)
+        self.assertEqual(len(jobs["sim-lanes-mix"]["steps"]), 3 + 2)
 
     def test_every_job_and_step_budget_fits(self):
         self.assertEqual(_budget_violations(self.text), [])
@@ -851,7 +855,7 @@ class TestWorkflowBudgetsFitTheHostedLimit(unittest.TestCase):
         # One job carrying all nine lanes at the original 400-minute cap.
         mutated = _mutate(
             self, self.text,
-            "    timeout-minutes: 200\n", "    timeout-minutes: 400\n",
+            "    timeout-minutes: 130\n", "    timeout-minutes: 400\n",
         )
         self.assertTrue(any(
             "sim-lanes-engines: job cap 400 >=" in v
@@ -919,8 +923,17 @@ class TestLaneInventoryIsPinned(unittest.TestCase):
         self.assertEqual(
             lanes_in("sim-lanes-engines"),
             sorted("python3 tb/run_tb.py %s" % lane for lane in (
-                "adsr", "patch", "lfo", "modmatrix", "noise", "mix",
-                "normreplay",
+                "adsr", "patch", "lfo", "modmatrix",
+            )),
+        )
+        self.assertEqual(
+            lanes_in("sim-lanes-noise"),
+            ["python3 tb/run_tb.py noise"],
+        )
+        self.assertEqual(
+            lanes_in("sim-lanes-mix"),
+            sorted("python3 tb/run_tb.py %s" % lane for lane in (
+                "mix", "normreplay",
             )),
         )
 
@@ -1051,8 +1064,8 @@ class TestNoFailureMasking(unittest.TestCase):
     def test_rejects_job_level_continue_on_error(self):
         mutated = _mutate(
             self, self.text,
-            "    timeout-minutes: 200\n",
-            "    timeout-minutes: 200\n    continue-on-error: true\n",
+            "    timeout-minutes: 130\n",
+            "    timeout-minutes: 130\n    continue-on-error: true\n",
         )
         self.assertTrue(any(
             "continue-on-error" in v for v in _masking_violations(mutated)

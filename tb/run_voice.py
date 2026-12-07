@@ -58,8 +58,12 @@ hardware-playback or sound-fidelity claim is made or implied.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
+import contextlib
 import hashlib
+import io
 import json
+import multiprocessing
 import os
 import shutil
 import subprocess
@@ -1494,25 +1498,37 @@ def voice_run_baseline_unit(ctx: dict, workdir: Path) -> dict:
     return {"ok": baseline_ok}
 
 
-def voice_run_hash_unit(ctx: dict, workdir: Path) -> dict:
-    """Stage 2: two clean full-length simulations must be artifact-hash
-    identical (determinism). The first run's hashes are the record's
-    ``artifact_hashes``."""
+def voice_run_hash_attempt(ctx: dict, workdir: Path, attempt: int) -> dict:
+    """One clean full-length simulation of the artifact-hash case."""
 
     case = voice_derive_case_cached(ctx, VOICE_HASH_CASE)
-    digests = []
-    for attempt in (1, 2):
-        d = workdir / ("hash-%d" % attempt)
-        d.mkdir(parents=True, exist_ok=True)
-        voice_write_case(d, 0, case)
-        voice_simulate(d, 1)
-        digests.append(voice_artifact_hashes(d))
+    d = workdir / ("hash-%d" % attempt)
+    d.mkdir(parents=True, exist_ok=True)
+    voice_write_case(d, 0, case)
+    voice_simulate(d, 1)
+    return voice_artifact_hashes(d)
+
+
+def _finish_hash_unit(digests: list) -> dict:
+    """Compare two clean full-length artifact hash maps and report."""
+
     hash_ok = digests[0] == digests[1]
     print("artifact hashes %s: two clean full-length simulations %s "
           "(%d files) -> %s"
           % (VOICE_HASH_CASE, "identical" if hash_ok else "DIFFER",
              len(digests[0]), "OK" if hash_ok else "FAIL"))
     return {"ok": hash_ok, "artifact_hashes": digests[0]}
+
+
+def voice_run_hash_unit(ctx: dict, workdir: Path) -> dict:
+    """Stage 2: two clean full-length simulations must be artifact-hash
+    identical (determinism). The first run's hashes are the record's
+    ``artifact_hashes``."""
+
+    digests = [
+        voice_run_hash_attempt(ctx, workdir, attempt) for attempt in (1, 2)
+    ]
+    return _finish_hash_unit(digests)
 
 
 def voice_run_replay_unit(ctx: dict, workdir: Path) -> dict:
@@ -1728,15 +1744,124 @@ def voice_assemble_record(profile: str, plan: list, formats, identity: dict,
     }
 
 
-def voice(workdir: Path, profile: str = VOICE_PROFILE) -> int:
+#: Default worker cap for auto-parallel single-process runs.
+DEFAULT_MAX_JOBS = 8
+#: Shared read-only state inherited copy-on-write by forked worker processes.
+_WORKER_STATE = {}
+
+
+def _resolve_jobs(jobs) -> int:
+    """Resolve ``--jobs`` to a positive integer worker count."""
+
+    if jobs is None:
+        return max(1, min(os.cpu_count() or 1, DEFAULT_MAX_JOBS))
+    if jobs < 1:
+        raise ValueError("--jobs must be >= 1, got %r" % (jobs,))
+    return int(jobs)
+
+
+def _run_capturing(command: list, cwd: Path) -> None:
+    """Subprocess runner for parallel workers: captures simulator output into
+    ``sys.stdout`` so each unit's transcript replays in deterministic order."""
+
+    print("+ %s" % " ".join(command))
+    completed = subprocess.run(
+        command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True,
+    )
+    if completed.stdout:
+        sys.stdout.write(completed.stdout)
+    if completed.returncode != 0:
+        raise subprocess.CalledProcessError(
+            completed.returncode, command, output=completed.stdout,
+        )
+
+
+def _precompute_for_units(units: list, ctx: dict, expect_cache: dict) -> None:
+    """Pre-derive every referenced case and mutation expectation once in the
+    parent process so forked workers share them copy-on-write."""
+
+    specs_by_label = {s["label"]: s for s in voice_mutant_specs()}
+    for unit in units:
+        if unit.startswith("case:"):
+            voice_derive_case_cached(ctx, unit[len("case:"):])
+        elif unit == UNIT_BINDING_BASELINE:
+            voice_derive_case_cached(ctx, VOICE_MUTATION_BINDING_CASE)
+        elif unit == UNIT_HASH:
+            voice_derive_case_cached(ctx, VOICE_HASH_CASE)
+        elif unit == UNIT_REPLAY:
+            voice_derive_case_cached(ctx, VOICE_MUTATION_BYPASS_CASE)
+            voice_derive_case_cached(ctx, VOICE_HASH_CASE)
+        elif unit.startswith("mut:"):
+            spec = specs_by_label[unit[len("mut:"):]]
+            case = voice_derive_case_cached(ctx, spec["case"])
+            key = (case["id"], spec["walk"])
+            if key not in expect_cache:
+                expect_cache[key] = voice_expected(case, spec["walk"])
+
+
+def _voice_parallel_tasks(units: list) -> list:
+    """Expand ``units`` into independent simulation tasks, scheduled longest
+    (full-length 176,400-sample sims) first for balanced worker utilization."""
+
+    full_muts = {
+        voice_unit_mut(s["label"])
+        for s in voice_mutant_specs()
+        if s["walk"] == AUDIO_SAMPLES
+    }
+    long_tasks = []
+    short_tasks = []
+    for unit in units:
+        if unit == UNIT_HASH:
+            long_tasks.append(("hash-attempt", 1))
+            long_tasks.append(("hash-attempt", 2))
+        elif unit.startswith("case:") or unit in full_muts:
+            long_tasks.append(("unit", unit))
+        else:
+            short_tasks.append(("unit", unit))
+    return long_tasks + short_tasks
+
+
+def _worker_run_task(task: tuple) -> tuple:
+    """Run one independent simulation task in a forked worker process.
+
+    Returns ``(result, captured_stdout)``. ``_run`` is rebound only inside this
+    child process so the parent's binding stays untouched.
+    """
+
+    global _run
+    ctx = _WORKER_STATE["ctx"]
+    workdir = _WORKER_STATE["workdir"]
+    expect_cache = _WORKER_STATE["expect_cache"]
+    kind, key = task
+    saved_run = _run
+    buf = io.StringIO()
+    _run = _run_capturing
+    try:
+        with contextlib.redirect_stdout(buf):
+            if kind == "unit":
+                result = voice_run_unit(key, ctx, workdir, expect_cache)
+            elif kind == "hash-attempt":
+                result = voice_run_hash_attempt(ctx, workdir, key)
+            else:
+                raise AssertionError("unknown task kind: %r" % (kind,))
+    finally:
+        _run = saved_run
+    return result, buf.getvalue()
+
+
+def voice(workdir: Path, profile: str = VOICE_PROFILE, jobs=None) -> int:
     """Issue #79 flow: the integrated whole-voice top vs the frozen model.
 
     Single-process: every unit of the profile in flow order, one record at
     the end. The units are exactly :func:`voice_planned_units`' names -- the
     same set shard mode runs and merge mode requires -- so the three modes
-    are one flow, not three.
+    are one flow, not three. When ``jobs`` resolves to > 1 on a fork-capable
+    platform, independent simulations run concurrently in isolated per-unit
+    subdirectories and their transcripts are replayed in exact flow order.
     """
 
+    effective_jobs = _resolve_jobs(jobs)
     ctx = voice_context(profile)
     plan = ctx["plan"]
     print("VOICE profile %s: %d cases through the INTEGRATED WHOLE-VOICE top "
@@ -1750,8 +1875,50 @@ def voice(workdir: Path, profile: str = VOICE_PROFILE) -> int:
     expect_cache = {}
     units = voice_planned_units(profile, ctx["cases"])
     case_unit_count = len(plan)
+
+    use_parallel = (
+        effective_jobs > 1
+        and len(units) > 1
+        and "fork" in multiprocessing.get_all_start_methods()
+    )
+    task_results = {}
+    if use_parallel:
+        _precompute_for_units(units, ctx, expect_cache)
+        tasks = _voice_parallel_tasks(units)
+        worker_count = min(effective_jobs, len(tasks))
+        sys.stdout.flush()
+        sys.stderr.flush()
+        _WORKER_STATE.clear()
+        _WORKER_STATE["ctx"] = ctx
+        _WORKER_STATE["workdir"] = workdir
+        _WORKER_STATE["expect_cache"] = expect_cache
+        mp_ctx = multiprocessing.get_context("fork")
+        try:
+            with concurrent.futures.ProcessPoolExecutor(
+                max_workers=worker_count, mp_context=mp_ctx,
+            ) as pool:
+                futures = {
+                    pool.submit(_worker_run_task, task): task for task in tasks
+                }
+                for future in concurrent.futures.as_completed(futures):
+                    task = futures[future]
+                    try:
+                        task_results[task] = future.result()
+                    except subprocess.CalledProcessError as exc:
+                        if exc.output:
+                            sys.stdout.write(exc.output)
+                            sys.stdout.flush()
+                        raise
+        finally:
+            _WORKER_STATE.clear()
+
     for unit in units[:case_unit_count]:
-        payloads[unit] = voice_run_unit(unit, ctx, workdir, expect_cache)
+        if use_parallel:
+            payload, log_text = task_results[("unit", unit)]
+            sys.stdout.write(log_text)
+            payloads[unit] = payload
+        else:
+            payloads[unit] = voice_run_unit(unit, ctx, workdir, expect_cache)
 
     # 1/1a. Branch and peak-envelope coverage, from the case payloads.
     diagnostics = {cid: payloads[voice_unit_case(cid)] for cid, _ in plan}
@@ -1779,7 +1946,19 @@ def voice(workdir: Path, profile: str = VOICE_PROFILE) -> int:
               % (profile, envelope["observed_peaks"]))
 
     for unit in units[case_unit_count:]:
-        payloads[unit] = voice_run_unit(unit, ctx, workdir, expect_cache)
+        if use_parallel:
+            if unit == UNIT_HASH:
+                d1, log1 = task_results[("hash-attempt", 1)]
+                d2, log2 = task_results[("hash-attempt", 2)]
+                sys.stdout.write(log1)
+                sys.stdout.write(log2)
+                payloads[unit] = _finish_hash_unit([d1, d2])
+            else:
+                payload, log_text = task_results[("unit", unit)]
+                sys.stdout.write(log_text)
+                payloads[unit] = payload
+        else:
+            payloads[unit] = voice_run_unit(unit, ctx, workdir, expect_cache)
 
     record = voice_assemble_record(
         profile, plan, ctx["formats"], voice_tool_identity(), payloads)
@@ -2052,7 +2231,13 @@ def main(argv=None) -> int:
     parser.add_argument("--list-units", action="store_true",
                         help="print the planned unit names for --profile, "
                              "one per line, and exit")
+    parser.add_argument("--jobs", "-j", type=int, default=None, metavar="N",
+                        help="parallel simulation workers for single-process "
+                             "runs (default: auto up to %d from CPU count; "
+                             "1 for serial)" % DEFAULT_MAX_JOBS)
     args = parser.parse_args(argv)
+    if args.jobs is not None and args.jobs < 1:
+        parser.error("--jobs must be >= 1")
     modes = [("shard", args.unit is not None),
              ("merge", args.merge_units is not None),
              ("list", args.list_units)]
@@ -2092,9 +2277,14 @@ def main(argv=None) -> int:
             # Absolute from here on: printed artifact paths stay meaningful
             # after the simulator has chdir'd, and the record names a real
             # location.
-            return voice(args.workdir.resolve(), args.profile)
+            workdir = args.workdir.resolve()
+            if args.jobs is None:
+                return voice(workdir, args.profile)
+            return voice(workdir, args.profile, jobs=args.jobs)
         with tempfile.TemporaryDirectory(prefix="tb-voice-") as tmp:
-            return voice(Path(tmp), args.profile)
+            if args.jobs is None:
+                return voice(Path(tmp), args.profile)
+            return voice(Path(tmp), args.profile, jobs=args.jobs)
     except VoiceCaptureIntegrityError as error:
         return voice_inconclusive(error)
 
