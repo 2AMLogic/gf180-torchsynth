@@ -10,6 +10,8 @@ Merged PRs and closed issues from the initial 30-day maintenance window. These e
 
 ### 2026-11-29
 
+- **Issue #597** (closed): Split the self-contained normalization-replay (normreplay) lane out of tb/run_tb.py into a sibling module
+- **PR #599**: refactor: move normreplay out of run_tb.py into lane_normreplay.py
 - **PR #600**: chore: resync installed Loom surfaces
 
 ### 2026-11-28
