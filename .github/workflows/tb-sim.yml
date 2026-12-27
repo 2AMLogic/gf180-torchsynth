@@ -446,8 +446,10 @@ jobs:
     # of the committed record, a full run compared with that record (lane
     # verdicts + RTL/vector/test hashes; tool versions are provenance, not
     # compared), then the per-lane negative controls (each planted RTL fault
-    # must make its cocotb test fail). klayout-tools is pinned to a commit
-    # because the published release has no `-o/--outdir`.
+    # must make its cocotb test fail). klayout-tools is pinned to the PyPI
+    # release that forwards `testbench.plusargs` on the cocotb path
+    # (klayout-tools#6906): the ROM-reading DUTs take their table from
+    # `+lut=` exactly as under tb/run_tb.py, so no hashed RTL changed (#525).
     #
     # Budgets are ~3x the measured local wall-clock (lanes ~35 min, negative
     # controls ~30 min on an 8-core dev host with iverilog 13.0; the hosted
@@ -460,16 +462,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         timeout-minutes: 5
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         timeout-minutes: 5
         with:
           python-version: "3.12"
       - name: Install Icarus Verilog (PDK-free)
         timeout-minutes: 10
-        run: sudo apt-get update && sudo apt-get install -y iverilog
-      - name: Install klt with cocotb (pinned commit)
+        run: tools/ci_apt_install.sh iverilog
+      - name: Install klt with cocotb (pinned release)
         timeout-minutes: 10
-        run: python3 -m pip install "klayout-tools[functional-verification] @ git+https://github.com/2AMLogic/klayout-tools@a7b27571bbf82be6075b18320bcc110198f35ac0"
+        run: python3 -m pip install "klayout-tools[functional-verification]==0.10.13"
       - name: Committed functional-verification record is fresh against the tree
         timeout-minutes: 5
         run: python3 tb/klt/run_lanes.py check
@@ -482,7 +484,7 @@ jobs:
       - name: Upload functional-verification evidence
         if: always()
         timeout-minutes: 5
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: klt-functional-verification-evidence
           path: out/klt-fv/report.json

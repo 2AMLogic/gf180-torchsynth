@@ -79,6 +79,7 @@ from torchsynth_voice.fixedpoint.rounding import (  # noqa: E402
 )
 from torchsynth_voice.fixedpoint.schedule import ScheduleNotAccepted  # noqa: E402
 from torchsynth_voice.format_sweep import (  # noqa: E402
+    FixedControlPath,  # noqa: F401  (re-exported for the tb/klt lanes)
     quantize_params,  # noqa: F401  (re-exported for tb/run_voice.py)
 )
 
@@ -417,7 +418,8 @@ def _emitted_constants_match(
 
 # Bind each lane after defining its shared core and import its entry point
 # for the command table in main. run_voice needs the ADSR DUT path, and
-# harness tests reference the vector and budget helpers.
+# harness tests reference the vector and budget helpers. The tb/klt cocotb
+# lanes (issue #388) read the case writer and deriver off this module.
 import lane_adsr  # noqa: E402
 
 lane_adsr.bind_core(sys.modules[__name__])
@@ -425,7 +427,9 @@ from lane_adsr import (  # noqa: E402
     ADSR_DUT_SV,  # noqa: F401
     ADSR_VECTOR_DIR,  # noqa: F401
     adsr,
+    adsr_derive_case,  # noqa: F401
     adsr_load_vectors,  # noqa: F401
+    adsr_write_case,  # noqa: F401
     check_adsr_budget,  # noqa: F401
 )
 
@@ -450,7 +454,8 @@ from lane_lfo import (  # noqa: E402
 
 
 # run_voice imports both modulation-matrix DUT paths. Tests reference the
-# vector loader and mutation cap. ReExportTest pins the route order.
+# vector loader and mutation cap. ReExportTest pins the route order. The
+# tb/klt cocotb lanes (issue #388) read the case helpers off this module.
 import lane_modmatrix  # noqa: E402
 
 lane_modmatrix.bind_core(sys.modules[__name__])
@@ -461,14 +466,19 @@ from lane_modmatrix import (  # noqa: E402
     MM_VECTOR_DIR,  # noqa: F401
     MOD_MATRIX_INPUTS,  # noqa: F401
     MOD_MATRIX_OUTPUTS,  # noqa: F401
+    mm_check_case,  # noqa: F401
+    mm_derive_case,  # noqa: F401
     mm_load_vectors,  # noqa: F401
+    mm_simulate,  # noqa: F401
+    mm_write_case,  # noqa: F401
     modmatrix,
 )
 
 
 # main handles VCO capture errors, and the mix lane loads the VCO receipt.
 # The integrated runners and VCO tests use the paths, model aliases and
-# simulation helpers through run_tb.
+# simulation helpers through run_tb. The tb/klt cocotb lanes (issue #388)
+# read the directed-vector deriver and the case checker off it.
 import lane_vco  # noqa: E402
 
 lane_vco.bind_core(sys.modules[__name__])
@@ -479,10 +489,13 @@ from lane_vco import (  # noqa: E402
     VCO_RECEIPT_PATH,  # noqa: F401
     VcoCaptureIntegrityError,
     mm,  # noqa: F401
+    sine_derive_vector,  # noqa: F401
     sine_load_vectors,  # noqa: F401
     vco,
+    vco_check_case,  # noqa: F401
     vco_check_sim_log,  # noqa: F401
     vco_derive_case,  # noqa: F401
+    vco_expected_ops,  # noqa: F401
     vco_load_receipt,
     vco_read_captures,  # noqa: F401
     vco_simulate,  # noqa: F401
@@ -493,7 +506,9 @@ from lane_vco import (  # noqa: E402
 
 
 # The normreplay lane uses the patch frame builders, model and scheduler.
-# Retain the protocol helpers referenced elsewhere in the repository.
+# Retain the protocol helpers referenced elsewhere in the repository. The
+# tb/klt cocotb lanes (issue #388) read the shared scenario plan, the
+# output parser and the simulate seam they replace off this module.
 import lane_patch  # noqa: E402
 
 lane_patch.bind_core(sys.modules[__name__])
@@ -504,6 +519,7 @@ from lane_patch import (  # noqa: E402
     PATCH_DUT_SV,
     RENDER_DIGEST_A,
     RENDER_DIGEST_B,
+    RENDER_SMALL_CLIP_BYTES,  # noqa: F401
     SeqCounter,
     compare_run,  # noqa: F401
     crc16_ccitt_false,  # noqa: F401
@@ -514,6 +530,9 @@ from lane_patch import (  # noqa: E402
     patch,
     patch_anchor_words,
     patch_build_model,
+    patch_plan,  # noqa: F401
+    patch_read_outputs,  # noqa: F401
+    patch_simulate,  # noqa: F401
     render_full_tx,
     render_hello,
     render_trigger_frame,
@@ -524,7 +543,9 @@ from lane_patch import (  # noqa: E402
 
 # The normreplay lane reads the constants package, the noise receipt and
 # the emission check off the shared core. run_oneshot and run_voice
-# import the mutation seams, the DUT path and nrg through run_tb.
+# import the mutation seams, the DUT path and nrg through run_tb. The
+# tb/klt cocotb lane (issue #388) reads the replay case, the status
+# expectation, the run writer and nr off it.
 import lane_normreplay  # noqa: E402
 
 lane_normreplay.bind_core(sys.modules[__name__])
@@ -533,11 +554,15 @@ from lane_normreplay import (  # noqa: E402
     NORMREPLAY_ALWAYS_ON_ANCHOR,  # noqa: F401
     NORMREPLAY_ALWAYS_ON_MUTANT,  # noqa: F401
     NORMREPLAY_DUT_SV,  # noqa: F401
+    NORMREPLAY_REPLAY_CASE,  # noqa: F401
     NORMREPLAY_WRONG_PEAK_ANCHOR,  # noqa: F401
     NORMREPLAY_WRONG_PEAK_MUTANT,  # noqa: F401
     NORMREPLAY_WRONG_RECIPROCAL_ANCHOR,  # noqa: F401
     NORMREPLAY_WRONG_RECIPROCAL_MUTANT,  # noqa: F401
     normreplay,
+    normreplay_expected_status,  # noqa: F401
+    normreplay_write_run,  # noqa: F401
+    nr,  # noqa: F401
     nrg,  # noqa: F401
 )
 

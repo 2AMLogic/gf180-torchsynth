@@ -796,26 +796,36 @@ every bench still ends in `$finish` exactly as before. Every `TB-ERROR` path
 still calls `$finish`, which leaves the cocotb test unfinished and is reported
 as a failure.
 
-Cold start (no host tool is modified; cocotb lives in a throwaway venv):
+The four lanes whose DUT reads a ROM (`anchor`, `vco`, `vco2`, `lfo`) pass
+`testbench.plusargs` (`+lut=<name>`, a bare file name the test module stages
+in the simulator's working directory, exactly as `tb/run_tb.py` does; the
+DUT's plusarg buffer is 128 characters, so never an absolute path). That
+field reached the cocotb path in `klayout-tools` 0.10.0 (klayout-tools#6906),
+which is why these lanes need that release or later: the DUT modules under
+`tb/sv/` are byte-identical to `main`, so the RTL hashed by the whole-voice
+and synthesis-feasibility records is untouched; only the `tb_*.sv` benches
+carry the opt-in `klt_done` flag. `lfo_vca_engine.sv` prefers `+ctl_lut=`
+and falls back to `+lut=`; the lane keeps the `+lut=` the Icarus lane passes.
+
+Cold start (no host tool is modified; klt and cocotb live in a throwaway venv):
 
 ```bash
-python3 -m venv .venv-cocotb && .venv-cocotb/bin/pip install "cocotb==2.1.0"
-# klt runs cocotb inside its own interpreter, so put cocotb on its path:
-export PYTHONPATH=$PWD/.venv-cocotb/lib/python3.*/site-packages   # match klt's Python
-klt functional-verification tb/klt/adsr.request.json -o /tmp/klt-adsr --format json
+uv venv .venv-klt -p 3.12 && uv pip install --python .venv-klt/bin/python "klayout-tools[functional-verification]==0.10.13"
+.venv-klt/bin/klt functional-verification tb/klt/adsr.request.json -o /tmp/klt-adsr --format json
 python3 tb/klt/run_lanes.py run --out /tmp/klt-fv --write sim/evidence/functional-verification-modules-v1.json
 python3 tb/klt/run_lanes.py negative-controls --out /tmp/klt-fv --merge sim/evidence/functional-verification-modules-v1.json
 python3 tb/klt/run_lanes.py check          # no simulation: record hashes vs the tree
 ```
 
-(or `uvx --from "klayout-tools[functional-verification]" klt ...` when that
-release supports `-o`; CI pins a `klayout-tools` commit instead.)
 `klt` needs `iverilog` on `PATH`; missing cocotb, `klt` or `iverilog` refuses
 (non-zero) and never reads as a pass. The driver also refuses a report with zero
-tests, any skipped test, or a missing/empty `results.xml`.
+tests, any skipped test, a missing/empty `results.xml`, or one whose
+`results.xml` digest differs from the report's own (the 0.10 report envelope).
 
 The committed record is `sim/evidence/functional-verification-modules-v1.json`.
 It carries per-lane RTL source, vector, request and test-module hashes, the
+harness hashes (`tb/run_tb.py`, `tb/lane_*.py`, `tb/tb_harness.py`,
+`tb/klt/*_lane.py`), the plusargs, the
 tool versions (klt, cocotb, Icarus), the git identity of the run, the negative
 controls (one deliberate RTL fault per lane that must make its cocotb test
 fail), and the declared gaps: the whole-voice one-shot top, the one-shot tail

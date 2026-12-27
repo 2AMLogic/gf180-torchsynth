@@ -12,6 +12,7 @@ from pathlib import Path
 
 import cocotb
 
+from klt_lane import lane_modmatrix
 from klt_lane import run_tb as rt
 from klt_lane import wait_for_bench
 
@@ -32,13 +33,13 @@ for _run, _case_id in enumerate(CASE_IDS):
 
 def _read_captures():
     """Reuse ``mm_simulate``'s capture parser; the simulation already ran."""
-    originals = (rt._compile_iverilog, rt._run)
-    rt._compile_iverilog = lambda *a, **k: WORKDIR / "unused.vvp"
-    rt._run = lambda *a, **k: None
+    originals = (lane_modmatrix._compile_iverilog, lane_modmatrix._run)
+    lane_modmatrix._compile_iverilog = lambda *a, **k: WORKDIR / "unused.vvp"
+    lane_modmatrix._run = lambda *a, **k: None
     try:
-        return rt.mm_simulate(WORKDIR, "iverilog", len(CASE_IDS), None)
+        return lane_modmatrix.mm_simulate(WORKDIR, "iverilog", len(CASE_IDS), None)
     finally:
-        rt._compile_iverilog, rt._run = originals
+        lane_modmatrix._compile_iverilog, lane_modmatrix._run = originals
 
 
 @cocotb.test()

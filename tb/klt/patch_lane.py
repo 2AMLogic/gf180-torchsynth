@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from klt_lane import lane_patch
 from klt_lane import run_tb as rt
 from klt_lane import wait_for_bench
 
@@ -54,8 +55,8 @@ async def check(dut, selected, clip_bytes):
             WORKDIR / ("run%d_final.txt" % index),
         )
 
-    original = rt.patch_simulate
-    rt.patch_simulate = recorded
+    original = lane_patch.patch_simulate
+    lane_patch.patch_simulate = recorded
     try:
         failed = [
             key
@@ -64,5 +65,5 @@ async def check(dut, selected, clip_bytes):
                                   "iverilog", run_model, rt.PATCH_DUT_SV, checks)
         ]
     finally:
-        rt.patch_simulate = original
+        lane_patch.patch_simulate = original
     assert not failed, "RTL disagrees with the patch-control mirror: %s" % failed

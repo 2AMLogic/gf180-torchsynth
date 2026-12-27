@@ -9,7 +9,8 @@
   ],
   "hdl_toplevel": "tb",
   "testbench": {
-    "module": "test_vco2"
+    "module": "test_vco2",
+    "plusargs": ["+lut=lut_quarter_cos.memh"]
   },
   "options": {
     "timescale": [

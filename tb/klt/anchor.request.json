@@ -7,6 +7,9 @@
     "../sv/tb_lut_sine_dut.sv"
   ],
   "hdl_toplevel": "tb",
-  "testbench": {"module": "test_anchor"},
+  "testbench": {
+    "module": "test_anchor",
+    "plusargs": ["+lut=lut_quarter_cos.memh"]
+  },
   "options": {"timescale": ["1ns", "1ps"], "defines": {"KLT_COCOTB": "1"}}
 }

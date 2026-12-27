@@ -7,6 +7,7 @@ has a registered negative control whose mutation site still exists, the
 default (non-cocotb) bench behaviour is intact, and the committed record's
 hashes match the tree.
 """
+import hashlib
 import importlib.util
 import json
 import re
@@ -18,6 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 KLT_DIR = ROOT / "tb" / "klt"
 RECORD = ROOT / "sim/evidence/functional-verification-modules-v1.json"
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "tb"))
 
 _spec = importlib.util.spec_from_file_location("run_lanes", KLT_DIR / "run_lanes.py")
 run_lanes = importlib.util.module_from_spec(_spec)
@@ -84,6 +87,58 @@ class VerdictRefusesAnythingButACleanPassTest(unittest.TestCase):
             run_lanes.verdict(_good_report(), None)
 
 
+class ResultsXmlEnvelopeTest(unittest.TestCase):
+    """klt 0.10 names ``results.xml`` as a ``{path, scope, sha256}`` envelope."""
+
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self.outdir = Path(self._dir.name)
+        self.xml = self.outdir / "results_icarus.xml"
+        self.xml.write_text("<testsuites/>", encoding="utf-8")
+
+    def _report(self, **results_xml):
+        report = _good_report()
+        report["environment"] = {"engine": "icarus", "results_xml": {
+            "path": None, "scope": "external",
+            "sha256": "sha256:" + hashlib.sha256(self.xml.read_bytes()).hexdigest(),
+        }}
+        report["environment"]["results_xml"].update(results_xml)
+        return report
+
+    def test_the_file_is_found_by_klt_layout_and_its_digest_returned(self):
+        path, digest = run_lanes.results_xml_file(self._report(), self.outdir)
+        self.assertEqual(path, self.xml)
+        self.assertEqual(digest, hashlib.sha256(self.xml.read_bytes()).hexdigest())
+
+    def test_a_digest_that_differs_from_the_report_is_refused(self):
+        with self.assertRaises(run_lanes.LaneRefused):
+            run_lanes.results_xml_file(
+                self._report(sha256="sha256:" + "0" * 64), self.outdir
+            )
+
+    def test_a_report_without_the_envelope_is_refused(self):
+        # klt < 0.10 named the file by a bare path; nothing is assumed about it.
+        report = _good_report()
+        report["environment"] = {"engine": "icarus", "results_xml": str(self.xml)}
+        with self.assertRaises(run_lanes.LaneRefused):
+            run_lanes.results_xml_file(report, self.outdir)
+
+    def test_a_missing_file_is_refused(self):
+        report = self._report()
+        self.xml.unlink()
+        with self.assertRaises(run_lanes.LaneRefused):
+            run_lanes.results_xml_file(report, self.outdir)
+
+    def test_an_empty_file_the_report_agrees_on_still_fails_the_verdict(self):
+        self.xml.write_text("", encoding="utf-8")
+        report = self._report()
+        path, digest = run_lanes.results_xml_file(report, self.outdir)
+        self.assertEqual(digest, hashlib.sha256(b"").hexdigest())
+        with self.assertRaises(run_lanes.LaneRefused):
+            run_lanes.verdict(report, path)
+
+
 class LaneRegistryTest(unittest.TestCase):
     def test_the_ten_named_lanes_are_present_or_declared(self):
         # `patch` is two lanes (one bench elaboration per NOISE_CLIP_BYTES).
@@ -119,6 +174,76 @@ class LaneRegistryTest(unittest.TestCase):
                 self.assertEqual(request["options"]["defines"].get("KLT_COCOTB"), "1")
                 self.assertEqual(request["testbench"]["module"], "test_%s" % lane)
                 self.assertIn(request["hdl_toplevel"], ("tb", "tb_patch_control"))
+
+    #: DUT modules that load a table from the ``+lut=`` plusarg, and the bare
+    #: name the lane's test module stages in the simulator's working directory.
+    ROM_READERS = {
+        "anchor": ("lut_sine_dut.sv", "lut_quarter_cos.memh"),
+        "vco": ("sine_vco_engine.sv", "lut_quarter_cos.memh"),
+        "vco2": ("quarter_wave_lut.sv", "lut_quarter_cos.memh"),
+        "lfo": ("lfo_vca_engine.sv", "lut.memh"),
+    }
+    PLUSARG_CHARS = 128  # ``reg [1023:0] lut_file`` in every ROM reader (#278)
+
+    def test_every_rom_reading_lane_passes_the_lut_plusarg_and_only_those_do(self):
+        # The plusarg is klt's (``testbench.plusargs``, klayout-tools#6906):
+        # no DUT carries a cocotb-only LUT fallback.
+        for lane in run_lanes.lanes_available():
+            request = json.loads(
+                (KLT_DIR / ("%s.request.json" % lane)).read_text(encoding="utf-8")
+            )
+            plusargs = request["testbench"].get("plusargs", [])
+            readers = [self.ROM_READERS[name][0] for name in self.ROM_READERS
+                       if any(s.endswith("/" + self.ROM_READERS[name][0])
+                              for s in request["sources"])]
+            with self.subTest(lane=lane):
+                if lane in self.ROM_READERS:
+                    self.assertIn(self.ROM_READERS[lane][0],
+                                  [Path(s).name for s in request["sources"]])
+                    self.assertEqual(readers, [self.ROM_READERS[lane][0]])
+                    staged = self.ROM_READERS[lane][1]
+                    self.assertEqual(plusargs, ["+lut=" + staged])
+                    # The test module stages that very name in the simulator cwd.
+                    self.assertIn(staged, re.findall(
+                        r'"([^"\n]*)"',
+                        (KLT_DIR / ("test_%s.py" % lane)).read_text("utf-8")))
+                else:
+                    self.assertEqual(readers, [])
+                    self.assertEqual(plusargs, [])
+
+    def test_no_plusarg_is_absolute_or_longer_than_the_dut_buffer(self):
+        for lane in run_lanes.lanes_available():
+            request = json.loads(
+                (KLT_DIR / ("%s.request.json" % lane)).read_text(encoding="utf-8")
+            )
+            for plusarg in request["testbench"].get("plusargs", []):
+                with self.subTest(lane=lane, plusarg=plusarg):
+                    self.assertRegex(plusarg, r"^\+[A-Za-z_][A-Za-z0-9_]*=")
+                    value = plusarg.split("=", 1)[1]
+                    self.assertNotIn("/", value)
+                    self.assertNotIn("..", value)
+                    self.assertLessEqual(len(plusarg), self.PLUSARG_CHARS)
+
+    def test_the_rom_reading_duts_carry_no_cocotb_fallback(self):
+        # Byte-identical to the ``tb/run_tb.py`` flow: without ``+lut=`` the
+        # DUT must still report the missing plusarg and finish.
+        for lane, (dut, _name) in self.ROM_READERS.items():
+            text = (ROOT / "tb/sv" / dut).read_text(encoding="utf-8")
+            with self.subTest(dut=dut):
+                self.assertNotIn("KLT_COCOTB", text)
+                self.assertIn("$value$plusargs(\"lut=%s\"", text)
+                self.assertIn("reg [1023:0] lut_file", text)
+
+    def test_every_helper_the_lanes_read_off_run_tb_is_re_exported(self):
+        # ``tb/run_tb.py`` re-exports the lane helpers (#583); a name dropped
+        # from that list would only surface inside a cocotb run.
+        import run_tb
+
+        for path in sorted(KLT_DIR.glob("*.py")):
+            for name in sorted(set(re.findall(r"\brt\.([A-Za-z_][A-Za-z_0-9]*)",
+                                              path.read_text("utf-8")))):
+                with self.subTest(path=path.name, name=name):
+                    self.assertTrue(hasattr(run_tb, name))
 
 
 class BenchesKeepTheirDefaultFinishTest(unittest.TestCase):

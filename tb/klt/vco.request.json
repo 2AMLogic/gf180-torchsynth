@@ -8,7 +8,8 @@
   ],
   "hdl_toplevel": "tb",
   "testbench": {
-    "module": "test_vco"
+    "module": "test_vco",
+    "plusargs": ["+lut=lut_quarter_cos.memh"]
   },
   "options": {
     "timescale": [

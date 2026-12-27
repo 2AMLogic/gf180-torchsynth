@@ -7,6 +7,11 @@ bench's time-0 ``initial`` block opens them), waits for the bench's
 compares the captures with the same golden-vector code ``tb/run_tb.py``
 uses. A bench that ends early through ``$finish`` (every TB-ERROR path) leaves
 the test unfinished, which cocotb reports as a failure.
+
+``run_tb`` re-exports every lane helper these modules call. A lane that
+replaces a simulation seam (``lane_mix``, ``lane_modmatrix``, ``lane_patch``)
+patches the lane module that defines it, because ``run_tb`` only re-exports
+a reference to the same function.
 """
 from __future__ import annotations
 
@@ -20,6 +25,9 @@ sys.path.insert(0, str(TB_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
 import run_tb  # noqa: E402,F401  (imported for lane helpers; no side effects)
+import lane_mix  # noqa: E402
+import lane_modmatrix  # noqa: E402
+import lane_patch  # noqa: E402
 from cocotb.triggers import RisingEdge, Timer  # noqa: E402
 
 

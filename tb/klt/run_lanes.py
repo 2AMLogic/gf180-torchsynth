@@ -16,6 +16,11 @@ Exit status: 0 every requested lane passed; 1 a lane failed or an expected
 failure did not happen; 3 a required tool (klt, cocotb, iverilog) is missing,
 so nothing ran. An unrun check is never a pass.
 
+Needs a ``klt`` release that forwards ``testbench.plusargs`` on the cocotb
+path (``klayout-tools`` 0.10.0+, klayout-tools#6906): the ROM-reading DUTs
+take their table from ``+lut=`` exactly as under ``tb/run_tb.py``, so no
+hashed RTL carries a cocotb-only fallback.
+
 Scope: sample-exact functional agreement of the listed RTL modules with the
 frozen fixed-point model's golden vectors, simulated by Icarus Verilog. It
 claims no synthesis, SDF, post-route, hardware or sound-fidelity result.
@@ -192,9 +197,16 @@ def lane_identity(lane: str) -> dict:
     return {
         "request_sha256": sha256_file(KLT_DIR / ("%s.request.json" % lane)),
         "test_module_sha256": sha256_file(KLT_DIR / ("test_%s.py" % lane)),
+        # The lane helpers live in tb/run_tb.py and the tb/lane_*.py /
+        # tb/tb_harness.py modules it re-exports; all of them decide the verdict.
         "harness_sha256": {
             rel(p): sha256_file(p)
-            for p in (*sorted(KLT_DIR.glob("*_lane.py")), TB_ROOT / "run_tb.py")
+            for p in (
+                *sorted(KLT_DIR.glob("*_lane.py")),
+                *sorted(TB_ROOT.glob("lane_*.py")),
+                TB_ROOT / "run_tb.py",
+                TB_ROOT / "tb_harness.py",
+            )
         },
         "rtl_sha256": {rel(p): sha256_file(p) for p in sources},
         "vector_sha256": {rel(p): sha256_file(p) for p in vector_files(lane)},
@@ -220,6 +232,29 @@ def verdict(report: dict, results_xml: Path | None) -> None:
         })
     if results_xml is None or not results_xml.is_file() or results_xml.stat().st_size == 0:
         raise LaneRefused("results.xml is missing or empty")
+
+
+def results_xml_file(report: dict, outdir: Path) -> tuple:
+    """Locate ``results.xml``; return ``(path, sha256 hex)`` or refuse.
+
+    ``klt`` 0.10 (report schema 4) names the file as a ``{path, scope,
+    sha256}`` envelope whose ``path`` is ``null`` for an output directory
+    outside the repo, so the file is found by klt's own layout
+    (``results_<engine>.xml``) and its digest must equal the envelope's.
+    """
+    env = report.get("environment") or {}
+    envelope = env.get("results_xml")
+    engine = env.get("engine") or report.get("engine")
+    if not isinstance(envelope, dict) or not engine:
+        raise LaneRefused("report carries no results.xml envelope (klt < 0.10?)")
+    path = outdir / ("results_%s.xml" % engine)
+    digest = sha256_file(path) if path.is_file() else None
+    want = (envelope.get("sha256") or "").removeprefix("sha256:")
+    if want and digest != want:
+        raise LaneRefused(
+            "results.xml digest %s differs from the report's %s" % (digest, want)
+        )
+    return path, digest
 
 
 def tool_versions() -> dict:
@@ -279,7 +314,7 @@ def run_lane(lane: str, out: Path) -> dict:
     outdir.mkdir(parents=True)
     report = run_klt(KLT_DIR / ("%s.request.json" % lane), outdir)
     env = report.get("environment") or {}
-    results_xml = Path(env["results_xml"]) if env.get("results_xml") else None
+    results_xml, digest = results_xml_file(report, outdir)
     verdict(report, results_xml)
     record = {
         "lane": lane,
@@ -292,7 +327,8 @@ def run_lane(lane: str, out: Path) -> dict:
         "engine": env.get("engine"),
         "engine_version": env.get("engine_version"),
         "cocotb_version": env.get("cocotb_version"),
-        "results_xml_sha256": sha256_file(results_xml),
+        "plusargs": env.get("plusargs"),
+        "results_xml_sha256": digest,
     }
     record.update(lane_identity(lane))
     return record

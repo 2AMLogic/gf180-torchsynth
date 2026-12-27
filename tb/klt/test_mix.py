@@ -13,6 +13,7 @@ from pathlib import Path
 
 import cocotb
 
+from klt_lane import lane_mix
 from klt_lane import run_tb as rt
 from klt_lane import wait_for_bench
 
@@ -38,13 +39,13 @@ for _run, (_case_id, _fz) in enumerate(PLAN):
 
 def _read_captures():
     """Reuse ``mix_simulate``'s capture parser; the simulation already ran."""
-    originals = (rt._compile_iverilog, rt._run)
-    rt._compile_iverilog = lambda *a, **k: WORKDIR / "unused.vvp"
-    rt._run = lambda *a, **k: None
+    originals = (lane_mix._compile_iverilog, lane_mix._run)
+    lane_mix._compile_iverilog = lambda *a, **k: WORKDIR / "unused.vvp"
+    lane_mix._run = lambda *a, **k: None
     try:
-        return rt.mix_simulate(WORKDIR, "iverilog", len(PLAN), None)
+        return lane_mix.mix_simulate(WORKDIR, "iverilog", len(PLAN), None)
     finally:
-        rt._compile_iverilog, rt._run = originals
+        lane_mix._compile_iverilog, lane_mix._run = originals
 
 
 @cocotb.test()
