@@ -33,13 +33,13 @@ jobs:
           # "cannot run" and FAILS rather than passing vacuously, so this
           # depth is what lets it be a check at all. The pack is ~27 MiB.
           fetch-depth: 0
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python }}
       - name: Compile source
         run: python -m compileall -q src tests tools
       - name: Test
-        run: python -m unittest discover -s tests -v
+        run: python tools/run_unittest_parallel.py -s tests -v
       - name: Check manifests
         run: python tools/check_contract.py
 

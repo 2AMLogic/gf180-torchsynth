@@ -26,6 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "env/release-era"))
+sys.path.insert(0, str(ROOT / "tests"))
 
 from torchsynth_voice import mutations  # noqa: E402
 from torchsynth_voice import mutations_signal  # noqa: E402
@@ -34,6 +35,7 @@ from torchsynth_voice import signal_voice_ops as ops  # noqa: E402
 from torchsynth_voice.mutations import MutationError  # noqa: E402
 
 import mutation_worker_signal as worker  # noqa: E402
+from fake_torch import FakeModule, FakeTensor, FakeTorch  # noqa: E402
 
 CATALOG = mutations.load_seam_catalog(ROOT / mutations.SEAM_CATALOG_PATH)
 DOCUMENT = json.loads((ROOT / "spec/reference/trace-registry-v1.json").read_text())
@@ -90,7 +92,7 @@ class InventoryBindingTests(unittest.TestCase):
     def test_adapter_dispositions_equal_the_manifest_exactly(self):
         counts = sr.require_inventory_match(MANIFEST)
         self.assertEqual(counts, {"runtime_cell": 9, "second_detector": 2, "composition": 1,
-                                  "refusal": 1, "deferred_unmeasured": 4})
+                                  "refusal": 1, "deferred_unmeasured": 7})
         from_manifest = {e["id"]: e["disposition"] for e in MANIFEST["inventory"] if e["family"] == "signal"}
         self.assertEqual(from_manifest, sr.ADAPTER_DISPOSITIONS)
 
@@ -116,7 +118,7 @@ class InventoryBindingTests(unittest.TestCase):
 
     def test_wrong_revision_or_digest_refuses(self):
         for mutate in (
-            lambda m: m.update(revision=2),
+            lambda m: m.update(revision=m["revision"] - 1),
             lambda m: m["frozen_inventory_digest"].update(sha256="0" * 64),
             lambda m: m["inventory"].pop(),
         ):
@@ -160,6 +162,10 @@ class PlanBindingTests(unittest.TestCase):
         for entry_id in ("signal:norm.always_on", "signal:norm.off", "signal:norm.wrong_peak",
                          "signal:norm.wrong_reciprocal"):
             with self.assertRaisesRegex(MutationError, "deferred_unmeasured.*AQ-1"):
+                sr.cell_plan(MANIFEST, entry_id, "global-0", CATALOG)
+        for entry_id in ("signal:gain.db (minus 1 dB)", "signal:clip.truncate_step",
+                         "signal:clip.truncate_step vs clip.round_step (directed distinction)"):
+            with self.assertRaisesRegex(MutationError, "deferred_unmeasured.*DR-0015"):
                 sr.cell_plan(MANIFEST, entry_id, "global-0", CATALOG)
         with self.assertRaisesRegex(MutationError, "second detector"):
             sr.cell_plan(MANIFEST, "signal:osc.tuning_shift (property)", "global-0", CATALOG)
@@ -608,9 +614,13 @@ class ReportValidationTests(unittest.TestCase):
         (refusal,) = self.report["refusals"]
         self.assertEqual((refusal["entry_id"], refusal["status"]),
                          ("signal:normalization-decision-replacement", "refused"))
-        self.assertEqual(self.report["deferred_unmeasured"],
-                         ["signal:norm.always_on", "signal:norm.off", "signal:norm.wrong_peak",
-                          "signal:norm.wrong_reciprocal"])
+        self.assertEqual(
+            sorted(self.report["deferred_unmeasured"]),
+            sorted(["signal:norm.always_on", "signal:norm.off", "signal:norm.wrong_peak",
+                    "signal:norm.wrong_reciprocal", "signal:gain.db (minus 1 dB)",
+                    "signal:clip.truncate_step",
+                    "signal:clip.truncate_step vs clip.round_step (directed distinction)"]),
+        )
         for trace, verdicts in self.report["controls"].items():
             self.assertEqual(set(verdicts.values()), {"PASS"}, trace)
         self.assertEqual(set(self.report["controls"]), {"mixer.pre_normalization", "vco_1.post_vca", "vco_2.post_vca"})
@@ -662,9 +672,11 @@ class ReportValidationTests(unittest.TestCase):
         self.assertNotIn(("signal:osc.phase_offset (property)", "global-31", 1), mixed)
         one_repeat = {k: v for k, v in outcomes.items() if k[2] == 1}
         self.assertEqual(validator.runtime_kill_totals(signal_only, one_repeat)["kills"], 0)
-        with self.assertRaisesRegex(MutationError, "another campaign revision"):
-            sr.campaign_outcomes(dict(self.report, campaign=dict(self.report["campaign"],
-                                                                 frozen_inventory_sha256="0" * 64)))
+        for stale in ({"frozen_inventory_sha256": "0" * 64},
+                      {"revision": MANIFEST["revision"] - 1}):
+            campaign = dict(self.report["campaign"], **stale)
+            with self.subTest(stale=stale), self.assertRaisesRegex(MutationError, "another campaign revision"):
+                sr.campaign_outcomes(dict(self.report, campaign=campaign))
 
     def assertRefused(self, mutate, pattern):
         records = copy.deepcopy(self.process.records)
@@ -742,113 +754,8 @@ class ReportValidationTests(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Fake tensor backend: just enough of the Torch surface the signal session
-# uses (slot read/write, clone, hooks) to exercise its mechanics without Torch.
+# Per-family fake voice over the shared fake tensor backend (fake_torch.py).
 # ---------------------------------------------------------------------------
-
-
-class _Device:
-    type = "cpu"
-
-
-class _Truth:
-    def __init__(self, value):
-        self.value = value
-
-    def all(self):
-        return self.value
-
-
-class FakeTensor:
-    dtype = "float32"
-    device = _Device()
-
-    def __init__(self, values, offset=0, length=None, width=None):
-        self.values = values
-        self.offset = offset
-        self.length = len(values) if length is None else length
-        self.width = width
-
-    def __getitem__(self, index):
-        if self.width is None:
-            return FakeTensor(self.values, self.offset + index, 1)
-        return FakeTensor(self.values, self.offset + index * self.width, self.width)
-
-    def __setitem__(self, index, value):
-        self.values[self.offset + index] = value
-
-    def detach(self):
-        return self
-
-    def contiguous(self):
-        return self
-
-    def numpy(self):
-        return self
-
-    def tobytes(self):
-        return self.values[self.offset:self.offset + self.length].tobytes()
-
-    def copy_(self, other):
-        self.values[self.offset:self.offset + self.length] = other.values[other.offset:other.offset + other.length]
-        return self
-
-    def clone(self):
-        return FakeTensor(array.array("f", self.values[self.offset:self.offset + self.length]),
-                          0, self.length, self.width)
-
-
-class _NoGrad:
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *args):
-        return False
-
-
-class FakeTorch:
-    float32 = "float32"
-
-    @staticmethod
-    def isfinite(tensor):
-        return _Truth(all(math.isfinite(x) for x in tensor.values[tensor.offset:tensor.offset + tensor.length]))
-
-    @staticmethod
-    def tensor(values, dtype=None):
-        return FakeTensor(array.array("f", values))
-
-    @staticmethod
-    def no_grad():
-        return _NoGrad()
-
-
-class _Handle:
-    def __init__(self, hooks, hook):
-        self.hooks, self.hook = hooks, hook
-
-    def remove(self):
-        if self.hook in self.hooks:
-            self.hooks.remove(self.hook)
-
-
-class FakeModule:
-    def __init__(self, fail_hook=False):
-        self.hooks = []
-        self.fail_hook = fail_hook
-        self.registrations = 0
-
-    def register_forward_hook(self, hook):
-        self.registrations += 1
-        if self.fail_hook and self.registrations > 1:
-            # The passive capture registers first; the session's hook fails.
-            raise RuntimeError("partial setup failure")
-        self.hooks.append(hook)
-        return _Handle(self.hooks, hook)
-
-    def __call__(self, inputs, result):
-        for hook in list(self.hooks):
-            hook(self, inputs, result)
-        return result
 
 
 class FakeRange:

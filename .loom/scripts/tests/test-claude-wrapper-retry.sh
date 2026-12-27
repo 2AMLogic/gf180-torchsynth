@@ -4,10 +4,9 @@
 #
 # WHY THIS EXISTS, AND WHY IT IS NOT A PORT
 #
-# `claude-wrapper.sh` is 1,675 code lines and had NO dedicated test suite.
-# .loom/docs/file-size-policy.md names it as the one port target whose logic
-# exists only in shell: "retry/backoff lives ONLY here -- the retry policy
-# itself, which is application logic".
+# `claude-wrapper.sh` is 1,675 code lines and had NO dedicated test suite. It
+# is the one port target whose logic exists only in shell: retry/backoff lives
+# ONLY here -- the retry policy itself, which is application logic.
 #
 # Every port epic #7810 has landed used one method: keep the script's black-box
 # suite and run its assertions unchanged against the Rust, as the equivalence
@@ -46,16 +45,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPTS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 WRAPPER="$SCRIPTS_DIR/claude-wrapper.sh"
 
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-NC='\033[0m'
-
-TESTS_RUN=0
-TESTS_PASSED=0
-TESTS_FAILED=0
-
-pass() { TESTS_RUN=$((TESTS_RUN + 1)); TESTS_PASSED=$((TESTS_PASSED + 1)); echo -e "  ${GREEN}PASS${NC}: $1"; }
-fail() { TESTS_RUN=$((TESTS_RUN + 1)); TESTS_FAILED=$((TESTS_FAILED + 1)); echo -e "  ${RED}FAIL${NC}: $1"; }
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/assert.sh"
 
 # assert_pred <fn> <expect 0|1> <output> <exit_code> <msg>
 assert_pred() {
@@ -66,17 +56,6 @@ assert_pred() {
         pass "$msg"
     else
         fail "$msg (wanted $want, got $got)"
-    fi
-}
-
-assert_eq() {
-    local expected="$1" actual="$2" msg="$3"
-    if [[ "$expected" == "$actual" ]]; then
-        pass "$msg"
-    else
-        fail "$msg"
-        echo "    Expected: '$expected'"
-        echo "    Actual:   '$actual'"
     fi
 }
 
@@ -246,6 +225,31 @@ _excl() { # <phrase> <expected: "e d s" triple> <label>
 _excl "You have hit your weekly limit"        "1 0 0" "exhaustion"
 _excl "OAuth token has expired"               "0 1 0" "auth-dead"
 _excl "maximum number of concurrent sessions" "0 0 1" "session-limit"
+
+echo
+echo "--- _exhaustion_phrase: the reason string recorded for a rotation ---"
+# Feeds grep a here-string rather than a pipe: under `set -o pipefail` an
+# early-exiting `grep -q` SIGPIPEs its producer once the output outgrows the
+# pipe buffer, the pipeline reports 141, and the first branch below is skipped
+# for exactly the large outputs a real session produces (#17626).
+assert_eq "usage/plan limit modal (RATE_LIMIT_ABORT)" "$(_exhaustion_phrase 'RATE_LIMIT_ABORT')" \
+    "the RATE_LIMIT_ABORT sentinel is named in short output"
+assert_eq "usage/plan limit modal (RATE_LIMIT_ABORT)" \
+    "$(_exhaustion_phrase "RATE_LIMIT_ABORT
+$(seq 1 100000)")" \
+    "the RATE_LIMIT_ABORT sentinel is named when it leads output far larger than a pipe buffer"
+assert_eq "usage/plan limit modal (RATE_LIMIT_ABORT)" \
+    "$(_exhaustion_phrase "$(seq 1 100000)
+RATE_LIMIT_ABORT")" \
+    "the RATE_LIMIT_ABORT sentinel is named when it ends output far larger than a pipe buffer"
+assert_eq "hit your weekly limit" \
+    "$(_exhaustion_phrase "You have hit your weekly limit
+$(seq 1 100000)")" \
+    "a limit phrase leading large output still yields the classifier's phrase"
+assert_eq "usage limit" "$(_exhaustion_phrase "$(seq 1 100000)")" \
+    "the no-match branch yields the generic phrase on large output"
+assert_eq "usage limit" "$(_exhaustion_phrase "connection reset by peer")" \
+    "the no-match branch yields the generic phrase"
 
 echo
 echo "────────────────────────────────"

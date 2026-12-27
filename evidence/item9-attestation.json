@@ -1,0 +1,242 @@
+{
+  "schema_version": 1,
+  "kind": "generic",
+  "status": "pass",
+  "t1_item": 9,
+  "summary": "T1 item 9 (Testbenches shipped): 29/29 attestation checks passed (klt signoff --attest)",
+  "source": "evidence/item9-inventory.json",
+  "attestation": {
+    "producer": "klt signoff --attest",
+    "inventory_schema_version": 1,
+    "hash_algorithm": "sha256-raw-bytes",
+    "check_count": 29,
+    "passed_count": 29,
+    "checks": [
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/lane_adsr.py",
+        "passed": true,
+        "content_hash": "sha256:e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/lane_lfo.py",
+        "passed": true,
+        "content_hash": "sha256:e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/lane_mix.py",
+        "passed": true,
+        "content_hash": "sha256:e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/lane_modmatrix.py",
+        "passed": true,
+        "content_hash": "sha256:514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/lane_normreplay.py",
+        "passed": true,
+        "content_hash": "sha256:a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/lane_patch.py",
+        "passed": true,
+        "content_hash": "sha256:700d10d37702fcf691182039c8ce9b3d787cdffe68556b97249495f433231111"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/lane_vco.py",
+        "passed": true,
+        "content_hash": "sha256:e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/lane_vco2.py",
+        "passed": true,
+        "content_hash": "sha256:ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/run_oneshot.py",
+        "passed": true,
+        "content_hash": "sha256:35edfb335b0871958d7e9aa85745f180ef13f83411ee23e40916209d1337ad0e"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/run_tb.py",
+        "passed": true,
+        "content_hash": "sha256:d9917549abd17a848cdf6d312faed8b5236a21ddaf85e1a037b077f9c711e399"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/run_voice.py",
+        "passed": true,
+        "content_hash": "sha256:f9f5ac9ad23781a40355f741cad58f373a5e3f74b9fd00e431c9e7c795cef943"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_adsr_engine.sv",
+        "passed": true,
+        "content_hash": "sha256:89d9a8f1623f26fa8c4a736f6f598d00b3c0fa2a7ecf1ff6a261ea6787035717"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_audio_mix_engine.sv",
+        "passed": true,
+        "content_hash": "sha256:f1b6c4d62ea948dc2d0fba9663e5c4c9608a3f367cc48bb446bcce6179d6231d"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_lfo_vca_engine.sv",
+        "passed": true,
+        "content_hash": "sha256:f5aa3a1f0ce5753e138f68bfe5ed288dd08685e5d09421e4bf5fd6b26512063b"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_lut_sine_dut.sv",
+        "passed": true,
+        "content_hash": "sha256:e1af2f28011c7e259992723918df03a66e1ebca8f107e736de7ea9811e2a2d9d"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_mod_matrix_upsample.sv",
+        "passed": true,
+        "content_hash": "sha256:6c79cfb89daecaf4364f715d6ce39061392527f1fa056094c695bbbc15b65520"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_noise_stream_dut.sv",
+        "passed": true,
+        "content_hash": "sha256:02169cacfa0195b7ae36f9e8f65e02e17864eeddceed3e8bad062aa5f65412bc"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_normalization_replay_engine.sv",
+        "passed": true,
+        "content_hash": "sha256:b861e42f853cdbea367e784903234112c20ecf352a590f338ca66c5a5825c2f6"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_one_shot_tail.sv",
+        "passed": true,
+        "content_hash": "sha256:4619f70dff7d0e7065da75103eebe38efb33db6c888b8a56678d2a65d6d330ef"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_one_shot_voice.sv",
+        "passed": true,
+        "content_hash": "sha256:43fe1f3ad389ff35b4ea6b7ce2ebf02a4340c1591fe16c8d7928a7d01eaa4598"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_patch_control.sv",
+        "passed": true,
+        "content_hash": "sha256:51e343880f988b9c1178d157af081b1e1757f577781df2846dcc1645a83aa1b0"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_render_binding.sv",
+        "passed": true,
+        "content_hash": "sha256:ea3ac42582376a914ffb361660869338e00cb705d709807d006f0924bcd1990a"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_sine_vco_engine.sv",
+        "passed": true,
+        "content_hash": "sha256:5294fab16f9ba033f5962163fc0487e041f3081e5001d589075186dac569c6bd"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_square_saw_vco.sv",
+        "passed": true,
+        "content_hash": "sha256:6deb0fc466d22e5d2d74972083a845c90ad4aca0f383decf78e8ca3e603961eb"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_synth_dut.sv",
+        "passed": true,
+        "content_hash": "sha256:2531a814397e2f9d60affa8895e242c9451fd37bd45d23a3d605278516f465a9"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/tb_harness.py",
+        "passed": true,
+        "content_hash": "sha256:1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
+      },
+      {
+        "check": "command",
+        "role": "cold_start",
+        "argv": [
+          "python3",
+          "tb/run_tb.py",
+          "selftest"
+        ],
+        "cwd": ".",
+        "exit_status": 0,
+        "passed": true
+      },
+      {
+        "check": "pin",
+        "role": "pdk",
+        "passed": true,
+        "value": {
+          "name": "gf180mcuD",
+          "revision": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+        }
+      },
+      {
+        "check": "pin",
+        "role": "tools",
+        "passed": true,
+        "value": {
+          "iverilog": "12.0",
+          "klt": "0.9.2"
+        }
+      }
+    ]
+  },
+  "provenance": {
+    "klt_version": "0.9.2",
+    "klayout_version": null,
+    "pdk": null,
+    "deck": null,
+    "input": {
+      "path": {
+        "path": "evidence/item9-inventory.json",
+        "scope": "repo"
+      },
+      "content_hash": "sha256:dad31b25dac6168e086b750d635d7dbe48c4944de9ad65913b761f6cc7ef3ff0"
+    }
+  }
+}

@@ -60,37 +60,6 @@ MERGE_PR_SRC="$HELPERS_DIR/merge-pr.sh"
 # shellcheck source=lib/assert.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/assert.sh"
 
-assert_contains() {
-    local haystack="$1" needle="$2" msg="$3"
-    TESTS_RUN=$((TESTS_RUN + 1))
-    # Here-string, not a pipe, so grep -q exiting early on a match cannot
-    # SIGPIPE printf and (under set -o pipefail) flip the pipeline non-zero
-    # despite a match — a size-sensitive flake on large haystacks (#3820).
-    if grep -qF -- "$needle" <<<"$haystack"; then
-        TESTS_PASSED=$((TESTS_PASSED + 1))
-        echo -e "  ${GREEN}PASS${NC}: $msg"
-    else
-        TESTS_FAILED=$((TESTS_FAILED + 1))
-        echo -e "  ${RED}FAIL${NC}: $msg"
-        echo "    Expected substring: '$needle'"
-        echo "    In: '$haystack'"
-    fi
-}
-
-assert_not_contains() {
-    local haystack="$1" needle="$2" msg="$3"
-    TESTS_RUN=$((TESTS_RUN + 1))
-    if ! grep -qF -- "$needle" <<<"$haystack"; then
-        TESTS_PASSED=$((TESTS_PASSED + 1))
-        echo -e "  ${GREEN}PASS${NC}: $msg"
-    else
-        TESTS_FAILED=$((TESTS_FAILED + 1))
-        echo -e "  ${RED}FAIL${NC}: $msg"
-        echo "    Unexpected substring: '$needle'"
-        echo "    In: '$haystack'"
-    fi
-}
-
 # --- Minimal logging/error shims the extracted functions call ---
 # `error` must exit non-zero to faithfully model the real script's hard block;
 # the guard is always invoked in a subshell (see run_guard) so this exit only
@@ -509,17 +478,15 @@ guard_call_line="$(grep 'merge-pr loom-pr-guard' "$MERGE_PR_SRC")"
 assert_contains "$guard_call_line" '${flags[@]+"${flags[@]}"}' \
   "the loom-pr-guard call site expands flags with the empty-safe idiom (#9461)"
 
-# Assert the guard is invoked BEFORE the auto-merge path (line ordering): the
-# _check_loom_pr_label invocation must precede `# Handle auto-merge mode`.
-guard_line="$(grep -n '^_check_loom_pr_label$' "$MERGE_PR_SRC" | head -1 | cut -d: -f1)"
-automerge_line="$(grep -n '^# Handle auto-merge mode' "$MERGE_PR_SRC" | head -1 | cut -d: -f1)"
-if [[ -n "$guard_line" && -n "$automerge_line" && "$guard_line" -lt "$automerge_line" ]]; then
-    ordered="yes"
-else
-    ordered="no (guard=$guard_line automerge=$automerge_line)"
-fi
-assert_eq "yes" "$ordered" \
-  "guard is invoked before both merge paths (before '# Handle auto-merge mode')"
+# Assert the guard is invoked BEFORE the auto-merge path. That used to be
+# pinned by scanning THIS script's source for its call and comparing line
+# numbers against `# Handle auto-merge mode`; #8191's orchestrator slice moved
+# the invocation into `_run_review_signal_guards` (loom-daemon merge-pr
+# review-signal-guards), so the call is no longer a line of its own.
+retired "merge-pr.sh's source invokes _check_loom_pr_label on its own line, before '# Handle auto-merge mode'" \
+  "the loom:pr review-signal guard must run before the merge is attempted, or a head no Judge reviewed can be squash-merged (#7419)" \
+  "the invocation is now the first guard of the sequence in loom-daemon/src/merge_pr/review_signal_guards.rs, reached through _run_review_signal_guards; this function remains only as the fallback a daemon predating the verb takes, and the scan above cannot see the call inside that dispatch" \
+  "merge_pr_review_signal_guards_differential::live_wrapper_guarded_entry_point_table checks that the script invokes _run_review_signal_guards before _execute_merge_and_verify and exercises the wrapper under set -euo pipefail. The missing approval exits 1 before any subsequent statement. An approved fixture continues past the dispatch."
 
 # --- Summary ---
 echo ""

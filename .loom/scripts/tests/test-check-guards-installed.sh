@@ -47,6 +47,8 @@ run() { # <args...> -> sets RC/OUT/ERR
 workspace() { # <name> -> path to a Loom workspace wiring guard-destructive.sh
     local ws="$TMPROOT/$1"
     mkdir -p "$ws/.loom/hooks" "$ws/.claude"
+    # The sibling engine the dispatcher `exec bash`es (#8570); a healthy install has it.
+    printf '#!/bin/sh\nexit 0\n' > "$ws/.loom/hooks/guard-destructive-generic.sh"
     cat > "$ws/.claude/settings.json" <<'JSON'
 {
   "hooks": {
@@ -115,6 +117,57 @@ WS="$(workspace ws-missing)"
 run --root "$WS"
 assert_eq "a missing wired hook exits 2" "2" "$RC"
 assert_contains "a missing hook is reported as MISSING" "MISSING" "$ERR"
+
+# The dispatcher's generic engine is a sibling, not a wired hook (#8570).
+WS="$(workspace ws-noengine)"
+printf '#!/bin/sh\nexit 0\n' > "$WS/.loom/hooks/guard-destructive.sh"
+chmod +x "$WS/.loom/hooks/guard-destructive.sh"
+rm -f "$WS/.loom/hooks/guard-destructive-generic.sh"
+run --root "$WS"
+assert_eq "a missing generic engine with no Repo Skills guard exits 2" "2" "$RC"
+assert_contains "the missing engine is reported as NO ENGINE" "NO ENGINE" "$ERR"
+: > "$WS/.loom/hooks/guard-destructive-generic.sh"
+run --root "$WS"
+assert_eq "an empty generic engine exits 2 too" "2" "$RC"
+assert_contains "the empty engine is reported as NO ENGINE" "NO ENGINE" "$ERR"
+
+# Which Repo Skills guard covers for it is the dispatcher's decision (#17668), so
+# the stubs are built from the shared marker list the subject reads.
+# shellcheck source=../lib/guard-probes.sh
+source "$(dirname "$SUBJECT")/lib/guard-probes.sh" || exit 1
+write_repo_skills() { # <root> <marker...>
+    mkdir -p "$1/.claude/skills/repo/hooks"
+    printf '# %s\n' "${@:2}" > "$1/.claude/skills/repo/hooks/guard-destructive.sh"
+}
+MARKERS=("${LOOM_CANONICAL_GUARD_MARKERS[@]}")
+FAKE_HOME="$TMPROOT/home"
+write_repo_skills "$FAKE_HOME" "${MARKERS[@]}"
+HOME="$FAKE_HOME" run --root "$WS" --quiet
+assert_eq "a Repo Skills guard only under \$HOME does not cover: exits 2" "2" "$RC"
+assert_contains "the \$HOME-only guard is explained" "under $FAKE_HOME" "$ERR"
+
+write_repo_skills "$WS" "${MARKERS[@]:1}"
+run --root "$WS" --quiet
+assert_eq "a Repo Skills guard that fails the shared probes exits 2" "2" "$RC"
+assert_contains "the rejected guard is reported as NO ENGINE" "lacks a check" "$ERR"
+
+write_repo_skills "$WS" "${MARKERS[@]}"
+run --root "$WS"
+assert_eq "a missing generic engine covered by a compatible copy exits 0" "0" "$RC"
+assert_contains "the covered missing engine is reported as degraded" "degraded" "$OUT"
+assert_eq "a compatible copy is not a problem" "" "$ERR"
+
+mv "$WS/.claude/skills/repo" "$TMPROOT/channel"
+ln -s "$TMPROOT/channel" "$WS/.claude/skills/repo"
+run --root "$WS" --quiet
+assert_eq "a compatible guard behind a link still runs here: exits 0" "0" "$RC"
+assert_contains "...but is reported as a problem under --quiet" "LINK ONLY" "$ERR"
+assert_contains "...with the repair" "resync-installed.sh" "$ERR"
+
+rm -rf "$TMPROOT/channel"
+run --root "$WS" --quiet
+assert_eq "a dangling Repo Skills link exits 2" "2" "$RC"
+assert_contains "the dangling link is explained" "leads to no guard" "$ERR"
 
 PLAIN="$TMPROOT/plain"
 mkdir -p "$PLAIN"

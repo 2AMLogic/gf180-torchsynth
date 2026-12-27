@@ -1,8 +1,9 @@
 """Portable artifact contracts: stdlib-only, offline, no renderer imports.
 
-The two repository schemas provide structural validation. The public validators
-add identity/count/provenance semantics described in spec/ARTIFACT-CONTRACT.md.
-ValidationError is raised on the first violation; success returns None.
+The repository schemas in `_SCHEMA_FILES` provide structural validation. The
+public validators add identity/count/provenance semantics described in
+spec/ARTIFACT-CONTRACT.md. ValidationError is raised on the first violation;
+success returns None.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ _SCHEMA_FILES = (
     "render-artifact-v1.schema.json",
     "corpus-index-v1.schema.json",
     "favorite-v1.schema.json",
+    "estimator-qualification-v1.schema.json",
 )
 
 
@@ -129,7 +131,7 @@ def verify_sha256(data: bytes, expected: str) -> None:
     _require(hashlib.sha256(data).hexdigest() == expected, "file SHA-256 mismatch")
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=len(_SCHEMA_FILES))
 def _schema_document(filename: str) -> dict[str, Any]:
     # Never resolve URLs or document-supplied paths.
     _require(filename in _SCHEMA_FILES, "unsupported schema reference")
@@ -140,7 +142,8 @@ def _schema_document(filename: str) -> dict[str, Any]:
 def _structure(
     value: Any, schema: dict[str, Any], filename: str, path: str = "$"
 ) -> None:
-    """The deliberately small Draft 2020-12 subset used by our two schemas."""
+    """The deliberately small Draft 2020-12 subset used by the committed
+    schemas in `_SCHEMA_FILES`."""
     if "$ref" in schema:
         target_file, pointer = schema["$ref"].split("#", 1)
         target_file = target_file or filename
@@ -211,11 +214,13 @@ def _structure(
             )
         for child in value:
             _structure(child, schema.get("items", {}), filename, path + "[]")
-    if type(value) is str and "pattern" in schema:
-        _require(
-            re.fullmatch(schema["pattern"], value) is not None,
-            f"{path}: invalid string",
-        )
+    if type(value) is str:
+        _require(len(value) >= schema.get("minLength", 0), f"{path}: too short")
+        if "pattern" in schema:
+            _require(
+                re.fullmatch(schema["pattern"], value) is not None,
+                f"{path}: invalid string",
+            )
     if type(value) in (int, float):
         if "minimum" in schema:
             _require(value >= schema["minimum"], f"{path}: below minimum")

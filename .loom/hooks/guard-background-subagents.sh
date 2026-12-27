@@ -250,6 +250,13 @@
 # tool_result that legitimately never lands in this transcript format). So:
 # block AT MOST ONCE per stop sequence, then allow.
 #
+# Finished daemon step (issue #17837): when the reply being stopped on carries
+# the step's own `LOOM_STEP_OUTCOME` line (LOOM_SWEEP_ID `step-*`, matching
+# LOOM_ROLE and item), outstanding background Bash / Monitor work does not
+# block: the extra turn would replace the only reply the daemon reads. An
+# outstanding subagent (or its leftover job) still blocks, and the reason asks
+# for the line again.
+#
 # Toggle: guards.backgroundSubagents (default true) / LOOM_GUARD_BACKGROUND_SUBAGENTS
 # env override, same env > config > default precedence as every other guard
 # category in this repo (see guard-worktree-paths.sh).
@@ -261,8 +268,16 @@
 trap 'exit 0' ERR
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd 2>/dev/null || echo ".")"
-MAIN_ROOT="$(cd "$(git -C "$SCRIPT_DIR" rev-parse --git-common-dir 2>/dev/null)/.." 2>/dev/null && pwd)" || \
-MAIN_ROOT="$(cd "$SCRIPT_DIR/../.." 2>/dev/null && pwd 2>/dev/null || echo ".")"
+# The project root comes from lib/repo-root.sh — $LOOM_PROJECT_ROOT (set by the
+# hook wiring), else the cwd's git root — never from this hook's own location:
+# in a linked install that is the Loom payload, not the consuming repo (#16397).
+# Best-effort like every lib a guard sources; with the lib absent no root
+# resolves, the config-toggle lookup below is skipped and the guard stays on.
+if [[ -f "$SCRIPT_DIR/../scripts/lib/repo-root.sh" ]]; then
+    # shellcheck source=/dev/null
+    source "$SCRIPT_DIR/../scripts/lib/repo-root.sh" 2>/dev/null || true
+fi
+MAIN_ROOT="$(_find_guard_root 2>/dev/null || echo "${LOOM_PROJECT_ROOT:-.}")"
 
 # =============================================================================
 # Guard toggle — guards.backgroundSubagents / LOOM_GUARD_BACKGROUND_SUBAGENTS
@@ -657,7 +672,7 @@ UNRESOLVED_TASK_IDS=$(jq -s -r "$JQ_PRELUDE"'
 # entries enter $bg_ids, so a subagent dispatch is never miscounted as a
 # background Bash task. Task subagents are covered by their own detector
 # (UNRESOLVED_TASK_IDS) above.
-UNRESOLVED_BG_IDS=$(jq -s -r "$JQ_PRELUDE"'
+BG_JQ_PROG="$JQ_PRELUDE"'
   . as $t
   | (results) as $r
   | (stopped_task_ids) as $stopped
@@ -711,7 +726,25 @@ UNRESOLVED_BG_IDS=$(jq -s -r "$JQ_PRELUDE"'
         elif (($read_refs | index($id)) != null) then empty
         else $id end
     ] | .[]
-' "$TRANSCRIPT_PATH" 2>/dev/null) || UNRESOLVED_BG_IDS=""
+'
+
+# Issue #9081: a FOREGROUND subagent's own background Bash lives in a sibling
+# transcript (`<session>/subagents/agent-*.jsonl`), not the orchestrator one.
+# Run the SAME program (no second detector) over each file and union the
+# unresolved ids. A missing/unreadable dir yields no files: fail open.
+UNRESOLVED_BG_IDS=$(jq -s -r "$BG_JQ_PROG" "$TRANSCRIPT_PATH" 2>/dev/null) || UNRESOLVED_BG_IDS=""
+SUBAGENT_BG_IDS=""
+if [[ "$TRANSCRIPT_PATH" == *.jsonl && -d "${TRANSCRIPT_PATH%.jsonl}/subagents" ]]; then
+    for _sub in "${TRANSCRIPT_PATH%.jsonl}"/subagents/agent-*.jsonl; do
+        [[ -f "$_sub" && -r "$_sub" ]] || continue
+        _ids=$(jq -s -r "$BG_JQ_PROG" "$_sub" 2>/dev/null) || _ids=""
+        [[ -n "$_ids" ]] || continue
+        SUBAGENT_BG_IDS="${SUBAGENT_BG_IDS:+${SUBAGENT_BG_IDS}$'\n'}${_ids}"
+    done
+fi
+if [[ -n "$SUBAGENT_BG_IDS" ]]; then
+    UNRESOLVED_BG_IDS=$(printf '%s\n%s\n' "$UNRESOLVED_BG_IDS" "$SUBAGENT_BG_IDS" | grep . | awk '!seen[$0]++' || true)
+fi
 
 # Diff armed Monitor / ScheduleWakeup timers (issue #4462) against every event
 # that can retire one (issue #4696 — see the header for why `<tool-use-id>`
@@ -883,6 +916,32 @@ if [[ "$SESSION_MODE" == "interactive" ]]; then
     exit 0
 fi
 
+# Issue #17837: a daemon step's log holds only the session's FINAL reply
+# (`output_format=text`), so blocking a stop whose reply already carries the
+# step's outcome line replaces that reply and the step closes `class=none`.
+# The line is the session's word that the step is over. It must be a whole line
+# naming THIS step's role and target, in the reply being stopped on.
+STEP_LINE=""
+# (The sweep id is matched last: its capture is what BASH_REMATCH must hold.)
+if [[ "${LOOM_ROLE:-}" =~ ^[a-z_]+$ && "${LOOM_SWEEP_ID:-}" =~ ^step-[a-z_]+-([0-9]+)-[0-9]+(-r[0-9]+)?$ ]]; then
+    STEP_LINE_RE="^[[:space:]]*\`?LOOM_STEP_OUTCOME role=${LOOM_ROLE} target=${BASH_REMATCH[1]} class=(verdict|noop|refused|failed) reason=[A-Za-z0-9_-]+\`?[[:space:]]*\$"
+    LAST_REPLY=$(printf '%s' "$INPUT" | jq -r '.last_assistant_message // empty' 2>/dev/null) || LAST_REPLY=""
+    # A harness that sends no `last_assistant_message`: the transcript's last
+    # conversational entry, and only when it is an assistant's text.
+    if [[ -z "$LAST_REPLY" ]]; then
+        LAST_REPLY=$(jq -s -r '[.[] | select(.type=="assistant" or .type=="user")] | last
+            | select(.type=="assistant") | .message.content[]? | select(.type=="text") | .text' \
+            "$TRANSCRIPT_PATH" 2>/dev/null) || LAST_REPLY=""
+    fi
+    STEP_LINE=$(printf '%s\n' "$LAST_REPLY" | grep -E "$STEP_LINE_RE" | tail -n 1 | tr -d '`') || STEP_LINE=""
+fi
+# Background shells and timers die with a finished step: let it stop. A
+# subagent (or a job one left behind) may still hold work, so those block as
+# before and the reason asks for the line again.
+if [[ -n "$STEP_LINE" && "$TASK_COUNT" -eq 0 && -z "$SUBAGENT_BG_IDS" ]]; then
+    exit 0
+fi
+
 # Headless (or undetermined -> fail-closed) session: ending the turn kills
 # every still-running background child, so this is the #4257 hazard and the
 # stop is blocked, exactly as it was before #6645.
@@ -890,7 +949,13 @@ REASON="STOP BLOCKED (guard-background-subagents.sh, issues #4257/#4389/#4462/#4
 if [[ "$MONITOR_COUNT" -gt 0 ]]; then
     REASON="${REASON} An orphaned timer BLOCKS this stop: a transport-failure backoff (529/Overloaded) MUST be retried inline in the same turn, or the orchestrator must exit NONZERO, never parked on an end-of-turn timer."
 fi
+if [[ -n "$SUBAGENT_BG_IDS" ]]; then
+    REASON="${REASON} (#9081) Unresolved background Bash task id(s)$(format_id_list "$SUBAGENT_BG_IDS") were started by a subagent that has since returned. Wait on or read that job's output (a bounded BashOutput/TaskOutput poll) until it completes before stopping; do NOT re-dispatch it."
+fi
 REASON="${REASON} This session was classified as HEADLESS \`claude -p\` mode (see #6645 -- LOOM_SESSION_MODE / LOOM_HEADLESS_SESSION / the owning claude process's argv; an undetermined session is treated as headless on purpose). In HEADLESS mode, ending this turn TERMINATES THE PROCESS and kills every still-running background child -- there is no 'it finishes after I stop talking'. Before writing a final message, you MUST explicitly await each one, with a CONTEXT-SAFE recipe (issue #6168 -- a blocking \`TaskOutput\` on a still-running local_agent Task/Agent subagent can time out and return the raw JSONL transcript dump instead of just status, overflowing your context): poll each dispatched Task/Agent subagent in-turn with a bounded, NON-BLOCKING \`TaskOutput\` loop (\`block: false\` or a short timeout, sleeping between checks, reading only the result's <status> tag) instead of one big blocking call. Also await each background Bash task's completion notification (or a bounded BashOutput poll), and each armed Monitor/ScheduleWakeup timer's fire event -- see defaults/.claude/commands/loom/sweep.md, 'CRITICAL: Subagent dispatch is async-only' (#3822). If you are certain every subagent/background task/timer has actually finished (e.g. this is a false positive from a slow transcript flush), it is safe to stop again -- this guard blocks at most once per stop sequence."
+if [[ -n "$STEP_LINE" ]]; then
+    REASON="${REASON} (#17837) Your reply carried this step's outcome line, and only your FINAL reply is captured: after awaiting, end your next reply with that line again: ${STEP_LINE}"
+fi
 
 jq -n --arg reason "$REASON" '{decision: "block", reason: $reason}' 2>/dev/null && exit 0
 

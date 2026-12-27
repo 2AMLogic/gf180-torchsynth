@@ -11,7 +11,7 @@ publications. The runner itself injects no fault beyond plan-time
 composition-gate proofs; its evidence is receipts-only and bounded to the
 landed directed-fixture protocols.
 
-Published bidirectional evidence (``sim/reference/mutation-matrix-v1.json``):
+Published bidirectional evidence (``sim/reference/mutation-matrix-v2.json``):
 the faults-to-tests matrix (every fault row with magnitude, applicability,
 validity, false-positive evidence, missed faults and raw row links) and the
 tests-to-faults matrix (every mandatory detector with the faults it must
@@ -26,7 +26,7 @@ rows: counts are navigation aids only.
 composition (including the family reruns) and the current input digests.
 Absence is reported as absent, never as a pass; staleness fails.
 
-``--ci-subset`` is the small read-only sentinel: it selects exactly the 20
+``--ci-subset`` is the small read-only sentinel: it selects exactly the 21
 published ``ci_subset`` rows, fails (exit 1) on any drift between the rule
 selection and the committed block or on any row not tripped with an accepted
 control in its family publication, and exits 2 when absent. It does not
@@ -55,8 +55,14 @@ from torchsynth_voice import mutations_identity  # noqa: E402
 from torchsynth_voice import mutations_signal  # noqa: E402
 from torchsynth_voice import mutations_timing  # noqa: E402
 from torchsynth_voice.digest import sha256_bytes as sha256  # noqa: E402
+from torchsynth_voice.mutation_publication import (  # noqa: E402
+    check_committed_publication,
+    plain_differing_fields,
+    require_publication,
+    write_publication,
+)
 
-PUBLICATION_PATH = ROOT / "sim/reference/mutation-matrix-v1.json"
+PUBLICATION_PATH = ROOT / "sim/reference/mutation-matrix-v2.json"
 
 FAMILY_PUBLICATIONS = {
     "identity": "sim/reference/mutation-identity-v1.json",
@@ -442,10 +448,18 @@ def build_sensitivity(publications: dict) -> dict:
         {
             "probe": probe["probe"],
             "operator": probe["operator"],
-            "magnitude_control_samples": probe["magnitude_control_samples"],
-            "qualified_resolution_control_samples": probe[
-                "qualified_resolution_control_samples"
-            ],
+            "magnitude": probe["magnitude"],
+            "magnitude_unit": probe["magnitude_unit"],
+            "boundary": probe["boundary"],
+            "boundary_unit": probe["boundary_unit"],
+            **{
+                key: probe[key]
+                for key in (
+                    "magnitude_control_samples",
+                    "qualified_resolution_control_samples",
+                )
+                if key in probe
+            },
             "detected": probe["detected"],
             "validity": (
                 "detected" if probe["detected"] else "sensitivity-NO VERDICT"
@@ -753,7 +767,7 @@ def build_publication() -> dict:
     )
     return {
         "schema_version": 1,
-        "kind": "mutation-matrix-v1",
+        "kind": "mutation-matrix-v2",
         "status": "PASS",
         "mutation_contract": "mutation-v1",
         "inputs": {
@@ -841,7 +855,7 @@ COMPARABLE_FIELDS = (
 )
 
 
-EXPECTED_CI_SUBSET_ROWS = 20
+EXPECTED_CI_SUBSET_ROWS = 21
 
 
 def select_ci_subset() -> list:
@@ -853,7 +867,7 @@ def select_ci_subset() -> list:
       (``CI_SUBSET_RULE`` / ``CI_SUBSET_CATEGORIES`` via ``build_ci_subset``)
       to the committed ``faults_to_tests`` rows; the selected rows are the
       sorted fault names, which must number exactly
-      ``EXPECTED_CI_SUBSET_ROWS`` (20).
+      ``EXPECTED_CI_SUBSET_ROWS`` (21).
     * Drift: the selection must equal the committed ``ci_subset`` block
       (rows, categories, rule). Any difference exits 1 naming the delta.
     * Membership evidence: every selected fault must be present in its
@@ -867,12 +881,7 @@ def select_ci_subset() -> list:
     ``matrix-numerical`` job). It never generates; it is independent of the
     generate-before-check ordering defect tracked in #257.
     """
-    if not PUBLICATION_PATH.exists():
-        print(
-            "publication: ABSENT — requires tools/qualify_mutations_matrix.py; "
-            "absence is never reported as a pass"
-        )
-        raise SystemExit(2)
+    require_publication(PUBLICATION_PATH, "tools/qualify_mutations_matrix.py")
     committed = json.loads(PUBLICATION_PATH.read_bytes())
     fresh = build_ci_subset(committed["faults_to_tests"])
     problems = []
@@ -918,32 +927,22 @@ def select_ci_subset() -> list:
     return fresh["rows"]
 
 
+def _summary_fields(fresh: dict) -> dict:
+    return {
+        "fault_rows": fresh["counts"]["fault_rows"],
+        "mandatory_detectors": fresh["counts"]["mandatory_detectors"],
+        "ci_subset_rows": fresh["counts"]["ci_subset_rows"],
+        "sensitivity_no_verdict": fresh["counts"]["sensitivity_no_verdict"],
+    }
+
+
 def check_publication() -> None:
-    if not PUBLICATION_PATH.exists():
-        print(
-            "publication: ABSENT — requires tools/qualify_mutations_matrix.py; "
-            "absence is never reported as a pass"
-        )
-        raise SystemExit(2)
-    committed = json.loads(PUBLICATION_PATH.read_bytes())
-    fresh = build_publication()
-    failures = [
-        field for field in COMPARABLE_FIELDS if committed.get(field) != fresh[field]
-    ]
-    if failures:
-        print("FAIL: committed publication is stale or drifted: " + ", ".join(failures))
-        raise SystemExit(1)
-    print(
-        json.dumps(
-            {
-                "status": "PASS",
-                "publication": str(PUBLICATION_PATH),
-                "fault_rows": fresh["counts"]["fault_rows"],
-                "mandatory_detectors": fresh["counts"]["mandatory_detectors"],
-                "ci_subset_rows": fresh["counts"]["ci_subset_rows"],
-                "sensitivity_no_verdict": fresh["counts"]["sensitivity_no_verdict"],
-            }
-        )
+    check_committed_publication(
+        PUBLICATION_PATH,
+        "tools/qualify_mutations_matrix.py",
+        build_publication,
+        plain_differing_fields(COMPARABLE_FIELDS),
+        _summary_fields,
     )
 
 
@@ -957,7 +956,7 @@ def main() -> None:
     parser.add_argument(
         "--ci-subset",
         action="store_true",
-        help="run only the 20-row deterministic ci_subset sentinel against "
+        help="run only the 21-row deterministic ci_subset sentinel against "
         "the committed publication; read-only, no family reruns",
     )
     args = parser.parse_args()
@@ -969,25 +968,7 @@ def main() -> None:
     if args.check:
         check_publication()
         return
-    publication = build_publication()
-    PUBLICATION_PATH.parent.mkdir(parents=True, exist_ok=True)
-    PUBLICATION_PATH.write_text(
-        json.dumps(publication, sort_keys=True, indent=2, allow_nan=False) + "\n"
-    )
-    print(
-        json.dumps(
-            {
-                "status": "PASS",
-                "publication": str(PUBLICATION_PATH),
-                "fault_rows": publication["counts"]["fault_rows"],
-                "mandatory_detectors": publication["counts"]["mandatory_detectors"],
-                "ci_subset_rows": publication["counts"]["ci_subset_rows"],
-                "sensitivity_no_verdict": publication["counts"][
-                    "sensitivity_no_verdict"
-                ],
-            }
-        )
-    )
+    write_publication(PUBLICATION_PATH, build_publication, _summary_fields)
 
 
 if __name__ == "__main__":

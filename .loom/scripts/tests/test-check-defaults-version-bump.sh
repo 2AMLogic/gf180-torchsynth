@@ -42,25 +42,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HELPERS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 SCRIPT="$HELPERS_DIR/check-defaults-version-bump.sh"
 
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-NC='\033[0m'
-
-TESTS_RUN=0
-TESTS_PASSED=0
-TESTS_FAILED=0
-
-pass() {
-    TESTS_RUN=$((TESTS_RUN + 1))
-    TESTS_PASSED=$((TESTS_PASSED + 1))
-    echo -e "  ${GREEN}PASS${NC}: $1"
-}
-
-fail() {
-    TESTS_RUN=$((TESTS_RUN + 1))
-    TESTS_FAILED=$((TESTS_FAILED + 1))
-    echo -e "  ${RED}FAIL${NC}: $1"
-}
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/assert.sh"
 
 WORKDIR="$(mktemp -d "${TMPDIR:-/tmp}/test-defaults-version-bump.XXXXXX")"
 # shellcheck disable=SC2329  # invoked indirectly via the EXIT trap below
@@ -515,6 +497,40 @@ if [[ "$rc" -eq 0 ]]; then
     pass "--forbid-bump: a pre-computed merge-base --base (builder-pr.md's pre-flight) still exits 0"
 else
     fail "--forbid-bump: pre-computed merge-base expected exit 0, got $rc. Output: $out"
+fi
+
+# -------- Test 25: a marker from a FAILED history walk does not pass (#17626) --------
+echo "Test 25: a commit-message marker printed by a git log that then fails does not pass"
+# Same fixture as Test 6, which passes on the marker. Here `git log` prints the
+# same messages and exits 42: output from a failed walk is not the full set of
+# commit messages, so the marker in it must not waive the bump.
+make_fixture
+echo "changed" >> "$REPO/defaults/scripts/foo.md"
+git -C "$REPO" commit -q -am "doc typo fix
+
+<!-- loom:no-surface-change -->"
+REAL_GIT="$(command -v git)"
+mkdir -p "$WORKDIR/shim"
+cat > "$WORKDIR/shim/git" <<SHIM
+#!/usr/bin/env bash
+if [[ "\${1:-}" == "log" ]]; then
+    "$REAL_GIT" "\$@" | tee "$WORKDIR/shim/log-output"
+    exit 42
+fi
+exec "$REAL_GIT" "\$@"
+SHIM
+chmod +x "$WORKDIR/shim/git"
+out="$(cd "$REPO" && PATH="$WORKDIR/shim:$PATH" "$SCRIPT" --base base 2>&1)"
+rc=$?
+if grep -qF 'loom:no-surface-change' "$WORKDIR/shim/log-output" 2>/dev/null; then
+    pass "the failed history walk did print the marker"
+else
+    fail "the shimmed git log never printed the marker, so this case proves nothing"
+fi
+if [[ "$rc" -eq 1 ]] && [[ "$out" == *"changed without a VERSION bump"* ]]; then
+    pass "a marker from a failed history walk exits 1 with the missing-bump report"
+else
+    fail "a marker from a failed history walk expected exit 1 + the missing-bump report, got $rc. Output: $out"
 fi
 
 # -------- Summary --------

@@ -4,7 +4,7 @@
 # Sibling of reconcile-stack.sh. Where reconcile-stack.sh handles the
 # post-squash-merge moment (strip the parent's now-squashed commits off a child
 # and retarget its base to the default branch), THIS script handles the much
-# more common PRE-merge moment: a stacked parent's PR (feature/issue-<parent>)
+# more common PRE-merge moment: a stacked parent's PR (any branch name)
 # is still open and under review, Doctor amends the parent branch (interactive
 # rewrite or additive commits + force-with-lease), and any child that branched
 # off the parent's *pre-amend* tip is now silently stale. This tool detects that
@@ -55,7 +55,8 @@
 #     normal, recoverable failure (final exit 2) with manual-recovery hints; the
 #     conflicted rebase is aborted so remaining children still process.
 #   - Refuses to run with a dirty working tree (a rebase would fail confusingly).
-#   - GitHub-only, and only for a <parent-branch> matching feature/issue-<N>.
+#   - GitHub-only. <parent-branch> may have any name; a child that is not a
+#     feature/issue-<N> branch has no loom:building claim to race, so it is safe.
 #   - Rebases only where `loom-daemon branch-update strategy` says `rebase`
 #     (#10771). In a merge-only repo (the default answer, and the answer when
 #     anything is unknown) a stale child is NEVER rewritten; it is de-stacked by
@@ -149,7 +150,9 @@ source "$SCRIPT_DIR/lib/push-lease-verify.sh"
 # requires-daemon: push-lease >= 0.19.1080   #9487 — the pinned-lease builder. Declared at this repo's VERSION because the subcommand lands WITH this marker; the first release actually carrying it is the post-merge bump. A binary predating it is refused here with the floor and the roll command rather than degraded to the bare lease
 # shellcheck source=lib/locate-daemon-bin.sh
 source "$SCRIPT_DIR/lib/locate-daemon-bin.sh"
-DAEMON_BIN="$(loom_daemon_self_bin_override || loom_locate_daemon_bin "$SCRIPT_DIR/../.." || true)"
+# shellcheck source=lib/repo-root.sh
+source "$SCRIPT_DIR/lib/repo-root.sh"
+DAEMON_BIN="$(loom_daemon_self_bin_override || loom_locate_daemon_bin "$(_find_repo_root 2>/dev/null || echo "$PWD")" || true)"
 loom_daemon_version_preflight push-lease "$DAEMON_BIN"
 
 # Ref-operand validator (#9106). REQUIRED, not defensive: every git call in this
@@ -193,14 +196,14 @@ _stacked_child_in_flight() {
     local child_pr="$1" child_branch="$2" labels=""
     if [[ "$child_branch" =~ ^feature/issue-([0-9]+)$ ]]; then
         labels="$(gh api "repos/$REPO_NWO/issues/${BASH_REMATCH[1]}" 2>/dev/null | jq -r '.labels[]?.name' 2>/dev/null || true)"
-        if printf '%s\n' "$labels" | grep -qx 'loom:building'; then
+        if grep -qx 'loom:building' <<< "$labels"; then
             echo "issue #${BASH_REMATCH[1]} is loom:building"; return 0
         fi
     fi
     labels="$(gh api "repos/$REPO_NWO/issues/$child_pr" 2>/dev/null | jq -r '.labels[]?.name' 2>/dev/null || true)"
     local claim
     for claim in loom:treating loom:reviewing; do
-        if printf '%s\n' "$labels" | grep -qx "$claim"; then
+        if grep -qx "$claim" <<< "$labels"; then
             echo "PR #$child_pr carries $claim"; return 0
         fi
     done
@@ -260,14 +263,15 @@ _merge_one_stacked_child() {
 
     info "Child PR #$child_pr ($child_branch) is stale relative to '$parent_branch' — merging origin/$parent_branch"
     if ! git -C "$checkout" merge --no-edit -m "Merge origin/$parent_branch into $child_branch (de-stack, #9808)" "origin/$parent_branch" >/dev/null 2>&1; then
-        local files marker comment
+        local files marker comment comments
         files="$(git -C "$checkout" diff --name-only --diff-filter=U 2>/dev/null || true)"
         git -C "$checkout" merge --abort >/dev/null 2>&1 || true
         _destack_cleanup_checkout "$checkout"
         parent_tip="$(git rev-parse "origin/$parent_branch" 2>/dev/null || echo unknown)"
         marker="<!-- loom:destack-conflict parent=$parent_tip -->"
         warn "Merging origin/$parent_branch into '$child_branch' conflicts — nothing pushed, handing off on PR #$child_pr"
-        if gh pr view "$child_pr" --repo "$REPO_NWO" --json comments --jq '.comments[].body' 2>/dev/null | grep -qF -- "$marker"; then
+        if comments="$(gh pr view "$child_pr" --repo "$REPO_NWO" --json comments --jq '.comments[].body' 2>/dev/null)" \
+            && grep -qF -- "$marker" <<< "$comments"; then
             info "PR #$child_pr already carries the conflict comment for parent tip $parent_tip — not re-posting"
             return 0
         fi
@@ -391,7 +395,7 @@ _process_one_stacked_child() {
         local issue_json issue_labels
         issue_json="$(gh api "repos/$REPO_NWO/issues/$child_issue" 2>/dev/null || echo '{}')"
         issue_labels="$(echo "$issue_json" | jq -r '.labels[]?.name' 2>/dev/null || true)"
-        if printf '%s\n' "$issue_labels" | grep -qx 'loom:building'; then
+        if grep -qx 'loom:building' <<< "$issue_labels"; then
             building="true"
         fi
     fi
@@ -473,12 +477,11 @@ Parent branch \`$parent_branch\` advanced (amended/pushed) after this child bran
 }
 
 # Discover open child PRs stacked on <parent-branch> and rebase (or defer) each
-# stale one. GitHub-only, feature/issue-<N> parent only; a no-op otherwise.
+# stale one. GitHub-only; the parent branch may have any name.
 _rebase_stacked_children() {
     local parent_branch="$1"
 
     [[ "$FORGE_TYPE" == "github" ]] || { info "Forge is '${FORGE_TYPE:-unknown}', not github — nothing to do"; return 0; }
-    [[ "$parent_branch" =~ ^feature/issue-([0-9]+)$ ]] || { info "Parent branch '$parent_branch' is not a feature/issue-<N> branch — nothing to do"; return 0; }
 
     # Live forge discovery — same shape as merge-pr.sh's item 1/2 query. Plain
     # `gh` (uncached) so we see child PRs as of right now.
@@ -512,7 +515,6 @@ _rebase_stacked_children() {
 # relevant when the parent branch actually gates a real rebase below.
 if [[ "$DRY_RUN" != "true" ]] \
    && [[ "$FORGE_TYPE" == "github" ]] \
-   && [[ "$PARENT_BRANCH" =~ ^feature/issue-([0-9]+)$ ]] \
    && [[ -n "$(git status --porcelain 2>/dev/null)" ]]; then
     err "Working tree is dirty. Commit, stash, or discard changes before rebasing stacked children."
     exit 1
