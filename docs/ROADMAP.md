@@ -12,6 +12,8 @@ This document explains the gates and says what can move. It is not a claim sourc
 
 *Updated 2026-11-15:* Now items 1 (#465, PR #479 `a645372`) and 4 (#468, PR #483 `c41a9dd`) have merged, and Now item 5 (PR #375) is repaired: renumbered to DR-0017, clean and green at `2bce15a`, waiting on operator ratification. The evidence claims under "Where it stands" are still as of `b511430`.
 
+*Updated 2026-12-27:* the functional half of T1 item 5 is in `klt functional-verification` form: eleven cocotb lanes over the module benches, with a negative control each (`sim/evidence/functional-verification-modules-v1.json`, #388, PR #392). The lanes pass their LUT table through `testbench.plusargs` (`klayout-tools` 0.10.0+, #525), so the hashed RTL and the whole-voice and synthesis-feasibility records are untouched. The item stays unmet: there is still no whole-voice STA, and the one-shot top, tail chain and render-binding benches are outside this record.
+
 ## Where it stands
 
 - **Capability graph:** 1 READY (`contract`), 1 NOT RUN (`apparatus`), 16 BLOCKED, 0 PASS ([`docs/CAPABILITIES.md`](CAPABILITIES.md)). Most nodes have only a planned, unregistered check, so the work recorded below has not yet been turned into graph evidence.
@@ -26,7 +28,7 @@ This document explains the gates and says what can move. It is not a claim sourc
 | 1 Design sources | unmet: no whole-voice gate-level netlist | #82 |
 | 2 Layout | unmet: no routed stream | #83 |
 | 3 DRC, 4 LVS, 11 Power delivery | unmet, need item 2 | #413, #414, #415 |
-| 5 Corner verification vs spec | unmet: functional half not in `klt functional-verification` form; no whole-voice STA | #388 (PR #392), #82 |
+| 5 Corner verification vs spec | unmet: functional half met for the module lanes (`sim/evidence/functional-verification-modules-v1.json`, #388 / PR #392); the one-shot benches are outside that record and there is no whole-voice STA | #82 |
 | 6 Monte Carlo, 7 Post-layout, 8 Characterization | unmet: need a ratified spec, then items 2 and 5 | none yet |
 | 9 Testbenches shipped | met (`evidence/item9-attestation.json`) | done, #389 |
 | 10 Repo hygiene | met (`evidence/item10-attestation.json`) | done, #422 |
@@ -47,7 +49,7 @@ Can start today, one PR each. The four drafted follow-ups are filed as #465, #46
 
 - **Scoped per-engine path-depth measurement** (plan check C4) for the six engines that timed out. Done when a path-depth or `stat` number exists per engine. Needs an operator sign-off for a new tool run on the shared worker (#82 hold resolution).
 - **Run the whole-voice lane against the derived synthesis view** (plan check C5). Needs a source-directory override in `tb/run_voice.py`, then a long simulation campaign: blocked on #454.
-- **`klt functional-verification` report for the module lanes** (#388, PR #392). Blocked: the PR edits hashed RTL, so the whole-voice and synthesis records must be regenerated (#454).
+- **`klt functional-verification` report for the module lanes** (#388, PR #392): landed, no longer blocked on #454. The lanes take the LUT table from `testbench.plusargs` (#525), so no hashed RTL changed. Still open under item 5: a whole-voice STA, and the one-shot top, tail chain and render-binding benches, which the record declares as gaps.
 - **Trace-level kill for `vco-pitch-wire-swap`** (#263, PR #275): same regeneration block. **The one-shot lanes in the aggregate RTL gate** (#264, PR #283) follow; that PR is parked with changes requested.
 - **Divider and memory decision record** amending DR-0010 P2 and P3 (iterative or serialized dividers, macro or shared ROM, column memories). Done when the record is Accepted; only then may RTL change, starting with plan check C6 on `normalization_replay_engine`. Follows Now items 1 and 4.
 - **Whole-voice mapped netlist with timing and achieved schedule** (#82 remaining criteria, T1 item 1). Follows the decision record and the RTL restructure.
@@ -62,9 +64,9 @@ Can start today, one PR each. The four drafted follow-ups are filed as #465, #46
 
 ## Blocked and waiting
 
-**No `loom:issue` item is dispatchable today.** Each of #80, #82, #382, #388 and #394 either has an open PR parked on a blocker or is limited by the #82 hold resolution to bounded investigation. Now item 3 is the dispatchable supply.
+**No `loom:issue` item is dispatchable today.** Each of #80, #82, #382 and #394 either has an open PR parked on a blocker or is limited by the #82 hold resolution to bounded investigation. Now item 3 is the dispatchable supply.
 
-- **Long-running execution substrate** (#454, operator decision; #274): regenerating the three whole-voice evidence records takes hours of Icarus simulation and no fleet-reachable host may run it. Holds PRs #275 and #392 (issues #263, #388) and the holdout run #55.
+- **Long-running execution substrate** (#454, operator decision; #274): regenerating the three whole-voice evidence records takes hours of Icarus simulation and no fleet-reachable host may run it. Holds PR #275 (issue #263) and the holdout run #55. It no longer holds PR #392 (#388): that PR passes the LUT plusargs through klt instead of editing hashed RTL (#525).
 - **DR-0006 measured host** (#325): `mutation-runtime-v1.json` can be regenerated only on the recorded host scope. Holds PR #385 (#382).
 - **Dependency updates:** torch 2.14.1 (#393, #395, requalification #394) and setuptools 84 (#368, #243, #411) wait on requalified reference evidence.
 - **T1 spec ratification status:** #418 is closed and PR #419 merged, but `spec/T1-SPEC.md`, DR-0016 and the README still read "pending" / "Proposed". Until that is reconciled every verdict against the table is provisional.
