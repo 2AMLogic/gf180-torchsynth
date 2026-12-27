@@ -2,6 +2,38 @@
 
 Sections moved byte-for-byte from [WORK_LOG.md](../WORK_LOG.md) by `loom-daemon work-docs archive`.
 
+### 2026-09-29
+
+- **Issue #247** (closed): Consolidate 31 duplicated sha256/digest helper functions across 28 files
+- **PR #249**: refactor: extract shared sha256/digest helpers into torchsynth_voice.digest
+- **PR #250**: refactor: route review_directed_phase digest through torchsynth_voice.digest
+
+### 2026-09-28
+
+- **Issue #3** (closed): [Epic #1] Phase plan: qualify the canonical CPU reference
+- **Issue #5** (closed): [Epic #1] Phase plan: directed fixtures and scorecard contract
+- **Issue #56** (closed): [Epic #2] Phase plan: reusable substrate and RTL architecture
+- **Issue #207** (closed): Amend DR-0010 + protocol docs: codify transport-declared-only noise-stream digest (operator decision recorded)
+- **Issue #222** (closed): Renovate misconfigured: proposes incompatible bumps to pinned Python versions
+- **Issue #225** (closed): Repin drifted path:line citations in the accepted DR chain (DR-0010 x2, DR-0008 C9)
+- **Issue #230** (closed): renovate.json5 fails validation: "uv" is not a supported Renovate manager
+- **Issue #233** (closed): Repair the remaining +9-line drifted DR-0003 citations behind one DR-0008 / choice-register digest rebinding
+- **Issue #235** (closed): spec record: the completeness-scan exclusion paragraph enumerates two skips but the literal scan carries four
+- **Issue #236** (closed): Consolidate duplicated RTL mutation-runner boilerplate in tb/run_tb.py
+- **Issue #239** (closed): Remove orphaned one-shot script: tools/render_format_sweep_results.py
+- **Issue #242** (closed): Remove 5 unused functions in torchsynth_voice: dead code with zero call sites
+- **PR #226**: docs: close the directed-fixture and scorecard phase with a generated review
+- **PR #228**: feat(spec): consolidate the canonical CPU reference phase and enforce it in CI (#3)
+- **PR #229**: chore(renovate): stop proposing bumps to intentional Python pins
+- **PR #234**: docs(spec): anchor DR-0010's record-to-record citations by section, not line (#225)
+- **PR #237**: docs: record declared-only noise-stream digest decision (DR-0010 amendment)
+- **PR #238**: refactor(tb): extract shared run_rtl_mutation skeleton for the seven RTL mutation runners
+- **PR #240**: docs: fix undercount of check_dispatch_profile_sites scan exclusions
+- **PR #241**: docs(spec): anchor the remaining DR-0003 citations on sections and rebind the DR-0008 / choice-register digests
+- **PR #244**: refactor: remove five unused torchsynth_voice helpers
+- **PR #245**: chore: remove orphaned one-shot format-sweep table renderer
+- **PR #246**: ci: move short and scheduled jobs off Blacksmith to GitHub-hosted
+
 ### 2026-09-27
 
 - **Issue #217** (closed): gitignore: add .claude/skills/repo/logs/ so guard-hook logs don't block fleet resync (2am#1184)
