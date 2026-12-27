@@ -44,9 +44,11 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any, Callable
 
@@ -242,6 +244,17 @@ def select_all(api: Any, repo: str, branch: str, workflows: list[str]) -> tuple[
     raise SelectorError(f"{branch} kept advancing during selection; retry next window")
 
 
+def _is_run_url(url: Any) -> bool:
+    if not isinstance(url, str) or re.search(r"[\s\x00-\x1f\x7f]", url):
+        return False
+    try:
+        parts = urllib.parse.urlsplit(url)
+        return (parts.scheme in ("http", "https") and bool(parts.hostname)
+                and parts.port != 0 and bool(parts.path.strip("/")))
+    except ValueError:  # malformed host or port
+        return False
+
+
 def dispatch(api: Any, repo: str, branch: str, workflow: str) -> dict:
     """POST one dispatch; return the created run's ``id`` and ``html_url``.
 
@@ -252,11 +265,11 @@ def dispatch(api: Any, repo: str, branch: str, workflow: str) -> dict:
     path = f"/repos/{repo}/actions/workflows/{workflow}/dispatches"
     data = api.post(path, {"ref": branch, "return_run_details": True})
     rid = data.get("workflow_run_id") if isinstance(data, dict) else None
-    if not isinstance(rid, int) or isinstance(rid, bool):
-        raise SelectorError(f"{path}: response lacks integer 'workflow_run_id'")
+    if type(rid) is not int or rid <= 0:
+        raise SelectorError(f"{path}: response lacks a positive integer 'workflow_run_id'")
     url = data.get("html_url")
-    if not isinstance(url, str) or not url:
-        raise SelectorError(f"{path}: response lacks 'html_url' for run {rid}")
+    if not _is_run_url(url):
+        raise SelectorError(f"{path}: invalid 'html_url' for run {rid}")
     return {"id": rid, "html_url": url}
 
 
@@ -277,8 +290,11 @@ def run_sha(api: Any, repo: str, run_id: int, sleep: Callable[[float], None] = t
             if exc.status != 404:
                 raise
             continue
-        sha = data.get("head_sha") if isinstance(data, dict) else None
-        if not isinstance(sha, str) or len(sha) != 40:
+        rid = data.get("id") if isinstance(data, dict) else None
+        if type(rid) is not int or rid != run_id:
+            raise SelectorError(f"{path}: expected run ID {run_id}, got {rid!r}")
+        sha = data.get("head_sha")
+        if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", sha):
             raise SelectorError(f"{path}: run {run_id} lacks a valid head_sha")
         return sha
     return None

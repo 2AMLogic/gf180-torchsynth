@@ -334,44 +334,13 @@ class SelectorTests(unittest.TestCase):
             d.run_once(api, REPO, "main", True, sleep=lambda s: None)
         self.assertLessEqual(api.tip_calls, 3 * (d.MAX_SELECTION_ROUNDS + 1) + 1)
 
-    # Judge finding 2: malformed dispatch / run responses fail visibly.
-    MALFORMED_DISPATCH = ({"unexpected": 1}, [], None, "x", {},
-                          {"workflow_run_id": "9", "html_url": "https://example/runs/9"},
-                          {"workflow_run_id": True, "html_url": "https://example/runs/9"},
-                          {"workflow_run_id": 9.0, "html_url": "https://example/runs/9"},
-                          {"workflow_run_id": 9},
-                          {"workflow_run_id": 9, "html_url": ""})
-    MALFORMED_RUN = ({"unexpected": 1}, [], None, "x", {"id": 9},
-                     {"id": 9, "head_sha": "short"}, {"id": 9, "head_sha": 9})
-
-    def fixed(self, response):
-        class Fixed(FakeApi):
-            def get(self, path):
-                return response
-        return Fixed()
-
-    def test_dispatch_rejects_malformed_response(self):
-        for bad in self.MALFORMED_DISPATCH:
-            api = FakeApi(post_response=bad)
-            with self.assertRaises(d.SelectorError, msg=repr(bad)):
-                d.dispatch(api, REPO, "main", "ci.yml")
-            self.assertEqual(len(api.posts), 1)
-        ok = {"workflow_run_id": 9, "run_url": "https://example/api/runs/9",
-              "html_url": "https://example/runs/9"}
-        self.assertEqual(d.dispatch(FakeApi(post_response=ok), REPO, "main", "ci.yml"),
-                         {"id": 9, "html_url": "https://example/runs/9"})
-
-    def test_run_sha_rejects_malformed_record(self):
-        for bad in self.MALFORMED_RUN:
-            with self.assertRaises(d.SelectorError, msg=repr(bad)):
-                d.run_sha(self.fixed(bad), REPO, 9, sleep=lambda s: None)
-
     def test_run_sha_retries_only_a_404(self):
         api = FakeApi()
-        api.launched["ci.yml"] = run("ci.yml", rid=9)
+        executed_sha = "0123456789aBcDeF" * 2 + "01234567"
+        api.launched["ci.yml"] = run("ci.yml", rid=9, sha=executed_sha)
         api.hidden["ci.yml"] = 2
         sleeps = []
-        self.assertEqual(d.run_sha(api, REPO, 9, sleep=sleeps.append), SHA)
+        self.assertEqual(d.run_sha(api, REPO, 9, sleep=sleeps.append), executed_sha)
         self.assertEqual((sleeps, len(self.lookups(api))), ([5, 5], 3))
         for status in (None, 403, 500):
             api = FakeApi()
@@ -393,21 +362,40 @@ class SelectorTests(unittest.TestCase):
         self.assertEqual(cm.exception.status, 404)
 
     def test_run_once_fails_visibly_on_malformed_dispatch_response(self):
-        api = FakeApi(runs={"ci.yml": [], "tb-sim.yml": [run("tb-sim.yml", rid=5)]},
-                      jobs={5: good_jobs("tb-sim.yml")}, post_response={"unexpected": 1})
-        api.launched["ci.yml"] = run("ci.yml", rid=9)
-        with self.assertRaises(d.SelectorError):
-            d.run_once(api, REPO, "main", False, sleep=lambda s: None)
-        self.assertEqual(len(api.posts), 1)
-        self.assertEqual(self.lookups(api), [])
+        receipt = {"workflow_run_id": 9, "run_url": "https://example/api/runs/9",
+                   "html_url": "https://example/runs/9"}
+        bad_urls = (None, 9, "", " \t ", "runs/9", "https:///runs/9", "https://example/runs/ 9",
+                    "ftp://example/runs/9", "https://example:bad/runs/9", "https://[host/runs/9")
+        malformed = [
+            [], None, "x", {}, {"html_url": receipt["html_url"]}, {"workflow_run_id": 9},
+            *({**receipt, "workflow_run_id": rid} for rid in ("9", True, 9.0, 0, -1)),
+            *({**receipt, "html_url": url} for url in bad_urls),
+        ]
+        for response in malformed:
+            with self.subTest(response=response):
+                api = FakeApi(post_response=response)
+                with self.assertRaises(d.SelectorError):
+                    d.run_once(api, REPO, "main", False, sleep=lambda s: None)
+                self.assertEqual(len(api.posts), 1)
+                self.assertEqual(self.lookups(api), [])
 
     def test_run_once_fails_visibly_on_malformed_run_record(self):
-        api = FakeApi(runs={"ci.yml": [], "tb-sim.yml": [run("tb-sim.yml", rid=5)]},
-                      jobs={5: good_jobs("tb-sim.yml")})
-        api.launched["ci.yml"] = {"id": 9, "html_url": "https://example/runs/9"}  # no head_sha
-        with self.assertRaises(d.SelectorError):
-            d.run_once(api, REPO, "main", False, sleep=lambda s: None)
-        self.assertEqual(len(api.posts), 1)
+        # Use run 1 so that bool True and float 1.0 compare equal to its ID.
+        receipt = {"workflow_run_id": 1, "run_url": "https://example/api/runs/1",
+                   "html_url": "https://example/runs/1"}
+        malformed = [
+            [], None, "x", {}, {"head_sha": SHA}, {"id": 1},
+            *({"id": rid, "head_sha": OTHER} for rid in (2, "1", True, 1.0)),
+            *({"id": 1, "head_sha": sha} for sha in (1, "short", "z" * 40)),
+        ]
+        for record in malformed:
+            with self.subTest(record=record):
+                api = FakeApi(post_response=receipt)
+                with mock.patch.object(api, "by_id", return_value=record):
+                    with self.assertRaises(d.SelectorError):
+                        d.run_once(api, REPO, "main", False, sleep=lambda s: None)
+                self.assertEqual(len(api.posts), 1)
+                self.assertEqual(self.lookups(api), [f"/repos/{REPO}/actions/runs/1"])
 
 
 def read(name):
