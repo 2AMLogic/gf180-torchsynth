@@ -3,15 +3,71 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 9,
-  "summary": "T1 item 9 (Testbenches shipped): 21/21 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 9 (Testbenches shipped): 29/29 attestation checks passed (klt signoff --attest)",
   "source": "evidence/item9-inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 21,
-    "passed_count": 21,
+    "check_count": 29,
+    "passed_count": 29,
     "checks": [
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/lane_adsr.py",
+        "passed": true,
+        "content_hash": "sha256:e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/lane_lfo.py",
+        "passed": true,
+        "content_hash": "sha256:e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/lane_mix.py",
+        "passed": true,
+        "content_hash": "sha256:e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/lane_modmatrix.py",
+        "passed": true,
+        "content_hash": "sha256:514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/lane_normreplay.py",
+        "passed": true,
+        "content_hash": "sha256:a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/lane_patch.py",
+        "passed": true,
+        "content_hash": "sha256:700d10d37702fcf691182039c8ce9b3d787cdffe68556b97249495f433231111"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/lane_vco.py",
+        "passed": true,
+        "content_hash": "sha256:e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/lane_vco2.py",
+        "passed": true,
+        "content_hash": "sha256:ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2"
+      },
       {
         "check": "present",
         "role": "testbench",
@@ -24,14 +80,14 @@
         "role": "testbench",
         "path": "tb/run_tb.py",
         "passed": true,
-        "content_hash": "sha256:0d564e439df67667eaf1ae1a18651854d93f4c86152efe4d3e5e8eb0c675c5e3"
+        "content_hash": "sha256:d9917549abd17a848cdf6d312faed8b5236a21ddaf85e1a037b077f9c711e399"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "tb/run_voice.py",
         "passed": true,
-        "content_hash": "sha256:f9eb2e20501c79db51a41c956fbe18158b31571db27b834b9a603bd1b18c0fba"
+        "content_hash": "sha256:f9f5ac9ad23781a40355f741cad58f373a5e3f74b9fd00e431c9e7c795cef943"
       },
       {
         "check": "present",
@@ -180,7 +236,7 @@
         "path": "evidence/item9-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:64a0b79aae285c4db73e7f4c8ebb3a8157d74306a8e08ce0633ae01b813a7c70"
+      "content_hash": "sha256:dad31b25dac6168e086b750d635d7dbe48c4944de9ad65913b761f6cc7ef3ff0"
     }
   }
 }

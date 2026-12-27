@@ -16,7 +16,7 @@ status in its own section below supersedes its row here.
 |---|---|---|
 | F1 | `fixed` | fixed by upstream #3797 (`read_verilog -sv` inference) and #4198 (`sv2v` front end) |
 | F2 | `fixed` (request half) | #5773 (open; tracks the remaining CLI/env-override half) |
-| F3 | `still present` | #5871 (this file's paste-ready title) and #5798, both closed COMPLETED 2026-11-17 — fixed, see F3's 2026-11-20 status |
+| F3 | `still present` | #5871 and #5798, both closed COMPLETED 2026-11-17 — fixed, see F3's 2026-11-20 status |
 | F4 | `still present` | #6907 (open) |
 | F5 | `changed` | landed halves: #2968, #4240, #4241, #5240, #5236; remaining multicycle/generated-clock half: #6908 (open) |
 | F6 | `still present` (host-scoped) | none — host provisioning matter, not a klt code bug |
@@ -134,7 +134,8 @@ way to ask for more from the request or CLI.
 * Workaround here: `tools/synthesize_oneshot.py run --timeout N` (N > 300)
   patches `klayout_tools.synthesize._run_yosys.__kwdefaults__['timeout_s']`
   from a `-I -c` wrapper under klt's own interpreter; the record states which
-  targets ran that way.
+  targets ran that way. (Retired 2026-11-26: the harness now writes the public
+  `request["yosys_timeout_s"]` field instead -- see "Removable workarounds".)
 
 **Status (2026-11-14, `klt 0.9.2.dev1022+g2a9c52b27ce7`): fixed** for the
 request half; the CLI half is still unmet.
@@ -201,9 +202,11 @@ this a cheap upstream change.
 
 **Status (2026-11-20, host `klt 0.9.3.dev2575+g6bd18bbc8637`, CI pin
 `klayout-tools==0.9.2`): fixed upstream — present at the host tool, absent at
-the CI pin.** Filed upstream as #5871 (under the paste-ready title above) and
-independently as #5798; both closed COMPLETED on 2026-11-17 — #5871 by PR
-#5918, #5798 by PR #6012. Same read-only method as the 2026-11-14 re-check,
+the CI pin.** Upstream #5798 opened as a TMPDIR-length report. Its renamed
+title matches the proposed fix of killing the whole process group on timeout.
+PR #6012 closed #5798. PR #5918 closed the broader process-group report
+(#5871) and introduced the `_engine_proc.run_in_group()` helper observed on
+the host. Same read-only method as the 2026-11-14 re-check,
 installed package source (the host tool's site-packages now lives under
 `lib/python3.13/`, not the `python3.14` path quoted in the re-check preamble —
 the tool was re-provisioned):
@@ -620,3 +623,30 @@ record. At the host `klt 0.9.3.dev2575` the orphan fix is present (F3's
 exist there). The row's verdict — keep the reaper — therefore still holds for
 pinned runs, and becomes removable only when the pin moves past the
 2026-11-17 fix.
+
+**Update 2026-11-26 — F2 workaround retired (#563).** Re-verified at the
+published `klayout-tools==0.9.2` wheel in a throwaway `uv run --no-project
+--with "klayout-tools==0.9.2"` environment: `yosys_timeout_s` is in
+`klayout_tools.synthesize._ALLOWED_REQUEST_KEYS`, and `synthesize_timeout.py`
+is as described in F2's 2026-11-14 status — `bind_yosys_timeout()` is called
+at `synthesize.py:1164` and raises on a value outside `0 < N <= 3600`,
+`DEFAULT_YOSYS_TIMEOUT_S = 300.0` (`:3077`) is resolved in `_run_yosys`
+(`:3117`), and the bound budget is echoed into `provenance` (`:1253`) and the
+report (`:1633`). `tools/synthesize_oneshot.py` therefore no longer reads the
+`klt` shebang, launches klt's interpreter or touches `_run_yosys`: it writes
+each target's budget into the request as top-level `yosys_timeout_s` and runs
+`klt synthesize` directly, and a budget outside `0 < N <= 3600` is refused by
+the harness before anything is written or run. The compatibility boundary is
+that public field and its one-hour ceiling; the `0.8.0` allowlist above does
+not have the field.
+
+What was exercised: the request document and the `klt` argv are checked
+PDK-free in `tests/test_synth_feasibility_evidence.py` (subprocess
+intercepted), and one unrecorded probe at `0.9.2` ran `noise_stream_dut`
+through the request field with `yosys_timeout_s: 2700` — `klt` accepted the
+request, reported `status: ok` and echoed the budget in the report and its
+provenance, and refused a hand-written `3601` with
+`request.yosys_timeout_s must be a finite number > 0 and <= 3600 (seconds);
+got 3601`. The probe produced no new committed evidence and left the #82
+record unchanged. Its three 2,700 s `command` fields identify the retired
+invocation. The F3 reaper still runs after every `klt synthesize` call.

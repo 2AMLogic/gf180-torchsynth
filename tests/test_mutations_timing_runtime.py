@@ -111,7 +111,7 @@ class InventoryBindingTests(unittest.TestCase):
             tr.require_inventory_match(retargeted)
 
     def test_wrong_revision_or_digest_refuses(self):
-        for key, value in (("revision", 3), ("identity", "other")):
+        for key, value in (("revision", MANIFEST["revision"] - 1), ("identity", "other")):
             tampered = copy.deepcopy(MANIFEST)
             tampered[key] = value
             with self.assertRaises(ValueError):
@@ -484,6 +484,13 @@ class SyntheticProcess:
                 trace = item["trace"]
                 replacement = ops.delay_one(plain_bytes(trace), item["frame"]) + item["instance_id"].encode()
                 detail = {
+                    # The real worker populates operator/trace/slot in every
+                    # module-event detail (mutation_worker_timing), and the
+                    # shared evaluator binds the detail to its schedule row
+                    # through them (#541).
+                    "operator": item["operator"],
+                    "trace": trace,
+                    "slot": slot,
                     "original_slot_sha256": previous.get(trace, sha(plain_bytes(trace))),
                     "replacement_slot_sha256": sha(replacement),
                 }

@@ -30,8 +30,28 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tb"))
 
+import lane_adsr  # noqa: E402
+import lane_lfo  # noqa: E402
+import lane_mix  # noqa: E402
+import lane_modmatrix  # noqa: E402
+import lane_normreplay  # noqa: E402
+import lane_patch  # noqa: E402
+import lane_vco  # noqa: E402
+import lane_vco2  # noqa: E402
 import run_tb  # noqa: E402
 import tb_harness  # noqa: E402
+
+#: Wrappers whose lane lives in its own module (``tb/lane_adsr.py`` #476,
+#: ``tb/lane_lfo.py`` #561, ``tb/lane_modmatrix.py`` #573, ``tb/lane_vco.py``
+#: #589, ``tb/lane_vco2.py`` #585): a re-exported function reads globals from
+#: its defining module, so the patch target is the lane module.
+LANE_MODULES = {
+    "adsr_load_vectors": lane_adsr,
+    "lfo_load_vectors": lane_lfo,
+    "mm_load_vectors": lane_modmatrix,
+    "sine_load_vectors": lane_vco,
+    "vco_load_vectors": lane_vco2,
+}
 
 
 class LoadGoldenVectorsRefusalTest(unittest.TestCase):
@@ -57,7 +77,10 @@ class LoadGoldenVectorsRefusalTest(unittest.TestCase):
             with self.subTest(lane=wrapper), \
                     tempfile.TemporaryDirectory() as tmp:
                 empty = Path(tmp)
-                with mock.patch.object(run_tb, global_name, empty):
+                # A re-exported function reads globals from its defining
+                # module, so patch each split-out lane where it now lives.
+                target = LANE_MODULES.get(wrapper, run_tb)
+                with mock.patch.object(target, global_name, empty):
                     with self.assertRaises(SystemExit) as caught:
                         getattr(run_tb, wrapper)()
                 self.assertEqual(str(caught.exception), template % empty)
@@ -256,12 +279,89 @@ class SimulateRunsTest(unittest.TestCase):
 
 
 class ReExportTest(unittest.TestCase):
+    def test_run_tb_re_exports_mix_lane_and_oneshot_dependencies(self):
+        for name in (
+            "mix", "MIX_DUT_SV", "MIX_FIXTURE_CASES", "MIX_RTL_MUTATIONS",
+            "mix_derive_case", "mix_expected_ops", "mix_load_fixtures",
+            "mix_load_receipt", "mix_write_case", "dr", "mx",
+        ):
+            with self.subTest(name=name):
+                self.assertIs(getattr(run_tb, name), getattr(lane_mix, name))
+
+    def test_run_tb_re_exports_mod_matrix_route_order(self):
+        self.assertIs(run_tb.MOD_MATRIX_INPUTS, lane_modmatrix.MOD_MATRIX_INPUTS)
+        self.assertIs(run_tb.MOD_MATRIX_OUTPUTS, lane_modmatrix.MOD_MATRIX_OUTPUTS)
+
     def test_run_tb_re_exports_every_shared_lane_helper(self):
         for name in ("load_golden_vectors", "read_ops_rows", "simulate_runs",
                      "check_owner_row_budget"):
             with self.subTest(helper=name):
                 self.assertIs(
                     getattr(run_tb, name), getattr(tb_harness, name)
+                )
+
+    def test_run_tb_re_exports_the_sine_vco_lane(self):
+        # ``tb/lane_vco.py`` (#589): the names ``tb/run_voice.py`` /
+        # ``tb/run_oneshot.py`` import off ``run_tb``, ``main``'s dispatch
+        # table and ``except VcoCaptureIntegrityError`` handler resolve off
+        # it, and the ``mix`` lane's ``vco_load_receipt`` call reads off it.
+        for name in ("VCO_DUT_SV", "VCO_RECEIPT_PATH",
+                     "VcoCaptureIntegrityError", "vco", "vco_load_receipt",
+                     "mm", "vg"):
+            with self.subTest(name=name):
+                self.assertIs(
+                    getattr(run_tb, name), getattr(lane_vco, name)
+                )
+
+    def test_run_tb_re_exports_vco2_lane_and_vco2_golden(self):
+        # ``tb/run_voice.py`` imports VCO2_DUT_SV / VCO_LUT_SV / vc off
+        # ``run_tb`` (#585), so every lane name re-exported there must be
+        # the lane module's own object, never a second copy.
+        for name in (
+            "vco2", "vco_load_vectors", "vco2_derive_case", "vco2_write_case",
+            "vco2_simulate", "vco_mismatch_trace_set",
+            "vco_report_first_mismatch", "vco2_check_case",
+            "vco2_expected_ops", "vco2_run_mutation",
+            "vco_run_vector_mutation", "VCO2_DUT_SV", "VCO_LUT_SV",
+            "VCO2_TB_SV", "VCO_VECTOR_DIR", "VCO_FROZEN_PREFIX",
+            "VCO_SHAPE_MUTATION_CASE", "VCO_VECTOR_MUTATION_CASE",
+            "VCO_SHADOW_MUTATION_INDEX", "VCO2_MUTATION_WALK_CAP",
+            "VCO2_REPLAY_PAIR", "VCO_STREAM_NAMES", "vc",
+        ):
+            with self.subTest(name=name):
+                self.assertIs(getattr(run_tb, name), getattr(lane_vco2, name))
+
+    def test_run_tb_re_exports_the_patch_lane(self):
+        # ``tb/lane_patch.py`` (#593): ``main``'s dispatch table resolves
+        # ``patch`` off ``run_tb``, and the ``normreplay`` lane's
+        # ``render_binding_frames`` / ``render_binding_integration`` read the
+        # other fifteen names off it.
+        for name in ("patch", "CAPS_WITH_RENDER", "CORE_IDENTITY",
+                     "PATCH_DUT_SV", "RENDER_DIGEST_A", "RENDER_DIGEST_B",
+                     "SeqCounter", "noise_pass_frames", "paced_render",
+                     "patch_anchor_words", "patch_build_model",
+                     "render_full_tx", "render_hello", "render_trigger_frame",
+                     "schedule_of", "write_schedule"):
+            with self.subTest(name=name):
+                self.assertIs(
+                    getattr(run_tb, name), getattr(lane_patch, name)
+                )
+
+    def test_run_tb_re_exports_the_normreplay_lane(self):
+        # ``tb/lane_normreplay.py`` (#597): ``main``'s dispatch table
+        # resolves ``normreplay`` off ``run_tb``, and ``tb/run_voice.py`` /
+        # ``tb/run_oneshot.py`` import the other nine names off it.
+        for name in ("normreplay", "NORMREPLAY_DUT_SV",
+                     "NORMREPLAY_ALWAYS_ON_ANCHOR",
+                     "NORMREPLAY_ALWAYS_ON_MUTANT",
+                     "NORMREPLAY_ALWAYS_OFF_MUTANT",
+                     "NORMREPLAY_WRONG_PEAK_ANCHOR",
+                     "NORMREPLAY_WRONG_PEAK_MUTANT",
+                     "NORMREPLAY_WRONG_RECIPROCAL_ANCHOR",
+                     "NORMREPLAY_WRONG_RECIPROCAL_MUTANT", "nrg"):
+            with self.subTest(name=name):
+                self.assertIs(
+                    getattr(run_tb, name), getattr(lane_normreplay, name)
                 )
 
 

@@ -106,12 +106,15 @@ jobs:
   # The nine RTL golden-vector lanes (issue #187) used to share one
   # `sim-lanes` job whose 370-minute step sum and 400-minute cap exceeded
   # the 360-minute hosted job limit (issue #265). They are now split into
-  # two independently bounded jobs that run in parallel. Every lane keeps
+  # four independently bounded jobs that run in parallel (`sim-lanes-vco`,
+  # `sim-lanes-engines`, `sim-lanes-noise`, `sim-lanes-mix`). Every lane keeps
   # its own named step, its exact `tb/run_tb.py <lane>` invocation and its
   # original per-lane timeout; tests/test_ci_lane_wiring.py pins that
   # inventory so a split cannot silently drop a lane or shrink its
-  # allowance. Splitting also improves attribution: a failing lane in one
-  # group no longer prevents the other group's lanes from running.
+  # allowance. Splitting also improves attribution and cuts PR wall-clock: a
+  # failing lane in one group no longer prevents the other groups from
+  # running, and the three heaviest engine lanes (`modmatrix`, `noise`, `mix`)
+  # run concurrently instead of serially.
   #
   # One Python version: these RTL comparisons don't depend on the
   # interpreter version, and running them across the ci.yml-style
@@ -147,13 +150,13 @@ jobs:
         run: python3 tb/run_tb.py vco2
 
   sim-lanes-engines:
-    # The other seven lanes: 160 minutes of lane budgets (measured ~34 min
-    # in total on ubuntu-24.04 with apt iverilog 12.0, run 37281310453).
+    # Control-path and modulation-matrix lanes: 90 minutes of lane budgets
+    # (adsr, patch, lfo, modmatrix; ~8.5 min wall-clock on ubuntu-24.04).
     runs-on: ubuntu-24.04
-    # Step budgets: 20 setup + 10 + 10 + 10 + 60 + 30 + 30 + 10 = 180.
-    # Cap 200: 20 minutes over the step sum, 160 minutes under the
+    # Step budgets: 20 setup + 10 + 10 + 10 + 60 = 110.
+    # Cap 130: 20 minutes over the step sum, 230 minutes under the
     # 360-minute hosted limit.
-    timeout-minutes: 200
+    timeout-minutes: 130
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         timeout-minutes: 5
@@ -176,18 +179,53 @@ jobs:
       - name: "Modulation-matrix + upsample lane (issue 72, iverilog, PDK-free)"
         timeout-minutes: 60
         run: python3 tb/run_tb.py modmatrix
-      # Lanes below landed after issue #187 was scoped. They are gated by
-      # the same has_iverilog() skip as the six original lanes (noise via
-      # its tb/run_tb.py lane, which tests/test_noise_stream.py explicitly
-      # defers the RTL to), so leaving them out would keep reporting them
-      # as "skipped" on every PR -- the defect these jobs exist to close.
-      # Budgets are ~3-5x the measured wall-clock of a local Icarus 12.0
-      # run (noise 555s, mix 359s, normreplay 108s -- the normreplay figure
-      # includes issue #211's patch_control -> bind_reject integration run
-      # and its drop-the-wire mutant).
+
+  sim-lanes-noise:
+    # Host-fed noise-stream lane (issue #75; ~8.1 min wall-clock on
+    # ubuntu-24.04, split out of sim-lanes-engines so it runs in parallel
+    # with modmatrix and mix). Gated by the same has_iverilog() skip as the
+    # original lanes (tests/test_noise_stream.py explicitly defers RTL to
+    # `tb/run_tb.py noise`). Budget is ~3.5x measured local Icarus 12.0
+    # wall-clock (555s).
+    runs-on: ubuntu-24.04
+    # Step budgets: 20 setup + 30 = 50. Cap 65: 15 minutes over the step
+    # sum, 295 minutes under the 360-minute hosted limit.
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        timeout-minutes: 5
+        with:
+          python-version: "3.12"
+      - name: Install Icarus Verilog (PDK-free)
+        timeout-minutes: 10
+        run: tools/ci_apt_install.sh iverilog
       - name: "Host-fed noise-stream lane (issue 75, iverilog, PDK-free)"
         timeout-minutes: 30
         run: python3 tb/run_tb.py noise
+
+  sim-lanes-mix:
+    # Audio VCA + mixer and normalization replay lanes (issues #76/#77;
+    # ~6.7 min combined wall-clock on ubuntu-24.04, split out of
+    # sim-lanes-engines so they run in parallel with modmatrix and noise).
+    # Budgets are ~3-5x measured local Icarus 12.0 wall-clock (mix 359s,
+    # normreplay 108s -- including issue #211's patch_control -> bind_reject
+    # integration run and its drop-the-wire mutant).
+    runs-on: ubuntu-24.04
+    # Step budgets: 20 setup + 30 + 10 = 60. Cap 75: 15 minutes over the
+    # step sum, 285 minutes under the 360-minute hosted limit.
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        timeout-minutes: 5
+        with:
+          python-version: "3.12"
+      - name: Install Icarus Verilog (PDK-free)
+        timeout-minutes: 10
+        run: tools/ci_apt_install.sh iverilog
       - name: "Audio VCA + pre-normalization mixer lane (issue 76, iverilog, PDK-free)"
         timeout-minutes: 30
         run: python3 tb/run_tb.py mix
