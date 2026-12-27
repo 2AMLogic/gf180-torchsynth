@@ -1,0 +1,531 @@
+{
+  "baseline_report": "db787c6e33f17d04978be090a5b3351254c8c684:fpga/reports/fpga-build-report.json",
+  "clock_constraint_mhz": 25.0,
+  "commands_run": [
+    "fpga/build.sh env stage synth engines pnr",
+    "(\n  cd fpga/build/src &&\n  iverilog -g2012 -s tb_fpga_cycles -Ptb_fpga_cycles.WALK=176400 -o ../tbc \\\n    gf180_rtl_constants_pkg.sv adsr_engine.sv lfo_vca_engine.sv \\\n    mod_matrix_engine.sv upsample_engine.sv quarter_wave_lut.sv \\\n    sine_vco_engine.sv square_saw_vco_engine.sv noise_stream_dut.sv \\\n    audio_mix_engine.sv normalization_replay_engine.sv one_shot_voice_top.sv \\\n    fpga_oneshot_top.sv ../../tb/tb_fpga_cycles.sv &&\n  vvp ../tbc > ../out/cycle_check.tmp &&\n  grep -Fxq 'WALK=176400 cycles_start_to_fin_or_done=1418282 expected_incl_start_cycle=1418282 done=1 error=0' ../out/cycle_check.tmp &&\n  mv ../out/cycle_check.tmp ../out/cycle_check.txt\n)",
+    "fpga/build.sh report"
+  ],
+  "comparison": {
+    "drift": [],
+    "verdict": "identical"
+  },
+  "cycle_check": "Ran in a separate Icarus process after staging, while the synthesis flow was active. It read the same staged sources and memory images and wrote its own binary and cycle output.",
+  "cycles": {
+    "audio_pass_cycles": 705611,
+    "basis": "sequencer arithmetic in fpga/rtl/fpga_oneshot_top.sv; see sim_cycle_check for the simulated confirmation",
+    "clip_cycles_start_to_done": 1418281,
+    "control_walk_cycles": 7058,
+    "control_walk_ticks": 1764,
+    "cycles_per_sample_per_pass": 4,
+    "dr0010_serialized_candidate_clip_cycles": 86400000,
+    "normalization_replay_pass_cycles (pass 2 re-render)": 705611,
+    "samples_per_pass": 176400,
+    "wall_seconds_IF_the_clock_were_met_NOT_ACHIEVED": {
+      "100": 0.01418281,
+      "25": 0.05673124,
+      "50": 0.02836562
+    }
+  },
+  "decision_record": "DR-0017",
+  "device": "LFE5U-85F CABGA381 speed 6 (nextpnr --85k)",
+  "device_capacity": {
+    "DP16KD": 208,
+    "LUT4": 83640,
+    "MULT18X18D": 156,
+    "TRELLIS_FF": 83640,
+    "source": "Lattice ECP5 family data sheet, LFE5U-85F"
+  },
+  "engines_failed": [],
+  "env_setup": "The first env invocation stopped before installing Python because the default uv directory was read-only. The retry used writable uv install and cache directories outside the measured checkout.",
+  "git": {
+    "branch": "HEAD",
+    "dirty": false,
+    "head": "a7a53d1bb92e95696612460f6a4000752a7ba721",
+    "porcelain": [],
+    "tracked_diff_plus_untracked_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "hashes_sha256": {
+    "build_script": "bd79d5dab2636282ff9c549007c587bfbcd879846b0a5709593ece104c6766d1",
+    "golden_vector_fixed_voice": "e257103d7a8230b958bb084c11e0c73de8c0261a5e5601257a4e4bedd2036b07",
+    "memory_images": {
+      "quarter_wave_audio.memh": "8818e98fbfcbdb1e179bfabce25bcaab010efade4292abc4fdd6c952aecd25a5",
+      "quarter_wave_control.memh": "c4e8d2b852309dca659c724096ce383c8b9a5a752d0ff12e8f8cfcd26d7a6f7a"
+    },
+    "netlist_json": "905f586414358fdb4b4c6aacbda46400cd763b2d8f13912571d69c16fa4abbb5",
+    "requirements": "5000e04a9b36c3b4f4d777d8286bd4404409b544917263db9dc488e743ed8952",
+    "staged_sources": {
+      "adsr_engine.sv": "2003d437c37cd23320c0b79728a7f2fc1036142491d711a0bc65055be45e1585",
+      "audio_mix_engine.sv": "9c2b043880a164ff2f3f42158dcca66d691bf240944a8c17a78346467440dc60",
+      "fpga_oneshot_top.sv": "114dd957b942a007e5a2762db18312203640f7db258da065bac0800fd201be26",
+      "gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
+      "lfo_vca_engine.sv": "c83f377007c5bea3c7a6da9787536066be28e045a5290eeb5e2bf59eb0b6ed95",
+      "mod_matrix_engine.sv": "de2f162e548804c7e236d3ec8ae4e944e8bc62f8ff4588cf2588ad7be741a7c9",
+      "noise_stream_dut.sv": "a20da409081056c60b892cfb7d1fddc3a13d89f5ac921ad67c936f97bc919c4d",
+      "normalization_replay_engine.sv": "eba4d47a0bab5886319e0f7f3f9f12e613d5ad9acfdd8c42810c1b78587a57f1",
+      "one_shot_voice_top.sv": "cba7aa50592dd8ce7215471744528a782add4b4579f225ed81bec606b30b1e95",
+      "quarter_wave_lut.sv": "b319602cc68e14a99e6390882e5c6efdc75c5120e036f88571b015cdfa40e2ee",
+      "sine_vco_engine.sv": "047d22b29065dc753a80578892ec6412cdcef7c1cc1b99e8b432f1a42f73818f",
+      "square_saw_vco_engine.sv": "5f2b8d4eaa1b385abddea47c84698b05fdf92a351c2de60ac05a3b47b3e446e3",
+      "upsample_engine.sv": "d0103bb2e11cfed42f815c17a4e1c854302753d5d84a5aa2dc007ea6c74de8a0"
+    },
+    "tb_sv_sources": {
+      "adsr_engine.sv": "d3d1dc8404cd0ed3949372814b49dd6d721e96cfc64b890448c42c4ec0a054c2",
+      "audio_mix_engine.sv": "9c2b043880a164ff2f3f42158dcca66d691bf240944a8c17a78346467440dc60",
+      "gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
+      "lfo_vca_engine.sv": "fdd347eba0150822bd485444e1209a686df6c9741a664c06fcc7357392ae7021",
+      "mod_matrix_engine.sv": "de2f162e548804c7e236d3ec8ae4e944e8bc62f8ff4588cf2588ad7be741a7c9",
+      "noise_stream_dut.sv": "a20da409081056c60b892cfb7d1fddc3a13d89f5ac921ad67c936f97bc919c4d",
+      "normalization_replay_engine.sv": "eba4d47a0bab5886319e0f7f3f9f12e613d5ad9acfdd8c42810c1b78587a57f1",
+      "one_shot_voice_top.sv": "cba7aa50592dd8ce7215471744528a782add4b4579f225ed81bec606b30b1e95",
+      "quarter_wave_lut.sv": "ce933d1ba7f7d54342f9442054897e5023ccd4ff481358195d9b3f1499bea8a4",
+      "sine_vco_engine.sv": "a8eaa792a678b56b96a4cab03728ddd1da4c2333d191ad0dbedf93657ca9ffbd",
+      "square_saw_vco_engine.sv": "5f2b8d4eaa1b385abddea47c84698b05fdf92a351c2de60ac05a3b47b3e446e3",
+      "upsample_engine.sv": "0224a1283eaac23a2435c7b29b46d6f19256356d36ecf6086cf50c62488ac679"
+    },
+    "voice_netlist_json": null,
+    "voice_netlist_verilog": null,
+    "wrapper": "114dd957b942a007e5a2762db18312203640f7db258da065bac0800fd201be26"
+  },
+  "issue": 374,
+  "measured_report_sha256": "ce13000e7fcc4a611ee1dedddebbdb68973d41795207dde4eccee9e538bd1d0e",
+  "nextpnr_banner": null,
+  "output_sha256": {
+    "cycle_check.txt": "acc254e59902ccc119ff468a509ebbd5841965c631133f8f58432ee49ab1842e",
+    "pnr.rc": "f3683fe80729eb613f7ab427c83985d0998423becd7b9d962d4a5c9e3a13887b",
+    "pnr_tail.log": "e583fe1fdd038fa9cd2308b0dcf8220a87508a8419c7072b20cf7673358e7756",
+    "stat_engines.txt": "efce51632aad053e64a78cf2b68d33b16773a7455151aece8dc2b49ba7ec18d1",
+    "stat_flat.txt": "3403d6241c6131a734b6195d3a3ba291ac518716f9b01db8faba267a759b78d1"
+  },
+  "place_and_route": {
+    "errors": [],
+    "nextpnr_exit": "nextpnr exit code: 1",
+    "timing": [],
+    "utilisation_lines": [
+      {
+        "avail": 365,
+        "pct": 2,
+        "resource": "TRELLIS_IO",
+        "used": 8
+      },
+      {
+        "avail": 56,
+        "pct": 1,
+        "resource": "DCCA",
+        "used": 1
+      },
+      {
+        "avail": 208,
+        "pct": 0,
+        "resource": "DP16KD",
+        "used": 0
+      },
+      {
+        "avail": 156,
+        "pct": 207,
+        "resource": "MULT18X18D",
+        "used": 324
+      },
+      {
+        "avail": 78,
+        "pct": 0,
+        "resource": "ALU54B",
+        "used": 0
+      },
+      {
+        "avail": 4,
+        "pct": 0,
+        "resource": "EHXPLLL",
+        "used": 0
+      },
+      {
+        "avail": 2,
+        "pct": 0,
+        "resource": "EXTREFB",
+        "used": 0
+      },
+      {
+        "avail": 2,
+        "pct": 0,
+        "resource": "DCUA",
+        "used": 0
+      },
+      {
+        "avail": 2,
+        "pct": 0,
+        "resource": "PCSCLKDIV",
+        "used": 0
+      },
+      {
+        "avail": 224,
+        "pct": 0,
+        "resource": "IOLOGIC",
+        "used": 0
+      },
+      {
+        "avail": 141,
+        "pct": 0,
+        "resource": "SIOLOGIC",
+        "used": 0
+      },
+      {
+        "avail": 1,
+        "pct": 0,
+        "resource": "GSR",
+        "used": 0
+      },
+      {
+        "avail": 1,
+        "pct": 0,
+        "resource": "JTAGG",
+        "used": 0
+      },
+      {
+        "avail": 1,
+        "pct": 0,
+        "resource": "OSCG",
+        "used": 0
+      },
+      {
+        "avail": 1,
+        "pct": 0,
+        "resource": "SEDGA",
+        "used": 0
+      },
+      {
+        "avail": 1,
+        "pct": 0,
+        "resource": "DTR",
+        "used": 0
+      },
+      {
+        "avail": 1,
+        "pct": 0,
+        "resource": "USRMCLK",
+        "used": 0
+      },
+      {
+        "avail": 4,
+        "pct": 0,
+        "resource": "CLKDIVF",
+        "used": 0
+      },
+      {
+        "avail": 10,
+        "pct": 0,
+        "resource": "ECLKSYNCB",
+        "used": 0
+      },
+      {
+        "avail": 8,
+        "pct": 0,
+        "resource": "DLLDELD",
+        "used": 0
+      },
+      {
+        "avail": 4,
+        "pct": 0,
+        "resource": "DDRDLL",
+        "used": 0
+      },
+      {
+        "avail": 14,
+        "pct": 0,
+        "resource": "DQSBUFM",
+        "used": 0
+      },
+      {
+        "avail": 8,
+        "pct": 0,
+        "resource": "TRELLIS_ECLKBUF",
+        "used": 0
+      },
+      {
+        "avail": 2,
+        "pct": 0,
+        "resource": "ECLKBRIDGECS",
+        "used": 0
+      },
+      {
+        "avail": 2,
+        "pct": 0,
+        "resource": "DCSC",
+        "used": 0
+      },
+      {
+        "avail": 83640,
+        "pct": 5,
+        "resource": "TRELLIS_FF",
+        "used": 4754
+      },
+      {
+        "avail": 83640,
+        "pct": 400,
+        "resource": "TRELLIS_COMB",
+        "used": 335198
+      },
+      {
+        "avail": 10455,
+        "pct": 38,
+        "resource": "TRELLIS_RAMW",
+        "used": 3996
+      }
+    ],
+    "warning_count": 0
+  },
+  "pre_build": {
+    "captured_at_utc": "2026-12-27T18:42:21.260550+00:00",
+    "fpga_build_exists": false,
+    "git_head": "a7a53d1bb92e95696612460f6a4000752a7ba721",
+    "git_status_porcelain_v1_uall": []
+  },
+  "python_packages_in_build_venv": [
+    "click-8.5.0",
+    "platformdirs-4.13.0",
+    "wasmtime-47.0.1",
+    "yowasp_nextpnr_ecp5-0.11.1.0.post826",
+    "yowasp_runtime-1.96",
+    "yowasp_yosys-0.70.0.0.post1259"
+  ],
+  "report_collected_at_utc": "2026-12-27T19:02:14.551291+00:00",
+  "sim_cycle_check": "WALK=176400 cycles_start_to_fin_or_done=1418282 expected_incl_start_cycle=1418282 done=1 error=0\nst=13 noise_error=0 noise_code=0 core_error=0 core_code=0 bytes=0\n../../tb/tb_fpga_cycles.sv:37: $finish called at 14182935000 (1ps)",
+  "synthesis_flat": {
+    "cells": {
+      "ALU54B": 0,
+      "CCU2C_carry_slices (2 LUT4 each)": 54229,
+      "DP16KD (block RAM)": 0,
+      "L6MUX21": 27605,
+      "LUT4": 196764,
+      "MULT18X18D (DSP)": 324,
+      "PFUMX": 50074,
+      "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 3996,
+      "TRELLIS_FF": 4754
+    },
+    "raw_cell_types": {
+      "CCU2C": 54229,
+      "L6MUX21": 27605,
+      "LUT4": 196764,
+      "MULT18X18D": 324,
+      "PFUMX": 50074,
+      "TRELLIS_DPR16X4": 3996,
+      "TRELLIS_FF": 4754,
+      "cells": 337746,
+      "ports": 8,
+      "wires": 212953
+    }
+  },
+  "synthesis_per_engine_standalone": {
+    "adsr_engine": {
+      "ALU54B": 0,
+      "CCU2C_carry_slices (2 LUT4 each)": 796,
+      "DP16KD (block RAM)": 0,
+      "L6MUX21": 344,
+      "LUT4": 2248,
+      "MULT18X18D (DSP)": 18,
+      "PFUMX": 630,
+      "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 0,
+      "TRELLIS_FF": 163,
+      "instances": 6,
+      "total_for_instances": {
+        "ALU54B": 0,
+        "CCU2C_carry_slices (2 LUT4 each)": 4776,
+        "DP16KD (block RAM)": 0,
+        "L6MUX21": 2064,
+        "LUT4": 13488,
+        "MULT18X18D (DSP)": 108,
+        "PFUMX": 3780,
+        "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 0,
+        "TRELLIS_FF": 978
+      }
+    },
+    "audio_mix_engine": {
+      "ALU54B": 0,
+      "CCU2C_carry_slices (2 LUT4 each)": 1544,
+      "DP16KD (block RAM)": 0,
+      "L6MUX21": 590,
+      "LUT4": 5871,
+      "MULT18X18D (DSP)": 45,
+      "PFUMX": 1487,
+      "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 0,
+      "TRELLIS_FF": 457,
+      "instances": 1,
+      "total_for_instances": {
+        "ALU54B": 0,
+        "CCU2C_carry_slices (2 LUT4 each)": 1544,
+        "DP16KD (block RAM)": 0,
+        "L6MUX21": 590,
+        "LUT4": 5871,
+        "MULT18X18D (DSP)": 45,
+        "PFUMX": 1487,
+        "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 0,
+        "TRELLIS_FF": 457
+      }
+    },
+    "lfo_vca_engine": {
+      "ALU54B": 0,
+      "CCU2C_carry_slices (2 LUT4 each)": 5108,
+      "DP16KD (block RAM)": 0,
+      "L6MUX21": 4466,
+      "LUT4": 30393,
+      "MULT18X18D (DSP)": 44,
+      "PFUMX": 8242,
+      "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 0,
+      "TRELLIS_FF": 476,
+      "instances": 2,
+      "total_for_instances": {
+        "ALU54B": 0,
+        "CCU2C_carry_slices (2 LUT4 each)": 10216,
+        "DP16KD (block RAM)": 0,
+        "L6MUX21": 8932,
+        "LUT4": 60786,
+        "MULT18X18D (DSP)": 88,
+        "PFUMX": 16484,
+        "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 0,
+        "TRELLIS_FF": 952
+      }
+    },
+    "mod_matrix_engine": {
+      "ALU54B": 0,
+      "CCU2C_carry_slices (2 LUT4 each)": 2324,
+      "DP16KD (block RAM)": 0,
+      "L6MUX21": 795,
+      "LUT4": 5807,
+      "MULT18X18D (DSP)": 80,
+      "PFUMX": 1739,
+      "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 0,
+      "TRELLIS_FF": 900,
+      "instances": 1,
+      "total_for_instances": {
+        "ALU54B": 0,
+        "CCU2C_carry_slices (2 LUT4 each)": 2324,
+        "DP16KD (block RAM)": 0,
+        "L6MUX21": 795,
+        "LUT4": 5807,
+        "MULT18X18D (DSP)": 80,
+        "PFUMX": 1739,
+        "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 0,
+        "TRELLIS_FF": 900
+      }
+    },
+    "noise_stream_dut": {
+      "ALU54B": 0,
+      "CCU2C_carry_slices (2 LUT4 each)": 176,
+      "DP16KD (block RAM)": 0,
+      "L6MUX21": 26,
+      "LUT4": 581,
+      "MULT18X18D (DSP)": 0,
+      "PFUMX": 75,
+      "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 0,
+      "TRELLIS_FF": 168,
+      "instances": 1,
+      "total_for_instances": {
+        "ALU54B": 0,
+        "CCU2C_carry_slices (2 LUT4 each)": 176,
+        "DP16KD (block RAM)": 0,
+        "L6MUX21": 26,
+        "LUT4": 581,
+        "MULT18X18D (DSP)": 0,
+        "PFUMX": 75,
+        "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 0,
+        "TRELLIS_FF": 168
+      }
+    },
+    "normalization_replay_engine": {
+      "ALU54B": 0,
+      "CCU2C_carry_slices (2 LUT4 each)": 4384,
+      "DP16KD (block RAM)": 0,
+      "L6MUX21": 5364,
+      "LUT4": 22115,
+      "MULT18X18D (DSP)": 4,
+      "PFUMX": 9097,
+      "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 0,
+      "TRELLIS_FF": 290,
+      "instances": 1,
+      "total_for_instances": {
+        "ALU54B": 0,
+        "CCU2C_carry_slices (2 LUT4 each)": 4384,
+        "DP16KD (block RAM)": 0,
+        "L6MUX21": 5364,
+        "LUT4": 22115,
+        "MULT18X18D (DSP)": 4,
+        "PFUMX": 9097,
+        "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 0,
+        "TRELLIS_FF": 290
+      }
+    },
+    "sine_vco_engine": {
+      "ALU54B": 0,
+      "CCU2C_carry_slices (2 LUT4 each)": 23915,
+      "DP16KD (block RAM)": 0,
+      "L6MUX21": 22839,
+      "LUT4": 93278,
+      "MULT18X18D (DSP)": 6,
+      "PFUMX": 34750,
+      "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 0,
+      "TRELLIS_FF": 395,
+      "instances": 1,
+      "total_for_instances": {
+        "ALU54B": 0,
+        "CCU2C_carry_slices (2 LUT4 each)": 23915,
+        "DP16KD (block RAM)": 0,
+        "L6MUX21": 22839,
+        "LUT4": 93278,
+        "MULT18X18D (DSP)": 6,
+        "PFUMX": 34750,
+        "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 0,
+        "TRELLIS_FF": 395
+      }
+    },
+    "square_saw_vco_engine": {
+      "ALU54B": 0,
+      "CCU2C_carry_slices (2 LUT4 each)": 4456,
+      "DP16KD (block RAM)": 0,
+      "L6MUX21": 2968,
+      "LUT4": 34091,
+      "MULT18X18D (DSP)": 27,
+      "PFUMX": 6941,
+      "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 0,
+      "TRELLIS_FF": 429,
+      "instances": 1,
+      "total_for_instances": {
+        "ALU54B": 0,
+        "CCU2C_carry_slices (2 LUT4 each)": 4456,
+        "DP16KD (block RAM)": 0,
+        "L6MUX21": 2968,
+        "LUT4": 34091,
+        "MULT18X18D (DSP)": 27,
+        "PFUMX": 6941,
+        "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 0,
+        "TRELLIS_FF": 429
+      }
+    },
+    "upsample_engine": {
+      "ALU54B": 0,
+      "CCU2C_carry_slices (2 LUT4 each)": 1974,
+      "DP16KD (block RAM)": 0,
+      "L6MUX21": 189,
+      "LUT4": 8034,
+      "MULT18X18D (DSP)": 4,
+      "PFUMX": 1386,
+      "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 1332,
+      "TRELLIS_FF": 343,
+      "instances": 5,
+      "total_for_instances": {
+        "ALU54B": 0,
+        "CCU2C_carry_slices (2 LUT4 each)": 9870,
+        "DP16KD (block RAM)": 0,
+        "L6MUX21": 945,
+        "LUT4": 40170,
+        "MULT18X18D (DSP)": 20,
+        "PFUMX": 6930,
+        "TRELLIS_DPR16X4 (distributed RAM, 16x4)": 6660,
+        "TRELLIS_FF": 1715
+      }
+    }
+  },
+  "warnings": {
+    "yosys_slang_async_load_value_missing": 136,
+    "yosys_warning_lines_in_log": 1
+  },
+  "yosys": "Yosys 0.70 (git sha1 28ba3cb92"
+}

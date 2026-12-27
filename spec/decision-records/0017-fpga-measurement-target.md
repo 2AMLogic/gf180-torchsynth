@@ -137,6 +137,13 @@ report utilisation without optimizing).
   report binds the inputs across the DR-0013 to DR-0017 rebind. Its
   `clean_checkout_rebuild` section names the baseline and lists the fields
   checked by `fpga/scripts/rebuild_compare.py --check`.
+- **Clean-start repeat (2026-12-27).** `fpga/reports/clean-start-rebuild.json`
+  records detached HEAD `a7a53d1bb92e95696612460f6a4000752a7ba721`, empty
+  Git status and the absence of `fpga/build/` before the first command.
+  All 18 compared #80 fields matched on this repeat, including the nine
+  standalone engine measurements, shim netlist SHA-256, packed utilization,
+  nextpnr exit 1 and RTL cycle check. This establishes the clean-start
+  criterion for the shim. D3.4 remains open.
 - A different device or toolchain pin requires amending this record.
 - **Renumbering note.** This record was written as DR-0013 while #375 was open;
   `0013-versioned-historical-source-binding.md` landed on `main` first, so it

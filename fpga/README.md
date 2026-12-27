@@ -164,6 +164,15 @@ that run remains unverified.
 - `reports/stat_voice_top.txt` / the report's `synthesis_voice_top` block
   carry the new netlist's own stat.
 
+**Clean-start repeat (2026-12-27).** Before the first build command in a
+fresh clone at `a7a53d1bb92e95696612460f6a4000752a7ba721`, the status
+from `git status --porcelain=v1 -uall` was empty and `fpga/build/` was
+absent. All 18 compared fields matched the pinned baseline, including all nine standalone
+engine results, the shim netlist digest and the RTL cycle output. Nextpnr
+again exited 1 after packing. This repeat covers the measurement shim.
+The bare-voice sentinel refusal above comes from the earlier run.
+[Pre-build observation, commands and measured results](reports/clean-start-rebuild.json).
+
 Each new sentinel attempt writes its inputs, timing logs and captures to
 a fresh directory under `fpga/build/out/vsim/`. A successful `vvp` exit
 and a complete capture set from that attempt are required for comparison.
@@ -245,7 +254,9 @@ checkout containing the original #80 report commit.
 mkdir -p fpga/build
 git show db787c6e33f17d04978be090a5b3351254c8c684:fpga/reports/fpga-build-report.json > fpga/build/issue-80-report.json &&
 python3 fpga/scripts/rebuild_compare.py \
-  fpga/build/issue-80-report.json fpga/reports/fpga-build-report.json --check
+  fpga/build/issue-80-report.json fpga/reports/fpga-build-report.json --check &&
+python3 fpga/scripts/rebuild_compare.py \
+  fpga/build/issue-80-report.json fpga/reports/clean-start-rebuild.json --check
 ```
 
 Single-threaded by design (one tool at a time). The pinned toolchain installs

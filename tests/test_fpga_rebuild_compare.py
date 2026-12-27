@@ -333,6 +333,23 @@ class TestCommittedEvidence(unittest.TestCase):
             self.assertEqual(report["hashes_sha256"][f"voice_netlist_{fmt}"],
                              record["netlist"][f"{fmt}_sha256"])
 
+    def test_clean_start_repeat_matches_its_pinned_baseline(self):
+        repeat = json.loads((REPORT.parent / "clean-start-rebuild.json").read_bytes())
+        pre_build = repeat["pre_build"]
+        self.assertIs(pre_build["fpga_build_exists"], False)
+        self.assertEqual(pre_build["git_status_porcelain_v1_uall"], [])
+        self.assertEqual(pre_build["git_head"], repeat["git"]["head"])
+        compared = compare_issue80_rebuild(ROOT, repeat)
+        self.assertEqual(repeat["baseline_report"], compared["baseline_report"])
+        self.assertEqual(repeat["comparison"],
+                         {"verdict": compared["verdict"], "drift": compared["drift"]})
+        self.assertEqual(compared["verdict"], "identical", compared["drift"])
+        for name in ("stat_flat.txt", "stat_engines.txt", "pnr.rc", "pnr_tail.log",
+                     "cycle_check.txt"):
+            with self.subTest(name=name):
+                digest = hashlib.sha256((REPORT.parent / name).read_bytes()).hexdigest()
+                self.assertEqual(repeat["output_sha256"][name], digest)
+
     def test_dr0013_rebind_happened_in_the_hash_bound_files(self):
         for path in (BUILD_SH, REQUIREMENTS, WRAPPER):
             text = path.read_text(encoding="utf-8")
