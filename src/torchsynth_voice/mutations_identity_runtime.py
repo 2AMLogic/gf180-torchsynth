@@ -47,16 +47,14 @@ import copy
 import functools
 import importlib.util
 import json
-import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import directed
 from . import float_sources
 from . import mutation_runtime
 from . import mutations
 from . import mutations_identity as mi
-from .float_interfaces import AUDIO_SAMPLES, NOISE_SEED, NOISE_STREAMS, ResolvedRequest
+from .float_interfaces import AUDIO_SAMPLES, NOISE_SEED, NOISE_STREAMS
 from .identity import SoundIdentity
 from .mutations import MutationError
 

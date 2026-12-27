@@ -12,7 +12,6 @@ imports no TorchSynth, Torch or NumPy and runs in CI without them.
 
 import hashlib
 import json
-import struct
 import subprocess
 import sys
 import unittest

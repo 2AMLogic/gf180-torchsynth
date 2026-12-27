@@ -19,7 +19,6 @@ Absence is reported as absent, never as a pass.
 import argparse
 import importlib.util
 import json
-import os
 from pathlib import Path
 import platform
 import subprocess

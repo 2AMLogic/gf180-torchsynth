@@ -54,7 +54,7 @@ from .format_sweep import (
 )
 from .fixedpoint.counters import StickyCounters
 from .fixedpoint.ops import OverflowPolicy, mul
-from .fixedpoint.rounding import RoundingMode, div_round_reported
+from .fixedpoint.rounding import div_round_reported
 
 __all__ = [
     "LFO_SIDES",

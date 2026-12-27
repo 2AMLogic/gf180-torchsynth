@@ -44,7 +44,7 @@ from __future__ import annotations
 
 import math
 from fractions import Fraction
-from typing import Any, Dict, List, NamedTuple, Tuple
+from typing import Any, Dict, List, NamedTuple
 
 from .digest import digest_words as voice_digest  # noqa: F401
 from .fixed_voice import (

@@ -11,7 +11,6 @@ signoff, hardware playback, or sound fidelity.
 
 import hashlib
 import json
-import math
 import subprocess
 import sys
 import tempfile

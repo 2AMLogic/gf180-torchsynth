@@ -114,7 +114,6 @@ from .core_protocol import (
     CMD_PATCH_NAME,
     CMD_PATCH_OPEN,
     CMD_PATCH_VALUE,
-    CMD_READY,
     CMD_RENDER_TRIGGER,
     CMD_RESET,
     KIND_COMMAND,
