@@ -811,7 +811,8 @@ Cold start (no host tool is modified; klt and cocotb live in a throwaway venv):
 
 ```bash
 uv venv .venv-klt -p 3.12 && uv pip install --python .venv-klt/bin/python "klayout-tools[functional-verification]==0.10.13"
-.venv-klt/bin/klt functional-verification tb/klt/adsr.request.json -o /tmp/klt-adsr --format json
+source .venv-klt/bin/activate
+klt functional-verification tb/klt/adsr.request.json -o /tmp/klt-adsr --format json
 python3 tb/klt/run_lanes.py run --out /tmp/klt-fv --write sim/evidence/functional-verification-modules-v1.json
 python3 tb/klt/run_lanes.py negative-controls --out /tmp/klt-fv --merge sim/evidence/functional-verification-modules-v1.json
 python3 tb/klt/run_lanes.py check          # no simulation: record hashes vs the tree
@@ -823,7 +824,9 @@ tests, any skipped test, a missing/empty `results.xml`, or one whose
 `results.xml` digest differs from the report's own (the 0.10 report envelope).
 
 The committed record is `sim/evidence/functional-verification-modules-v1.json`.
-It carries per-lane RTL source, vector, request and test-module hashes, the
+Each lane retains its native klt envelope at `/lanes/<index>/klt_report` for
+JSON Pointer citations in `klt signoff`. The record also carries per-lane RTL
+source and include, vector, request and test-module hashes, the
 harness hashes (`tb/run_tb.py`, `tb/tb_harness.py`, the `tb/klt/` helpers,
 and only the `tb/lane_*.py` modules that lane reaches, traced from its test
 module by `run_lanes.harness_files`), the plusargs, the

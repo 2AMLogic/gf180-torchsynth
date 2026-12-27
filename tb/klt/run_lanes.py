@@ -52,8 +52,10 @@ TREE_SCOPE = ("tb", "src", "spec/reference", "sim/reference")
 #: lane -> repo-relative vector inputs (files, or directories hashed recursively).
 _RECEIPT = ["sim/reference/fixed-voice-golden-v1.json",
             "sim/reference/fixed-voice-golden-v1-traces"]
+_ANCHOR = "sim/reference/golden-vector-fixed-anchor.json"
+_PATCH_VECTORS = [_ANCHOR, "spec/reference/parameter-inventory-v1.json"]
 VECTOR_INPUTS = {
-    "anchor": ["sim/reference/golden-vector-fixed-anchor.json"],
+    "anchor": [_ANCHOR],
     "adsr": ["sim/reference/adsr-golden-v1"],
     "lfo": ["sim/reference/lfo-vca-golden-v1"],
     "modmatrix": ["sim/reference/mod-matrix-golden-v1",
@@ -63,10 +65,8 @@ VECTOR_INPUTS = {
     "noise": _RECEIPT,
     "mix": _RECEIPT,
     "normreplay": _RECEIPT,
-    # The patch lanes compare against a cycle-exact Python mirror whose only
-    # data input is the 78-name parameter inventory.
-    "patch": ["spec/reference/parameter-inventory-v1.json"],
-    "patch_small": ["spec/reference/parameter-inventory-v1.json"],
+    "patch": _PATCH_VECTORS,
+    "patch_small": _PATCH_VECTORS,
 }
 
 #: lane -> (repo-relative RTL source, exact old text, replacement). Each is a
@@ -182,6 +182,15 @@ def request_sources(lane: str) -> list:
     return [(KLT_DIR / s).resolve() for s in request["sources"]]
 
 
+def rtl_files(lane: str) -> list:
+    sources = request_sources(lane)
+    # Icarus reads the generated table through patch_control's `include.
+    patch_source = ROOT / "tb/sv/patch_control.sv"
+    if patch_source in sources:
+        sources.append(patch_source.with_name("gf180_patch_table.svh"))
+    return sources
+
+
 def vector_files(lane: str) -> list:
     files = []
     for entry in VECTOR_INPUTS.get(lane, []):
@@ -288,18 +297,17 @@ def harness_files(lane: str) -> list:
 
 def lane_identity(lane: str) -> dict:
     """Hashes of everything that determines the lane's verdict."""
-    sources = request_sources(lane)
     return {
         "request_sha256": sha256_file(KLT_DIR / ("%s.request.json" % lane)),
         "test_module_sha256": sha256_file(KLT_DIR / ("test_%s.py" % lane)),
         "harness_sha256": {rel(p): sha256_file(p) for p in harness_files(lane)},
-        "rtl_sha256": {rel(p): sha256_file(p) for p in sources},
+        "rtl_sha256": {rel(p): sha256_file(p) for p in rtl_files(lane)},
         "vector_sha256": {rel(p): sha256_file(p) for p in vector_files(lane)},
     }
 
 
-def verdict(report: dict, results_xml: Path | None) -> None:
-    """Raise :class:`LaneRefused` unless ``report`` is a clean, non-vacuous pass."""
+def check_pass(report: dict) -> None:
+    """Refuse a report without a clean, non-vacuous test verdict."""
     if report.get("error"):
         raise LaneRefused("klt error: %s" % report["error"].get("message"))
     tests = report.get("tests") or []
@@ -311,10 +319,15 @@ def verdict(report: dict, results_xml: Path | None) -> None:
         raise LaneRefused("test_count %r does not match %d reported tests" % (count, len(tests)))
     if report.get("passed_count") != count or report.get("failed_count") or report.get(
         "skipped_count"
-    ):
+    ) or any(t.get("status") != "passed" for t in tests):
         raise LaneRefused("not every test passed: %s" % {
             k: report.get(k) for k in ("passed_count", "failed_count", "skipped_count")
         })
+
+
+def verdict(report: dict, results_xml: Path | None) -> None:
+    """Require a clean pass backed by a nonempty results file."""
+    check_pass(report)
     if results_xml is None or not results_xml.is_file() or results_xml.stat().st_size == 0:
         raise LaneRefused("results.xml is missing or empty")
 
@@ -394,10 +407,22 @@ def require_tools() -> None:
         raise SystemExit(3)
 
 
-def run_lane(lane: str, out: Path) -> dict:
-    outdir = out / lane
-    shutil.rmtree(outdir, ignore_errors=True)
+def fresh_lane_dir(out: Path, lane: str, prefix: str = "") -> Path:
+    if lane not in lanes_available():
+        raise LaneRefused("unregistered lane %r" % lane)
+    outdir = out / (prefix + lane)
+    try:
+        shutil.rmtree(outdir)
+    except FileNotFoundError:
+        pass
+    except OSError as error:
+        raise LaneRefused("cannot clean %s: %s" % (outdir, error)) from error
     outdir.mkdir(parents=True)
+    return outdir
+
+
+def run_lane(lane: str, out: Path) -> dict:
+    outdir = fresh_lane_dir(out, lane)
     report = run_klt(KLT_DIR / ("%s.request.json" % lane), outdir)
     env = report.get("environment") or {}
     results_xml, digest = results_xml_file(report, outdir)
@@ -415,6 +440,7 @@ def run_lane(lane: str, out: Path) -> dict:
         "cocotb_version": env.get("cocotb_version"),
         "plusargs": env.get("plusargs"),
         "results_xml_sha256": digest,
+        "klt_report": report,
     }
     record.update(lane_identity(lane))
     return record
@@ -476,10 +502,9 @@ def check_record(path: Path) -> list:
 
 def cmd_run(args) -> int:
     require_tools()
-    lanes = args.lanes.split(",") if args.lanes else lanes_available()
     out = Path(args.out).resolve()
     records, failed = [], []
-    for lane in lanes:
+    for lane in args.lanes:
         try:
             records.append(run_lane(lane, out))
             print("LANE %s: PASS" % lane, flush=True)
@@ -506,19 +531,22 @@ def cmd_run(args) -> int:
 
 def cmd_negative(args) -> int:
     require_tools()
-    lanes = args.lanes.split(",") if args.lanes else sorted(NEGATIVE_CONTROLS)
     out = Path(args.out).resolve()
     results, bad = [], []
-    for lane in lanes:
+    for lane in args.lanes:
         source, old, new = NEGATIVE_CONTROLS[lane]
         text = (ROOT / source).read_text("utf-8")
         if text.count(old) != 1:
             print("NEGATIVE %s: mutation site not found exactly once in %s" % (lane, source))
             bad.append(lane)
             continue
-        work = out / ("negative-" + lane)
-        shutil.rmtree(work, ignore_errors=True)
-        (work / "rtl").mkdir(parents=True)
+        try:
+            work = fresh_lane_dir(out, lane, prefix="negative-")
+        except LaneRefused as error:
+            print("NEGATIVE %s: %s" % (lane, error))
+            bad.append(lane)
+            continue
+        (work / "rtl").mkdir()
         mutated = work / "rtl" / Path(source).name
         mutated.write_text(text.replace(old, new), encoding="utf-8")
         request = json.loads((KLT_DIR / ("%s.request.json" % lane)).read_text("utf-8"))
@@ -581,6 +609,16 @@ def main(argv=None) -> int:
     chk.add_argument("report", nargs="?", default=str(DEFAULT_REPORT))
     chk.set_defaults(func=cmd_check)
     args = parser.parse_args(argv)
+    if args.cmd in ("run", "negative-controls"):
+        available = lanes_available()
+        if args.cmd == "negative-controls":
+            available = [lane for lane in available if lane in NEGATIVE_CONTROLS]
+        selected = available if args.lanes is None else args.lanes.split(",")
+        if not selected or any(lane not in available for lane in selected):
+            parser.error("--lanes must name registered lanes: %s" % ",".join(available))
+        if len(set(selected)) != len(selected):
+            parser.error("--lanes must list each lane at most once")
+        args.lanes = selected
     return args.func(args)
 
 
