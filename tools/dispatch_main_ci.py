@@ -48,7 +48,6 @@ import re
 import sys
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from typing import Any, Callable
 
@@ -244,17 +243,6 @@ def select_all(api: Any, repo: str, branch: str, workflows: list[str]) -> tuple[
     raise SelectorError(f"{branch} kept advancing during selection; retry next window")
 
 
-def _is_run_url(url: Any) -> bool:
-    if not isinstance(url, str) or re.search(r"[\s\x00-\x1f\x7f]", url):
-        return False
-    try:
-        parts = urllib.parse.urlsplit(url)
-        return (parts.scheme in ("http", "https") and bool(parts.hostname)
-                and parts.port != 0 and bool(parts.path.strip("/")))
-    except ValueError:  # malformed host or port
-        return False
-
-
 def dispatch(api: Any, repo: str, branch: str, workflow: str) -> dict:
     """POST one dispatch; return the created run's ``id`` and ``html_url``.
 
@@ -267,9 +255,12 @@ def dispatch(api: Any, repo: str, branch: str, workflow: str) -> dict:
     rid = data.get("workflow_run_id") if isinstance(data, dict) else None
     if type(rid) is not int or rid <= 0:
         raise SelectorError(f"{path}: response lacks a positive integer 'workflow_run_id'")
+    # The link is printed as the dispatched run, so it must name that very run.
+    # GitHub treats owner/repo case-insensitively.
     url = data.get("html_url")
-    if not _is_run_url(url):
-        raise SelectorError(f"{path}: invalid 'html_url' for run {rid}")
+    expected = f"https://github.com/{repo}/actions/runs/{rid}"
+    if not isinstance(url, str) or url.lower() != expected.lower():
+        raise SelectorError(f"{path}: 'html_url' for run {rid} is {url!r}, expected {expected}")
     return {"id": rid, "html_url": url}
 
 

@@ -21,6 +21,7 @@ import dispatch_main_ci as d  # noqa: E402
 
 WF = ROOT / ".github" / "workflows"
 REPO = "2AMLogic/gf180-torchsynth"
+RUNS = f"https://github.com/{REPO}/actions/runs"
 SHA = "a" * 40
 OTHER = "b" * 40
 UNSET = object()
@@ -84,7 +85,7 @@ def run(wf="ci.yml", rid=1, number=1, sha=SHA, status="completed", conclusion="s
             "status": status, "conclusion": conclusion, "event": event,
             "head_branch": branch, "path": f".github/workflows/{wf}@refs/heads/main",
             "repository": {"full_name": repo}, "head_repository": {"full_name": repo},
-            "html_url": f"https://example/runs/{rid}"}
+            "html_url": f"{RUNS}/{rid}"}
 
 
 def good_jobs(wf):
@@ -104,7 +105,7 @@ class SelectorTests(unittest.TestCase):
         r = decide([run()])
         self.assertEqual(r["action"], "reuse")
         self.assertEqual(r["evidence_sha"], SHA)
-        self.assertEqual(r["run_url"], "https://example/runs/1")
+        self.assertEqual(r["run_url"], f"{RUNS}/1")
 
     def test_tb_sim_reuse_needs_producers_and_aggregate(self):
         self.assertEqual(decide([run("tb-sim.yml")], wf="tb-sim.yml")["action"], "reuse")
@@ -166,7 +167,7 @@ class SelectorTests(unittest.TestCase):
     def test_later_green_supersedes_older_failure(self):
         runs = [run(rid=1, number=1, conclusion="failure"), run(rid=2, number=2)]
         r = decide(runs, {2: good_jobs("ci.yml")})
-        self.assertEqual((r["action"], r["run_url"]), ("reuse", "https://example/runs/2"))
+        self.assertEqual((r["action"], r["run_url"]), ("reuse", f"{RUNS}/2"))
 
     def test_pagination_finds_old_page_runs(self):
         noise = [run(rid=100 + i, number=100 + i, sha=OTHER) for i in range(d.PER_PAGE)]
@@ -219,7 +220,7 @@ class SelectorTests(unittest.TestCase):
                                       {"ref": "main", "return_run_details": True})])
         text = "\n".join(lines)
         self.assertIn("ci.yml: reuse", text)
-        self.assertIn("dispatched run https://example/runs/9", text)
+        self.assertIn(f"dispatched run {RUNS}/9", text)
         self.assertIn(f"executed sha {OTHER}", text)
         self.assertIn("differs from selected", text)
 
@@ -235,7 +236,7 @@ class SelectorTests(unittest.TestCase):
                                      event="workflow_dispatch")
         _, lines = d.run_once(api, REPO, "main", False, sleep=lambda s: None)
         text = "\n".join(lines)
-        self.assertIn("dispatched run https://example/runs/10", text)
+        self.assertIn(f"dispatched run {RUNS}/10", text)
         self.assertIn(f"executed sha {SHA}", text)
         self.assertNotIn("runs/11", text)
         self.assertNotIn(OTHER, text)
@@ -248,7 +249,7 @@ class SelectorTests(unittest.TestCase):
         _, lines = d.run_once(api, REPO, "main", False, sleep=lambda s: None)
         text = "\n".join(lines)
         self.assertEqual(len(api.posts), 2)
-        self.assertIn("dispatched run https://example/runs/9", text)
+        self.assertIn(f"dispatched run {RUNS}/9", text)
         self.assertIn(f"executed sha {SHA}", text)
         self.assertNotIn("unknown", text)
         self.assertEqual(self.lookups(api).count(f"/repos/{REPO}/actions/runs/9"), 4)
@@ -261,7 +262,7 @@ class SelectorTests(unittest.TestCase):
         text = "\n".join(lines)
         self.assertEqual(len(api.posts), 2)
         self.assertIn("ci.yml: dispatch", text)
-        self.assertIn("dispatched run https://example/runs/9 executed sha unknown", text)
+        self.assertIn(f"dispatched run {RUNS}/9 executed sha unknown", text)
         self.assertEqual(self.lookups(api).count(f"/repos/{REPO}/actions/runs/9"), 6)
         self.assertEqual(sleeps, [5] * 5)
 
@@ -363,9 +364,12 @@ class SelectorTests(unittest.TestCase):
 
     def test_run_once_fails_visibly_on_malformed_dispatch_response(self):
         receipt = {"workflow_run_id": 9, "run_url": "https://example/api/runs/9",
-                   "html_url": "https://example/runs/9"}
-        bad_urls = (None, 9, "", " \t ", "runs/9", "https:///runs/9", "https://example/runs/ 9",
-                    "ftp://example/runs/9", "https://example:bad/runs/9", "https://[host/runs/9")
+                   "html_url": f"{RUNS}/9"}
+        bad_urls = (
+            None, 9, "", " \t ", f"{RUNS}/11", f"{RUNS}/90", f"{RUNS}/9/", f"{RUNS}/9 ",
+            f"{RUNS}/9?x=1", f"{RUNS}/9#x", "https://github.com/other/repo/actions/runs/9",
+            f"https://example/{REPO}/actions/runs/9", f"http://github.com/{REPO}/actions/runs/9",
+        )
         malformed = [
             [], None, "x", {}, {"html_url": receipt["html_url"]}, {"workflow_run_id": 9},
             *({**receipt, "workflow_run_id": rid} for rid in ("9", True, 9.0, 0, -1)),
@@ -379,10 +383,15 @@ class SelectorTests(unittest.TestCase):
                 self.assertEqual(len(api.posts), 1)
                 self.assertEqual(self.lookups(api), [])
 
+    def test_dispatch_link_repo_match_ignores_case(self):
+        url = f"{RUNS}/9".replace("2AMLogic", "2amlogic")
+        api = FakeApi(post_response={"workflow_run_id": 9, "html_url": url})
+        self.assertEqual(d.dispatch(api, REPO, "main", "ci.yml"), {"id": 9, "html_url": url})
+
     def test_run_once_fails_visibly_on_malformed_run_record(self):
         # Use run 1 so that bool True and float 1.0 compare equal to its ID.
         receipt = {"workflow_run_id": 1, "run_url": "https://example/api/runs/1",
-                   "html_url": "https://example/runs/1"}
+                   "html_url": f"{RUNS}/1"}
         malformed = [
             [], None, "x", {}, {"head_sha": SHA}, {"id": 1},
             *({"id": rid, "head_sha": OTHER} for rid in (2, "1", True, 1.0)),
