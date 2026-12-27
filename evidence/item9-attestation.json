@@ -59,7 +59,7 @@
         "role": "testbench",
         "path": "tb/lane_vco.py",
         "passed": true,
-        "content_hash": "sha256:69c3255a3633b99e90f75a838c399147164b4efda3bb1e44b768d46af2c411ec"
+        "content_hash": "sha256:b2cf6c31f527903d52c347e79571ac19da33b71f74323712737a77837256ad17"
       },
       {
         "check": "present",
@@ -87,7 +87,7 @@
         "role": "testbench",
         "path": "tb/run_voice.py",
         "passed": true,
-        "content_hash": "sha256:d480b31798ddfe4e01fc2c2b26fa236334cf7dda9227f1344c528064bb6f1a13"
+        "content_hash": "sha256:5a0076f276a871fefadd74a57fd0b15f4eed3fa06b6d5ee04bd438749150798b"
       },
       {
         "check": "present",
