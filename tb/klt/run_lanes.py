@@ -287,8 +287,9 @@ def git_identity() -> dict:
 
 
 def run_klt(request: Path, outdir: Path) -> dict:
+    # The resolved binary, so the log names the klt that produced the verdict.
     command = [
-        "klt", "functional-verification", str(request),
+        shutil.which("klt") or "klt", "functional-verification", str(request),
         "-o", str(outdir), "--format", "json",
     ]
     print("+ " + " ".join(command), flush=True)
