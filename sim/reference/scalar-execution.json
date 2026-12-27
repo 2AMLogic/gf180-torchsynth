@@ -1,11 +1,9 @@
 {
   "batch_1_oracle": "diagnostic",
-  "build_log_sha256": "1891870d0315b0ea6d99f409939aa354eb6ddb31a1e44e44977e9d65f9fc5a22",
-  "build_warnings": [
-    "\u001b[91mWARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv"
-  ],
+  "build_log_sha256": "7022721020210d06423de9649b33cf00d545c6160c922f398534ab7e33377d10",
+  "build_warnings": [],
   "byte_equivalence": "PASS",
-  "campaign_id": "3298d1e2-8058-4545-801f-23b914989691",
+  "campaign_id": "8d0bba71-3a44-4aa1-80ba-a40ae1a9d45f",
   "capture_manifest": [
     {
       "name": "input.normalized",
@@ -17661,73 +17659,73 @@
       ]
     }
   ],
-  "docker_server": "linux/amd64 29.9.2",
+  "docker_server": "linux/amd64 29.1.3",
   "execution_records": [
     {
-      "campaign_id": "3298d1e2-8058-4545-801f-23b914989691",
+      "campaign_id": "8d0bba71-3a44-4aa1-80ba-a40ae1a9d45f",
       "path": "run-1/canonical",
       "pid": 1,
       "repeat": 1,
       "side": "canonical",
-      "started_utc": "2026-12-27T16:24:25.565361+00:00",
-      "uuid": "ec9123d6-6f6c-49ad-9e45-03641bb5d9e1"
+      "started_utc": "2026-10-12T22:26:51.887195+00:00",
+      "uuid": "3ed4a684-1e56-4126-af3a-6c639fa0ebc4"
     },
     {
-      "campaign_id": "3298d1e2-8058-4545-801f-23b914989691",
+      "campaign_id": "8d0bba71-3a44-4aa1-80ba-a40ae1a9d45f",
       "path": "run-1/scalar",
       "pid": 1,
       "repeat": 1,
       "side": "scalar",
-      "started_utc": "2026-12-27T16:24:39.594081+00:00",
-      "uuid": "0ee27d12-f25f-44e0-a5ab-3206ec4c8e8b"
+      "started_utc": "2026-10-12T22:27:05.224539+00:00",
+      "uuid": "35bc4553-6922-43a6-b70c-e82b08aab32b"
     },
     {
-      "campaign_id": "3298d1e2-8058-4545-801f-23b914989691",
+      "campaign_id": "8d0bba71-3a44-4aa1-80ba-a40ae1a9d45f",
       "path": "run-2/canonical",
       "pid": 1,
       "repeat": 2,
       "side": "canonical",
-      "started_utc": "2026-12-27T16:24:46.596848+00:00",
-      "uuid": "d316589c-6b35-49a9-8b18-f50587ef93d2"
+      "started_utc": "2026-10-12T22:27:10.285703+00:00",
+      "uuid": "ddad8122-3ce5-42df-9963-c7e2664154ad"
     },
     {
-      "campaign_id": "3298d1e2-8058-4545-801f-23b914989691",
+      "campaign_id": "8d0bba71-3a44-4aa1-80ba-a40ae1a9d45f",
       "path": "run-2/scalar",
       "pid": 1,
       "repeat": 2,
       "side": "scalar",
-      "started_utc": "2026-12-27T16:25:11.493828+00:00",
-      "uuid": "89aa555c-0d9e-46af-94a7-807b40cf601e"
+      "started_utc": "2026-10-12T22:27:23.210581+00:00",
+      "uuid": "e8173827-5d59-4ac9-864c-969ae8aabd6c"
     },
     {
-      "campaign_id": "3298d1e2-8058-4545-801f-23b914989691",
+      "campaign_id": "8d0bba71-3a44-4aa1-80ba-a40ae1a9d45f",
       "mutation": "wrong-parameter",
       "path": "controls/wrong-parameter",
       "pid": 1,
       "repeat": 1,
       "side": "scalar",
-      "started_utc": "2026-12-27T16:25:19.116607+00:00",
-      "uuid": "4e2cdee3-79d4-4a10-b4b9-07a88fb98c4b"
+      "started_utc": "2026-10-12T22:27:28.087204+00:00",
+      "uuid": "e38ad427-191a-4aae-93fb-60c13082feed"
     },
     {
-      "campaign_id": "3298d1e2-8058-4545-801f-23b914989691",
+      "campaign_id": "8d0bba71-3a44-4aa1-80ba-a40ae1a9d45f",
       "mutation": "wrong-noise",
       "path": "controls/wrong-noise",
       "pid": 1,
       "repeat": 1,
       "side": "scalar",
-      "started_utc": "2026-12-27T16:25:25.591506+00:00",
-      "uuid": "09f7e719-2106-4092-a489-464105f6e3b3"
+      "started_utc": "2026-10-12T22:27:31.868889+00:00",
+      "uuid": "053e79f4-1560-4f75-ba37-21e62c910df1"
     },
     {
-      "campaign_id": "3298d1e2-8058-4545-801f-23b914989691",
+      "campaign_id": "8d0bba71-3a44-4aa1-80ba-a40ae1a9d45f",
       "mutation": "fresh-randomization",
       "path": "controls/fresh-randomization",
       "pid": 1,
       "repeat": 1,
       "side": "scalar",
-      "started_utc": "2026-12-27T16:25:30.888563+00:00",
-      "uuid": "90e6aa5b-fcab-45de-b91e-9f0518e242be"
+      "started_utc": "2026-10-12T22:27:35.635447+00:00",
+      "uuid": "466df45c-f32e-4fc2-9907-f842abe8b340"
     }
   ],
   "fresh_process_repeats_equal": true,
@@ -17736,7 +17734,7 @@
     "machine": "x86_64",
     "system": "Linux"
   },
-  "image_id": "sha256:e417bd1d3a819a2dddfe128d74a05eb4e43d36050fb6e8f7b75b77fc4bb92a91",
+  "image_id": "sha256:0253e6b107e89f492851867f248309e15f5dd58e8d6520756104c35be356cd54",
   "limitations": [
     "Development probes only. Directed variants retain corpus noise coordinates but are not unmodified corpus sounds. No holdout access. Runtime selection belongs to issue 12.",
     "Derived diagnostic 1/peak if peak>1, else 1. Upstream divides by peak; this is not a captured reciprocal multiplier.",
@@ -17750,8 +17748,8 @@
       "expected_exit_code": 1,
       "expected_seam": "input.normalized",
       "observed": {
-        "canonical_execution_uuid": "ec9123d6-6f6c-49ad-9e45-03641bb5d9e1",
-        "canonical_report_sha256": "0f33f92adf959b49ec626765995782070bfce8482a818b06d8d0f0005d10d74e",
+        "canonical_execution_uuid": "3ed4a684-1e56-4126-af3a-6c639fa0ebc4",
+        "canonical_report_sha256": "4d29f466354adfa8669dafba5cd32ecdf57d93b9434aab0e5e5c5fa4e54598f1",
         "control_observation": {
           "actual_noise": {
             "file": "actual-noise.f32le",
@@ -17938,7 +17936,7 @@
               "spec/reference/parameter-inventory-v1.json": "b360bbab2860e672a6d709296c4d88a900861fbaa30b2099d4dbd39f3399a3e6",
               "spec/reference/scalar-envelope-v1.json": "c5933c7a5218cb11e7f8383e21536025359eed8efed27192c8d61fe36dd06718",
               "spec/reference/upstream.json": "565236e22ad8b1dcd620783024a114b0960e5534b1cb26e8dcf8dafc9c96c0af",
-              "uv.lock": "a01bcafe29df1a4e2f1efbff09844e98121c5a0eacef59f832f34be3bcc0fab1"
+              "uv.lock": "14f8730c60da411b191a3a35be83e9ba329f09d26792c7c71f10d1381793b26c"
             },
             "package_sha256": {
               "torchsynth/__info__.py": "25eac58711630ac32d52e2f9f67a8656a12daf317240136d6b59b22a248a89cd",
@@ -18051,7 +18049,7 @@
               "wheel": "0.37.1",
               "yarl": "1.8.2"
             },
-            "platform": "Linux-6.17.0-1019-aws-x86_64-with-glibc2.31",
+            "platform": "Linux-7.0.0-1014-aws-x86_64-with-glibc2.31",
             "python": "3.9.13",
             "thread_environment": {
               "MKL_NUM_THREADS": "1",
@@ -18065,11 +18063,11 @@
         },
         "error": "ValueError: input.normalized: changed value adsr_1.alpha",
         "execution": {
-          "campaign_id": "3298d1e2-8058-4545-801f-23b914989691",
+          "campaign_id": "8d0bba71-3a44-4aa1-80ba-a40ae1a9d45f",
           "pid": 1,
           "repeat": 1,
-          "started_utc": "2026-12-27T16:25:30.888563+00:00",
-          "uuid": "90e6aa5b-fcab-45de-b91e-9f0518e242be"
+          "started_utc": "2026-10-12T22:27:35.635447+00:00",
+          "uuid": "466df45c-f32e-4fc2-9907-f842abe8b340"
         },
         "mutation": "fresh-randomization",
         "side": "scalar",
@@ -18093,8 +18091,8 @@
       "expected_exit_code": 1,
       "expected_seam": "input.noise",
       "observed": {
-        "canonical_execution_uuid": "ec9123d6-6f6c-49ad-9e45-03641bb5d9e1",
-        "canonical_report_sha256": "0f33f92adf959b49ec626765995782070bfce8482a818b06d8d0f0005d10d74e",
+        "canonical_execution_uuid": "3ed4a684-1e56-4126-af3a-6c639fa0ebc4",
+        "canonical_report_sha256": "4d29f466354adfa8669dafba5cd32ecdf57d93b9434aab0e5e5c5fa4e54598f1",
         "control_observation": {
           "actual_noise": {
             "file": "actual-noise.f32le",
@@ -18281,7 +18279,7 @@
               "spec/reference/parameter-inventory-v1.json": "b360bbab2860e672a6d709296c4d88a900861fbaa30b2099d4dbd39f3399a3e6",
               "spec/reference/scalar-envelope-v1.json": "c5933c7a5218cb11e7f8383e21536025359eed8efed27192c8d61fe36dd06718",
               "spec/reference/upstream.json": "565236e22ad8b1dcd620783024a114b0960e5534b1cb26e8dcf8dafc9c96c0af",
-              "uv.lock": "a01bcafe29df1a4e2f1efbff09844e98121c5a0eacef59f832f34be3bcc0fab1"
+              "uv.lock": "14f8730c60da411b191a3a35be83e9ba329f09d26792c7c71f10d1381793b26c"
             },
             "package_sha256": {
               "torchsynth/__info__.py": "25eac58711630ac32d52e2f9f67a8656a12daf317240136d6b59b22a248a89cd",
@@ -18394,7 +18392,7 @@
               "wheel": "0.37.1",
               "yarl": "1.8.2"
             },
-            "platform": "Linux-6.17.0-1019-aws-x86_64-with-glibc2.31",
+            "platform": "Linux-7.0.0-1014-aws-x86_64-with-glibc2.31",
             "python": "3.9.13",
             "thread_environment": {
               "MKL_NUM_THREADS": "1",
@@ -18408,11 +18406,11 @@
         },
         "error": "ValueError: input.noise: selected slot, bytes or sample count mismatch",
         "execution": {
-          "campaign_id": "3298d1e2-8058-4545-801f-23b914989691",
+          "campaign_id": "8d0bba71-3a44-4aa1-80ba-a40ae1a9d45f",
           "pid": 1,
           "repeat": 1,
-          "started_utc": "2026-12-27T16:25:25.591506+00:00",
-          "uuid": "09f7e719-2106-4092-a489-464105f6e3b3"
+          "started_utc": "2026-10-12T22:27:31.868889+00:00",
+          "uuid": "053e79f4-1560-4f75-ba37-21e62c910df1"
         },
         "mutation": "wrong-noise",
         "side": "scalar",
@@ -18436,8 +18434,8 @@
       "expected_exit_code": 1,
       "expected_seam": "input.normalized",
       "observed": {
-        "canonical_execution_uuid": "ec9123d6-6f6c-49ad-9e45-03641bb5d9e1",
-        "canonical_report_sha256": "0f33f92adf959b49ec626765995782070bfce8482a818b06d8d0f0005d10d74e",
+        "canonical_execution_uuid": "3ed4a684-1e56-4126-af3a-6c639fa0ebc4",
+        "canonical_report_sha256": "4d29f466354adfa8669dafba5cd32ecdf57d93b9434aab0e5e5c5fa4e54598f1",
         "control_observation": {
           "actual_noise": {
             "file": "actual-noise.f32le",
@@ -18624,7 +18622,7 @@
               "spec/reference/parameter-inventory-v1.json": "b360bbab2860e672a6d709296c4d88a900861fbaa30b2099d4dbd39f3399a3e6",
               "spec/reference/scalar-envelope-v1.json": "c5933c7a5218cb11e7f8383e21536025359eed8efed27192c8d61fe36dd06718",
               "spec/reference/upstream.json": "565236e22ad8b1dcd620783024a114b0960e5534b1cb26e8dcf8dafc9c96c0af",
-              "uv.lock": "a01bcafe29df1a4e2f1efbff09844e98121c5a0eacef59f832f34be3bcc0fab1"
+              "uv.lock": "14f8730c60da411b191a3a35be83e9ba329f09d26792c7c71f10d1381793b26c"
             },
             "package_sha256": {
               "torchsynth/__info__.py": "25eac58711630ac32d52e2f9f67a8656a12daf317240136d6b59b22a248a89cd",
@@ -18737,7 +18735,7 @@
               "wheel": "0.37.1",
               "yarl": "1.8.2"
             },
-            "platform": "Linux-6.17.0-1019-aws-x86_64-with-glibc2.31",
+            "platform": "Linux-7.0.0-1014-aws-x86_64-with-glibc2.31",
             "python": "3.9.13",
             "thread_environment": {
               "MKL_NUM_THREADS": "1",
@@ -18751,11 +18749,11 @@
         },
         "error": "ValueError: input.normalized: changed value keyboard.midi_f0",
         "execution": {
-          "campaign_id": "3298d1e2-8058-4545-801f-23b914989691",
+          "campaign_id": "8d0bba71-3a44-4aa1-80ba-a40ae1a9d45f",
           "pid": 1,
           "repeat": 1,
-          "started_utc": "2026-12-27T16:25:19.116607+00:00",
-          "uuid": "4e2cdee3-79d4-4a10-b4b9-07a88fb98c4b"
+          "started_utc": "2026-10-12T22:27:28.087204+00:00",
+          "uuid": "e38ad427-191a-4aae-93fb-60c13082feed"
         },
         "mutation": "wrong-parameter",
         "side": "scalar",
@@ -18818,7 +18816,7 @@
       "spec/reference/parameter-inventory-v1.json": "b360bbab2860e672a6d709296c4d88a900861fbaa30b2099d4dbd39f3399a3e6",
       "spec/reference/scalar-envelope-v1.json": "c5933c7a5218cb11e7f8383e21536025359eed8efed27192c8d61fe36dd06718",
       "spec/reference/upstream.json": "565236e22ad8b1dcd620783024a114b0960e5534b1cb26e8dcf8dafc9c96c0af",
-      "uv.lock": "a01bcafe29df1a4e2f1efbff09844e98121c5a0eacef59f832f34be3bcc0fab1"
+      "uv.lock": "14f8730c60da411b191a3a35be83e9ba329f09d26792c7c71f10d1381793b26c"
     },
     "package_sha256": {
       "torchsynth/__info__.py": "25eac58711630ac32d52e2f9f67a8656a12daf317240136d6b59b22a248a89cd",
@@ -18845,16 +18843,16 @@
     }
   },
   "recapture": {
-    "commit": "24637e34e1e85c8fc2ad7a0cc82d71d86c819a3a",
-    "decision_record": "DR-0009 amendment A1 fix step 2 (recapture practice per amendment A2, note: recapture practice): full-preregistered-cases recapture from the PR #607 tree after the Dependabot uv.lock regeneration (torch 2.14.0 -> 2.15.0, click, platformdirs, yowasp-yosys and their lock-only dependencies). The receipt's provenance.definition_sha256 binds uv.lock bytes, so only that digest changes in provenance; the release-era scalar runtime installs from env/release-era/requirements.lock inside the digest-pinned linux/amd64 image. Captured on a native linux/amd64 host (Intel Xeon Platinum 8488C, not the 8175M box) under the release-mkl-compatible-v1 pins; compared runtime fields and all case comparisons are identical to the replaced receipt (identified by the sha256 below). runtime.platform, build/docker identity and run metadata differ.",
-    "sha256": "1c7737f0297f37eec6791dbc58677fec8f4037058943694228f9de84168f7c14"
+    "commit": "3c4eed1019d48b795b4f118c10161affdf6740b9",
+    "decision_record": "DR-0009 amendment A1 fix step 2 (recapture practice per amendment A2, note: recapture practice): full-preregistered-cases recapture from the PR #363 tree after the Renovate uv.lock regeneration (numpy 2.5.3 -> 2.5.4 on the python_full_version >= '3.12' marker, lock revision 3 -> 5). The receipt's provenance.definition_sha256 binds uv.lock bytes, so the lockfile-only change re-binds provenance; the release-era scalar runtime is untouched (it installs from env/release-era/requirements.lock inside the digest-pinned linux/amd64 image), and the compared runtime fields and rendered sentinel seams are byte-identical to the replaced receipt. Supersedes the #184 republish (replaced receipt identified by the sha256 below, captured from the tree that landed it).",
+    "sha256": "78c4d08bbff8d99b545362b8301b871963c354321add19ea402d6e55d368498f"
   },
-  "recorded_utc": "2026-12-27T16:25:42.423804+00:00",
+  "recorded_utc": "2026-10-12T22:27:42.923250+00:00",
   "run_report_sha256": {
-    "run-1/canonical/report.json": "0f33f92adf959b49ec626765995782070bfce8482a818b06d8d0f0005d10d74e",
-    "run-1/scalar/report.json": "f4e4d6740c2b28a5c215bb856e0f1ccfad09cf2b099fd6d3a0076da12912b726",
-    "run-2/canonical/report.json": "ac6577e5869e99460c7ea43bc5e7274c4db37764f100f49101408f6c6ee06558",
-    "run-2/scalar/report.json": "4604dafeb555f897cb95b636c55ddd04c9580272b40430392b6fd65f134b8a99"
+    "run-1/canonical/report.json": "4d29f466354adfa8669dafba5cd32ecdf57d93b9434aab0e5e5c5fa4e54598f1",
+    "run-1/scalar/report.json": "91ec862a374d6862477f5e9fd48f61743234ccd5949c41e998cb6846b67b2eb8",
+    "run-2/canonical/report.json": "4efa2abe3b6d4c24a4ac945a475d30dd37bf4c48c4b8fae478494465ead88a6f",
+    "run-2/scalar/report.json": "56934a158dae7723057c57ca11d015e4c169628c53f7fcd4035c8a7ef8a23417"
   },
   "runtime": {
     "device": "cpu",
@@ -18943,7 +18941,7 @@
       "wheel": "0.37.1",
       "yarl": "1.8.2"
     },
-    "platform": "Linux-6.17.0-1019-aws-x86_64-with-glibc2.31",
+    "platform": "Linux-7.0.0-1014-aws-x86_64-with-glibc2.31",
     "python": "3.9.13",
     "thread_environment": {
       "MKL_NUM_THREADS": "1",
@@ -18955,7 +18953,7 @@
     "torch_build": "PyTorch built with:\n  - GCC 9.3\n  - C++ Version: 201402\n  - Intel(R) Math Kernel Library Version 2020.0.0 Product Build 20191122 for Intel(R) 64 architecture applications\n  - Intel(R) MKL-DNN v2.6.0 (Git Hash 52b5f107dd9cf10910aaa19cb47f3abf9b349815)\n  - OpenMP 201511 (a.k.a. OpenMP 4.5)\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: AVX2\n  - Build settings: BLAS_INFO=mkl, BUILD_TYPE=Release, CXX_COMPILER=/opt/rh/devtoolset-9/root/usr/bin/c++, CXX_FLAGS= -fabi-version=11 -Wno-deprecated -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -fopenmp -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DUSE_FBGEMM -DUSE_QNNPACK -DUSE_PYTORCH_QNNPACK -DUSE_XNNPACK -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DEDGE_PROFILER_USE_KINETO -O2 -fPIC -Wno-narrowing -Wall -Wextra -Werror=return-type -Wno-missing-field-initializers -Wno-type-limits -Wno-array-bounds -Wno-unknown-pragmas -Wno-unused-parameter -Wno-unused-function -Wno-unused-result -Wno-unused-local-typedefs -Wno-strict-overflow -Wno-strict-aliasing -Wno-error=deprecated-declarations -Wno-stringop-overflow -Wno-psabi -Wno-error=pedantic -Wno-error=redundant-decls -Wno-error=old-style-cast -fdiagnostics-color=always -faligned-new -Wno-unused-but-set-variable -Wno-maybe-uninitialized -fno-math-errno -fno-trapping-math -Werror=format -Werror=cast-function-type -Wno-stringop-overflow, LAPACK_INFO=mkl, PERF_WITH_AVX=1, PERF_WITH_AVX2=1, PERF_WITH_AVX512=1, TORCH_VERSION=1.12.1, USE_CUDA=0, USE_CUDNN=OFF, USE_EXCEPTION_PTR=1, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_MKL=ON, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, \n"
   },
   "runtime_reconciliation": "pending issue 12; no chosen-runtime bridge qualification",
-  "runtime_sha256": "bd60b4978af4b51a6f1b3d02430282fcdc169a30f6ce9e99a9cd74dacc2e76c3",
+  "runtime_sha256": "b97cde3d9f737331f1d2c34b0e6b2314b203f79c8e9f9bb2b39355f7f430dc36",
   "schema_version": 1,
   "scope": "full-preregistered-cases",
   "status": "PASS",
