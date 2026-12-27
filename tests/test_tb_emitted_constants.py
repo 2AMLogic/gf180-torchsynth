@@ -94,6 +94,7 @@ class NoiseEmissionRefusalExitStatusTest(unittest.TestCase):
             root = Path(%r)
             sys.path.insert(0, str(root / "tb"))
             import run_tb
+            import lane_noise
 
             committed = json.loads(run_tb.NOISE_RECEIPT_PATH.read_bytes())
             sliced = {
@@ -132,11 +133,11 @@ class NoiseEmissionRefusalExitStatusTest(unittest.TestCase):
                 with mock.patch.object(
                     run_tb.shutil, "which", return_value="/mock/iverilog"
                 ), mock.patch.object(
-                    run_tb, "NOISE_RECEIPT_PATH", receipt_path
+                    lane_noise, "NOISE_RECEIPT_PATH", receipt_path
                 ), mock.patch.object(
-                    run_tb, "noise_write_run", fake_write_run
+                    lane_noise, "noise_write_run", fake_write_run
                 ), mock.patch.object(
-                    run_tb, "noise_simulate", fake_simulate
+                    lane_noise, "noise_simulate", fake_simulate
                 ), mock.patch.object(
                     run_tb.codegen, "emit", refuse_emit
                 ):
