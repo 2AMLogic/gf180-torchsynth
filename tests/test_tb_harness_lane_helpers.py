@@ -34,6 +34,7 @@ import lane_adsr  # noqa: E402
 import lane_lfo  # noqa: E402
 import lane_mix  # noqa: E402
 import lane_modmatrix  # noqa: E402
+import lane_noise  # noqa: E402
 import lane_normreplay  # noqa: E402
 import lane_patch  # noqa: E402
 import lane_vco  # noqa: E402
@@ -345,6 +346,20 @@ class ReExportTest(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertIs(
                     getattr(run_tb, name), getattr(lane_patch, name)
+                )
+
+    def test_run_tb_re_exports_the_noise_lane(self):
+        # ``tb/lane_noise.py`` (#604): ``main``'s dispatch table resolves
+        # ``noise`` off ``run_tb``, ``tb/run_voice.py`` imports
+        # ``NOISE_DUT_SV`` off it, the ``normreplay`` lane reads
+        # ``NOISE_RECEIPT_PATH`` off the shared core, and
+        # ``tests/test_noise_stream.py`` / ``tests/test_tb_emitted_constants.py``
+        # read ``_noise_receipt_streams`` and ``nsg`` off it.
+        for name in ("noise", "NOISE_DUT_SV", "NOISE_RECEIPT_PATH",
+                     "_noise_receipt_streams", "nsg"):
+            with self.subTest(name=name):
+                self.assertIs(
+                    getattr(run_tb, name), getattr(lane_noise, name)
                 )
 
     def test_run_tb_re_exports_the_normreplay_lane(self):
