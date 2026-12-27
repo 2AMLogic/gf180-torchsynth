@@ -6,7 +6,6 @@ host; an unrun check is never reported as a pass).
 """
 
 import hashlib
-import json
 import struct
 import subprocess
 import sys
