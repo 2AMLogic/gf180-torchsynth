@@ -17,7 +17,7 @@ on), `sim/evidence/oneshot-tail-chain-full-v1.json` (citing commit
 `787fd304b7c60ff0cdb3d37211e44ce56587ee48`), the **first `full`-profile
 record of either lane**: all 30 tail-chain cases bit-exact, `ONESHOT RUN
 PASSED`; and -- new -- `sim/evidence/oneshot-whole-voice-full-v1.json`
-(citing commit `af8480f284ec8ce57804efd62bf1d015ce67295b`), the **last
+(regenerated after #263 on the Spot fleet, citing commit `cd678460b7954b3c9ef7211236cdb219d2f9ae27`), the **last
 planned run of either lane to have had no record**: all 31 whole-voice cases
 bit-exact through the integrated top, 13/13 all-RTL mutations detected,
 `VOICE RUN PASSED`. See "Evidence identity". All five are re-hashed against
@@ -235,12 +235,13 @@ back-to-back replay pair reproducing its solo run; and **13/13 all-RTL
 mutations `DETECTED`**, each localized to a trace/cycle/sample -- or, for
 `vco-pitch-wire-swap`, to `ops.V1.1[5]` (0 against 5,683), the op counter
 that was then its only observable. No float tolerance anywhere. **Those figures
-describe the RTL at the commit the record cites, not the current tree:** #263
+describe the RTL at the commit that record cites, not the current tree:** #263
 changed `one_shot_voice_top.sv`, `sine_vco_engine.sv` and
-`tb_one_shot_voice.sv`, so both committed whole-voice records are stale
-against this tree until they are regenerated on a landed commit (see "What is
-still open"). Neither the mutation count nor the `vco_1.midi_sum` kill is
-established for the current RTL by any committed record.
+`tb_one_shot_voice.sv`. The three whole-voice records committed here were
+regenerated for that change, all citing `cd678460b7954b3c9ef7211236cdb219d2f9ae27` (see
+"Regenerated on the Spot fleet" below), and they supersede the pre-#263 ones
+this section narrates: 13/13 controls `DETECTED` under the two-kill rule for
+`vco-pitch-wire-swap`.
 
 So the three directed vectors have now actually been walked through the
 integrated top, and `special:silence` has actually exercised the replay
@@ -469,7 +470,7 @@ fault is planted **in RTL**.
 | `lfo-envelope-swap` | `one_shot_voice_top.sv` | binding | the LFO rate-envelope and control-VCA gain-envelope roles swapped on both sides |
 | `amp-route-swap` | `one_shot_voice_top.sv` | binding | the vco_1 VCA driven by the noise amplitude column |
 | `pitch-column-load-swap` | `one_shot_voice_top.sv` | binding | the two pitch route words land in each other's upsample column memory at the control/audio crossing |
-| `vco-pitch-wire-swap` | `one_shot_voice_top.sv` | binding | vco_1's pitch *wire* driven by the vco_2 pitch column — the flow requires two independent kills, the `vco_1.midi_sum` sample trace and the `ops.V1.*[5]` op counter; only the op-counter kill is in a committed record (pre-#263), the trace kill is not yet established by one, see below |
+| `vco-pitch-wire-swap` | `one_shot_voice_top.sv` | binding | vco_1's pitch *wire* driven by the vco_2 pitch column — the flow requires two independent kills, the `vco_1.midi_sum` sample trace and the `ops.V1.*[5]` op counter; both are established by the whole-voice records regenerated after #263, see below |
 | `wrong-noise` | `one_shot_voice_top.sv` | binding | the mixer consumes the *previous* noise sample (one-sample lag on the exact C8 stream) |
 | `missing-sample` | `one_shot_voice_top.sv` | divide | one mixer sample (index 1000) dropped at the link seam; **must** localize to `link.replay_input[pass1]` sample 1000 or the run fails |
 | `interpolation-zoh` | `upsample_engine.sv` | divide | zero-order hold instead of the endpoint-aligned blend |
@@ -479,8 +480,8 @@ fault is planted **in RTL**.
 | `normalization-wrong-reciprocal` | `normalization_replay_engine.sv` | divide | U1.22 gain word +1 ULP |
 | `normalization-wrong-peak` | `normalization_replay_engine.sv` | divide | peak tracker keeps the last sample, not the max |
 
-**The pitch wire is gated on two independent kills (#263); only one is in a
-committed record so far.** The frequency both VCOs
+**The pitch wire is gated on two independent kills (#263); the regenerated
+records establish both.** The frequency both VCOs
 integrate is the host-replayed `exp2` shadow word (DR-0010's 2026-09-22
 amendment), so inside the engine `up_pitch`'s only consumer is the C4 MIDI
 sum. Since #263 the #73 engine exports that sum (`midi_sum`: the Q10.21 value
@@ -490,12 +491,15 @@ after C7 saturation and *before* the model's MIDI clamp, registered alongside
 like every other trace. The flow therefore expects the control to be killed by
 (1) that sample trace and (2) the engine's own op-count conformance surface,
 where the wrong column changes the measured MIDI-clamp count (`ops.V1.*[5]`: 0
-against 5,683 on the binding case's first 6,000 samples, per the pre-#263
-committed records). `tb/run_voice.py` requires **both** to fire
-(`VOICE_PITCH_WIRE_KILLS`), not merely the first. **The trace kill (1) is not
-yet established by a committed record:** both committed whole-voice records
-predate #263 and show only the op-counter kill; it becomes evidence only once
-those records are regenerated on a landed commit that contains #263. For the counter kill
+against 5,683 on the binding case's first 6,000 samples). `tb/run_voice.py`
+requires **both** to fire
+(`VOICE_PITCH_WIRE_KILLS`), not merely the first -- in every mode, since the
+requirement rides on the control's spec in `voice_mutant_specs()`. The pre-#263
+records showed only the op-counter kill. The three whole-voice records
+regenerated at `cd678460b7954b3c9ef7211236cdb219d2f9ae27` (a commit that contains #263) were produced by this flow,
+so their `DETECTED` verdict for the control establishes both kills; that
+commit is on the #263 branch and reaches `main` when its pull request merges.
+For the counter kill
 to be a real gate, a prefix-capped walk must check those counters, so
 `voice_derive_case` computes **prefix-exact** saturation and clamp tallies for
 each declared cap by re-walking the model's own mirrors over the first *cap*
@@ -670,22 +674,37 @@ infra/aws/repo-script-submit.py --source-dir <repo> --script tb/run_voice.py \
     --shard "--profile regression --unit mut:matrix-column-shuffle ... --workdir work --units-out units" \
     ... one --shard per planned group ...
     --wait-for-capacity 600 --out ./voice-shards
+# each shard's declared output lands as <out>/sNN/files/units/*.json; stage
+# ONLY those, each under its own shard's subdirectory, in a fresh directory:
+MERGE_IN=./merge-input/regression
+for s in ./voice-shards/s*/; do
+    mkdir -p "$MERGE_IN/$(basename "$s")"
+    cp -r "$s/files/units" "$MERGE_IN/$(basename "$s")/units"
+done
 python3 tb/run_voice.py --profile regression --workdir out/merged \
-    --merge-units ./voice-shards     # rglob'd, so per-shard subdirs are fine
+    --merge-units "$MERGE_IN"
 ```
+
+**Never point `--merge-units` at the collection root.** The merge reads every
+`*.json` under the directory it is given and refuses any file that is not a
+shard result, so `--out` itself -- which also holds `group.json` and each
+shard's `run.json` and `status.json` -- is refused on `group.json`'s schema
+before a single unit is examined. Keep each shard's own subdirectory in the
+merge input: the unit file names are flat (`case_x.json`), so a duplicate
+unit written by two shards must reach the merge as two files and be refused
+by name, not silently overwrite one another in a flat copy.
 
 **Sizing shards: measure first, never guess.** A shard group must keep every
 shard under ~2400 s (margin under the 3600 s `BATCH_MAX_JOB_SECONDS`).
-Per-simulation wall time on the `sim` image is **not yet measured** — the
-first measurement attempt is blocked by the sim-submit IAM refusals
-(2AMLogic/2am#7368, 2am#7568, both open as of 2026-11-19). Before any
-regeneration submit: run one shard of each kind (a single case unit, the
-heaviest mutant, the hash pair), read each shard's wall seconds from its
-`run.json`, and size the groups from those numbers. The only figures that
-exist today are the single-process host measurements above and the dev-Mac
-per-case breakdown (~30 s of model derivation, ~10 min of Icarus per
-full-length case, prefix walks proportionally faster) — indicative, not
-bounds. Until the measurement exists, do not submit a sized fleet run.
+Before any regeneration submit: run one shard of each kind (a single case
+unit, the heaviest mutant, the hash pair), read each shard's wall seconds
+from its `run.json`, and size the groups from those numbers. The
+single-process host measurements above and the dev-Mac per-case breakdown
+(~30 s of model derivation, ~10 min of Icarus per full-length case, prefix
+walks proportionally faster) are indicative, not bounds. The fleet
+measurement is recorded under "Regenerated on the Spot fleet" below; a
+shard mode invocation runs its units one after another, so a shard's wall
+time is the sum of its units'.
 
 ### Shard equivalence, measured (2026-11-19)
 
@@ -710,15 +729,64 @@ are indicative of that worker, not of the fleet's `sim` image; shard sizing
 still waits on the fleet measurement above.
 
 **Reachability before committing a regenerated record.** This repository
-squash-merges, so a record produced on a pull-request branch cites a commit
-that never lands on the default branch;
-`tools/verify_oneshot_evidence.py --require-reachable` is the gate (and
-`tests/test_committed_oneshot_evidence.py` pins it). Read its
-`reachability_status` procedure and decide the sequence (e.g. regenerate
-after the source change is on `main`, or record the constraint explicitly in
-the PR) **before** regenerating — never weaken the gate to fit a branch
-commit.
+merges by merge commit only (no squash), so a record produced on a
+pull-request branch cites a commit that reaches the default branch when the
+pull request merges. `tools/verify_oneshot_evidence.py --require-reachable`
+is the gate (and `tests/test_committed_oneshot_evidence.py` pins it against
+`HEAD`). Decide the sequence **before** regenerating, never weaken the gate
+to fit a branch commit:
 
+- **Regenerating on `main`** (the source change has landed): verify with the
+  tool's default ref (`origin/main`) and `--expect-head <the landed commit>`.
+- **Regenerating on a branch** whose sources differ from `main` (the records
+  would fail `main`'s freshness gate anyway): measure, merge and commit the
+  records on the branch's own clean source commit, and verify with
+  `--expect-head <that commit> --require-reachable --default-branch-ref HEAD`.
+  Commit the records in a commit **after** the measured one, so the cited
+  SHA is an ancestor of every later commit on the branch, and the default
+  ref resolves it once the pull request merges.
+
+### Regenerated on the Spot fleet (2026-12-27, issue #454)
+
+The three whole-voice records committed here were produced by the procedure
+above, at source commit `cd678460b7954b3c9ef7211236cdb219d2f9ae27` (the #263
+branch after merging `origin/main`, which carries the shard runner), with
+`--image-profile sim --wait-for-capacity 600`. Every shard ran on a Spot
+`m6i.4xlarge` (16 vCPU) from image `ami-001472b34c8e75632`, whose `iverilog`
+is `Icarus Verilog version 13.0 (stable) (v13_0)`; each shard's identity came
+from the submitter's environment (`RS_SOURCE_COMMIT` = the commit above), and
+the merge ran in the clean checkout of that commit.
+
+**Measured first** (group `rs-20261227T163048Z-cd678460`, one shard of each
+kind, all exit 0; `wall_seconds` from each shard's `run.json`):
+
+| Shard | Unit(s) | Kind | `wall_seconds` |
+| --- | --- | --- | --- |
+| `s00` | `case:voice:divide-distinct-levels` | one full-length simulation | 242 |
+| `s01` | `mut:normalization-wrong-peak` | heaviest negative control (full-length walk) | 246 |
+| `s02` | `hash` | the hash pair (two full-length simulations) | 471 |
+| `s03` | `binding-baseline`, `replay`, `mut:vco-pitch-wire-swap` | three prefix-capped units (extra) | 88 |
+
+**Sized from those figures** (a full-length unit ≈ 250 s, so at most seven per
+shard ≈ 1,750 s; the hash pair and the eleven prefix-capped units in one
+shard), one `--shard` per group:
+
+| Profile | Group | Shards (units each) | `wall_seconds` per shard |
+| --- | --- | --- | --- |
+| `regression` | `rs-20261227T165900Z-cd678460-regression` | 6 full-length · `hash` + 11 prefix-capped | 1374, 627 |
+| `directed` | `rs-20261227T165900Z-cd678460-directed` | 4 full-length · 5 full-length · `hash` + 11 prefix-capped | 910, 1172, 626 |
+| `full` | `rs-20261227T165900Z-cd678460-full` | 7 full-length × 5 · `hash` + 11 prefix-capped | 1594, 1594, 1574, 1565, 1650, 630 |
+
+Every shard exited 0 with its declared `units` output; each `--merge-units`
+over the staged unit files assembled on the first attempt, and each record
+passed `tools/verify_oneshot_evidence.py --expect-head cd678460… --require-reachable --default-branch-ref HEAD`
+before it was committed. The fleet was shared with 20–40 other waiting
+launches at the time: where a shard's first launch exhausted its 600 s
+capacity wait it was resumed on its own job id, as `repo-script-batch.md`
+describes, never run anywhere else. The single-host figures in "The
+`directed`-profile run" and "The `full`-profile run" (43 min, 5 h 17 min)
+remain what they were -- one process over the same units -- and are not
+comparable to a sharded wall time.
 ### A corrupt capture is inconclusive, not a verdict
 
 `CLAUDE.md` requires that a check which did not run is never reported as a
@@ -1108,13 +1176,15 @@ both records are committed, which closes the item this section carried for
 several increments (the whole-voice lane's `full` profile, tracked in #261;
 the tail-chain half landed first). Five records are committed in total:
 
-- `sim/evidence/oneshot-whole-voice-regression-v1.json` (citing commit
-  `97ee7dd94d068bd7341f5ee02247e63f99597336`)
-- `sim/evidence/oneshot-whole-voice-directed-v1.json` (citing commit
-  `8abf93efb42b359b79eb547ac62c36fd2bec509d`)
-- `sim/evidence/oneshot-whole-voice-full-v1.json` (citing commit
-  `af8480f284ec8ce57804efd62bf1d015ce67295b`) -- 31 cases bit-exact, 13/13
-  all-RTL controls detected, 5 h 17 min 34 s
+- `sim/evidence/oneshot-whole-voice-regression-v1.json` (regenerated after
+  #263 on the Spot fleet's `sim` image, citing commit
+  `cd678460b7954b3c9ef7211236cdb219d2f9ae27`)
+- `sim/evidence/oneshot-whole-voice-directed-v1.json` (same commit and
+  substrate; it supersedes the run narrated under "The `directed`-profile
+  run")
+- `sim/evidence/oneshot-whole-voice-full-v1.json` (same commit and substrate;
+  31 cases bit-exact, 13/13 all-RTL controls detected; it supersedes the
+  5 h 17 min 34 s single-host run narrated under "The `full`-profile run")
 - `sim/evidence/oneshot-tail-chain-regression-v1.json` (citing commit
   `64ffd399b8843658a2a5afc74a9a53ba8ad23e03`)
 - `sim/evidence/oneshot-tail-chain-full-v1.json` (citing commit
@@ -1129,6 +1199,8 @@ profile, or a regenerated one after an engine edit) must also be produced:
 python3 tb/run_voice.py --profile full --workdir <dir>      # on an already-landed, clean commit
 python3 tools/verify_oneshot_evidence.py <dir>/voice-evidence.json \
     --expect-head <the landed commit> --require-reachable
+# on a pull-request branch (merge commits only): --expect-head <the branch's
+# clean measured commit> --require-reachable --default-branch-ref HEAD
 # only if that exits 0:
 cp <dir>/voice-evidence.json sim/evidence/oneshot-whole-voice-full-v1.json
 ```
@@ -1162,19 +1234,18 @@ whole-voice `full` run did.
 
 The remaining open items are **not** conformance gaps:
 
-1. **Regenerating both whole-voice records after #263.** #263 added the
+1. **Landing the regenerated whole-voice records.** #263 added the
    `vco_1.midi_sum` trace kill and changed `one_shot_voice_top.sv`,
-   `sine_vco_engine.sv` and `tb_one_shot_voice.sv`, so
-   `oneshot-whole-voice-regression-v1.json` and
-   `oneshot-whole-voice-directed-v1.json` no longer describe the tree. They
-   are regenerated on the fleet (not the shared dispatch worker) on the
-   branch, using the same run/verify/copy sequence as above with
-   `--profile regression` and `--profile directed`. This repository merges by
-   merge commit only, so a record produced on the branch cites a commit that
-   becomes reachable from `main` when the PR merges; the reachability test
-   checks reachability from `HEAD` for that reason. Until the regenerated
-   records are committed, the `vco_1.midi_sum` trace kill and the post-#263
-   mutation count are not established by any committed record.
+   `sine_vco_engine.sv` and `tb_one_shot_voice.sv`. All three whole-voice
+   records were regenerated for that change on the Spot fleet (not the
+   shared dispatch worker) and committed on the #263 branch, citing
+   `cd678460b7954b3c9ef7211236cdb219d2f9ae27`. This repository merges by
+   merge commit only, so that commit becomes reachable from `main` when the
+   pull request merges; the reachability test checks reachability from
+   `HEAD` for that reason, and `tools/verify_oneshot_evidence.py
+   --default-branch-ref HEAD` is the pre-commit check on a branch. The
+   `asic/evidence/oneshot-synth-feasibility-v1.json` record is stale against
+   the same RTL edits and is #82's to regenerate.
 2. **The #78 aggregate gate's integrated-lane lint baseline** (tracked in
    #264). The aggregate gate (`tools/qualify_rtl_modules.py`) now inventories,
    dispatches and validates both lanes -- harness, profile, executed/artifact
