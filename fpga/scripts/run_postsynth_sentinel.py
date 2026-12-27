@@ -44,8 +44,10 @@ Verdicts (exit 0 is "a definitive outcome is committed", not "passed"):
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -88,25 +90,37 @@ def portable(text: str, root: Path) -> str:
     return text.replace(str(root), "<root>")
 
 
+def run_bounded(argv, cwd, timeout):
+    """Collect output and kill the entire process group at the deadline."""
+    with subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, text=True,
+                          errors="replace", start_new_session=True) as proc:
+        try:
+            output, _ = proc.communicate(timeout=timeout)
+            return proc.returncode, False, output
+        except subprocess.TimeoutExpired:
+            # The group includes GNU time, its tool, and any tool subprocesses.
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            output, _ = proc.communicate()
+            return None, True, output
+
+
 def run_timed(cmd, cwd: Path, timeout: int, log: Path):
-    """Run cmd under GNU time; return {rc, elapsed_s, max_rss_kb, tail}."""
-    if shutil.which("time") is None and not Path("/usr/bin/time").is_file():
-        return {"rc": None, "elapsed_s": None, "max_rss_kb": None,
-                "tail": "GNU time unavailable", "timed_out": False}
-    argv = ["/usr/bin/time", "-v", "-o", str(log)] + [str(c) for c in cmd]
+    """Run cmd under GNU time and retain its status, diagnostics and resource use."""
+    timer = shutil.which("time") or shutil.which("/usr/bin/time")
+    unavailable = {"rc": None, "elapsed_s": None, "max_rss_kb": None,
+                   "timed_out": False, "timeout_s": timeout, "unknown_modules": []}
+    if timer is None:
+        return dict(unavailable, tail=["GNU time unavailable"])
+    argv = [timer, "-v", "-o", str(log)] + [str(c) for c in cmd]
     start = time.monotonic()
     try:
-        proc = subprocess.run(
-            argv, cwd=str(cwd), capture_output=True, text=True,
-            timeout=timeout)
-        rc, timed_out, full = proc.returncode, False, proc.stdout + proc.stderr
-    except subprocess.TimeoutExpired as expired:
-        rc, timed_out = None, True
-        full = (expired.stdout or b"") + (expired.stderr or b"")
-        if isinstance(full, bytes):
-            full = full.decode("utf-8", "replace")
-        full = ("TIMED OUT after %ds (SIGKILL/timeout); partial output:\n%s"
-                % (timeout, full))
+        rc, timed_out, full = run_bounded(argv, cwd, timeout)
+    except OSError as exc:
+        return dict(unavailable, tail=[f"could not run timing wrapper: {exc}"])
     elapsed = time.monotonic() - start
     rss = None
     m = re.search(r"Maximum resident set size \(kbytes\): (\d+)",
@@ -119,9 +133,29 @@ def run_timed(cmd, cwd: Path, timeout: int, log: Path):
     unknown = set(re.findall(r"Unknown module type: (\S+)", full))
     unknown |= set(re.findall(
         r"Cannot find file containing module: '([^']+)'", full))
+    # Preserve explicit allocation failures even when the output tail is long.
+    # Exit 137 / SIGKILL and peak RSS alone do not establish an OOM.
+    memory_error = re.search(
+        r"^(?:virtual memory exhausted: Cannot allocate memory|"
+        r"terminate called after throwing an instance of 'std::bad_alloc')$",
+        full, re.MULTILINE)
     return {"rc": rc, "elapsed_s": round(elapsed, 1), "max_rss_kb": rss,
             "tail": full.strip().splitlines()[-25:], "timed_out": timed_out,
-            "unknown_modules": sorted(unknown)}
+            "timeout_s": timeout,
+            "unknown_modules": sorted(unknown),
+            "memory_error": memory_error.group() if memory_error else None}
+
+
+def tool_version(*cmd):
+    if not shutil.which(cmd[0]):
+        return "not installed"
+    try:
+        rc, timed_out, output = run_bounded(cmd, cwd=None, timeout=10)
+    except OSError as exc:
+        return f"version unavailable: {exc}"
+    if timed_out or rc != 0:
+        return "version unavailable"
+    return next(iter(output.strip().splitlines()), "unknown")
 
 
 def write_flat_sim_library(share: Path, dest: Path) -> dict:
@@ -222,6 +256,8 @@ def main(argv=None) -> int:
     parser.add_argument("--sim-timeout", type=int, default=7200)
     parser.add_argument("--verilator-timeout", type=int, default=1800)
     args = parser.parse_args(argv)
+    if min(args.compile_timeout, args.sim_timeout, args.verilator_timeout) <= 0:
+        parser.error("wall-clock limits must be positive")
     root, out, rep = args.root.resolve(), args.out.resolve(), args.rep.resolve()
 
     record = {
@@ -310,29 +346,10 @@ def main(argv=None) -> int:
         [str(f) for f in files]
     iv = run_timed(iv_cmd, cwd=workdir, timeout=args.compile_timeout,
                    log=workdir / "vsim_iverilog.time")
-    iv_version = "not installed"
-    if shutil.which("iverilog"):
-        probe = subprocess.run(["iverilog", "-V"], capture_output=True,
-                               text=True)
-        iv_version = ((probe.stdout + probe.stderr).strip().splitlines()
-                      or ["unknown"])[0]
     record["simulators_considered"]["iverilog"] = {
-        "version": iv_version,
+        "version": tool_version("iverilog", "-V"),
         "compile": dict(iv, command=" ".join(iv_cmd)),
     }
-
-    reasons = []
-    unknown_iv = set(iv.get("unknown_modules") or [])
-    if gaps:
-        reasons.append(
-            "primitive-model gap: the pinned toolchain's simulation library "
-            "provides no behavioral model for %s (%s); the simulator's own "
-            "error output names exactly %s as unresolvable; this attempt "
-            "did not simulate the netlist (untried routes: see "
-            "not_attempted)"
-            % (", ".join(sorted(gaps)),
-               "; ".join("%s: %s" % kv for kv in sorted(gaps.items())),
-               ", ".join(sorted(unknown_iv)) or "nothing (see compile tail)"))
 
     if iv["rc"] == 0 and not iv["timed_out"]:
         # Elaboration succeeded against the toolchain's own models: run the
@@ -344,18 +361,8 @@ def main(argv=None) -> int:
             sim, command=" ".join(vvp_cmd))
         record["verdict"], record["reason"] = simulation_result(
             sim, workdir, rv, case, record["sentinel"])
-        reasons.append(record["reason"])
-    elif iv["timed_out"]:
-        reasons.append(
-            "compile time: iverilog did not elaborate the %d-cell netlist "
-            "within %d s (peak RSS %s kB)"
-            % (record["netlist"]["cell_total"], args.compile_timeout,
-               iv["max_rss_kb"]))
     else:
-        reasons.append(
-            "compile failed (rc=%s) after %.1f s, peak RSS %s kB -- "
-            "output tail follows in simulators_considered.iverilog.compile"
-            % (iv["rc"], iv["elapsed_s"] or -1, iv["max_rss_kb"]))
+        record["verdict"], record["reason"] = compile_failure(iv, gaps)
 
     # --- Verilator ---------------------------------------------------------
     if shutil.which("verilator"):
@@ -365,32 +372,11 @@ def main(argv=None) -> int:
                         timeout=args.verilator_timeout,
                         log=workdir / "vsim_verilator.time")
         record["simulators_considered"]["verilator"] = {
-            "version": subprocess.run(["verilator", "--version"],
-                                      capture_output=True,
-                                      text=True).stdout.strip(),
+            "version": tool_version("verilator", "--version"),
             "lint_elaborate": dict(ver, command=" ".join(ver_cmd)),
         }
 
-    if "verdict" not in record:
-        tail_text = "\n".join(iv["tail"])
-        gap_causal = (bool(unknown_iv) and unknown_iv <= set(gaps)) or (
-            bool(gaps) and any(g in tail_text for g in gaps))
-        if iv["timed_out"]:
-            record["verdict"] = "refused"
-            record["reason"] = reasons[-1]
-        elif gaps and gap_causal and iv["rc"] != 0:
-            record["verdict"] = "refused"
-            record["reason"] = reasons[0] if reasons else "primitive-model gap"
-        elif reasons and not gaps and iv["rc"] != 0:
-            record["verdict"] = "refused"
-            record["reason"] = reasons[0]
-        else:
-            record["verdict"] = "inconclusive"
-            record["reason"] = (
-                "compile failure not attributable to the measured model gap; "
-                "see simulators_considered.iverilog.compile.tail")
-
-    record["reasons"] = reasons
+    record["reasons"] = [record["reason"]]
     record["not_attempted"] = list(NOT_ATTEMPTED)
     record["no_shrink_note"] = ("the design was not modified, serialized or "
                                 "re-mapped to make simulation feasible")
@@ -406,6 +392,25 @@ def main(argv=None) -> int:
     if record["verdict"] == "inconclusive":
         return 3
     return 0
+
+
+def compile_failure(compile_run, gaps):
+    """Classify a measured resource limit or a compiler-diagnosed model gap."""
+    if compile_run["timed_out"]:
+        return "refused", f"iverilog compile timed out after {compile_run['elapsed_s']} s"
+    rc = compile_run["rc"]
+    if rc is None:
+        return "inconclusive", "compile did not run: " + " ".join(compile_run["tail"])
+    if compile_run.get("memory_error"):
+        return "refused", f"iverilog compile failed (rc={rc}): {compile_run['memory_error']}"
+    unknown = set(compile_run["unknown_modules"])
+    if unknown and unknown.issubset(gaps):
+        missing = ", ".join(sorted(unknown))
+        return "refused", (f"primitive-model gap: iverilog reported unknown module(s) "
+                           f"{missing} (rc={rc}). The pinned simulation library "
+                           "has no behavioral model for them.")
+    return "inconclusive", (f"iverilog compile failed (rc={rc}) without a measured "
+                            "cause for refusal. See simulators_considered.iverilog.compile")
 
 
 def simulation_result(sim, workdir, rv, case, sentinel):

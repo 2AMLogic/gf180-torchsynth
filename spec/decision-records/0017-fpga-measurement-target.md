@@ -127,10 +127,11 @@ report utilisation without optimizing).
   (#80 did not fit), so no post-route claim is made either. The committed
   record is `fpga/reports/post-synth-sim.json`; the sentinel stimulus
   (`normalization:below`) was prepared and hashed. The design was not
-  modified to make simulation fit. The rebuild began in a clean detached
-  checkout of `6a2825c403c97abe98011b35b429b02fc29d4519`. At report time
-  the generated `fpga/reports/post-synth-sim.json` was the sole untracked
-  file. The rebuild matched the #80 report committed at `db787c6` on
+  modified to make simulation fit. At collection time the reporter observed
+  detached HEAD `6a2825c403c97abe98011b35b429b02fc29d4519` and one
+  untracked entry, `fpga/reports/post-synth-sim.json`, outside the excluded
+  `fpga/build/`. The historical run has no pre-build record establishing
+  checkout cleanliness or fresh build outputs. The rebuild matched the #80 report committed at `db787c6` on
   synthesis counts, packed utilization, place-and-route outcome, cycle
   schedule, RTL cycle-check output and shim netlist SHA-256. The regenerated
   report binds the inputs across the DR-0013 to DR-0017 rebind. Its
@@ -143,6 +144,6 @@ report utilisation without optimizing).
   `DR-0013` spelling so its hash bindings stayed valid; #374 completed the
   rebind (`fpga/build.sh`, `fpga/requirements.txt` and
   `fpga/rtl/fpga_oneshot_top.sv` now read `DR-0017`), and the
-  clean-checkout rebuild regenerated `fpga/reports/fpga-build-report.json`'s
+  rebuild regenerated `fpga/reports/fpga-build-report.json`'s
   bindings in the same change — exactly the rebind path this note reserved
   for #374. The synthesized netlist is byte-identical across the rebind.

@@ -13,9 +13,9 @@ Decision record: [`spec/decision-records/0017-fpga-measurement-target.md`](../sp
 > DR-0017 on rebase (`main` landed a different 0013 first). #80's evidence
 > deliberately kept the `DR-0013` spelling so its recorded hashes stayed
 > valid; #374 completed the rebind — `build.sh`, `requirements.txt` and
-> `rtl/fpga_oneshot_top.sv` now say `DR-0017`, and the clean-checkout
-> rebuild regenerated `reports/fpga-build-report.json`'s hash bindings in
-> the same change (see "Clean-checkout rebuild" below). The synthesized
+> `rtl/fpga_oneshot_top.sv` now say `DR-0017`, and the rebuild
+> regenerated `reports/fpga-build-report.json`'s hash bindings in
+> the same change (see "Rebuild evidence" below). The synthesized
 > netlist is byte-identical across the rebind; only the three edited files'
 > hashes moved.
 
@@ -89,11 +89,11 @@ published negative result, not a pass.
   exercised — this check validates the shim schedule, not noise ingestion.
   The exact-sentinel simulation of the netlist is #374.
 
-## #374: post-synthesis sentinel attempt and clean-checkout rebuild
+## #374: post-synthesis sentinel attempt and rebuild evidence
 
 **Outcome: the exact-sentinel simulation of the synthesized netlist is
 REFUSED with a measured reason — the pinned open flow ships no simulation
-model for the DSP primitive — and the clean-checkout rebuild matched the
+model for the DSP primitive — and the two reports agree on the
 #80 resource counts, cycle results and shim netlist digest.** Details and commands:
 `reports/post-synth-sim.json` (the refusal record) and
 `reports/fpga-build-report.json` (`clean_checkout_rebuild`).
@@ -136,14 +136,14 @@ model for the DSP primitive — and the clean-checkout rebuild matched the
   model scoped to the configuration synthesis emits; and a post-synthesis
   equivalence check confined to the rewritten `div_half_even` cone.
 
-### Clean-checkout rebuild (reproducibility)
+### Rebuild evidence
 
-The rebuild started in a clean detached checkout of
-`6a2825c403c97abe98011b35b429b02fc29d4519`. It ran
-`fpga/build.sh env stage synth engines pnr synth_voice`, the RTL cycle
-check, `vsim` and `report`. The reporter sampled
-Git status after `vsim` had written `fpga/reports/post-synth-sim.json`.
-That untracked output is the only entry in the rebuild's `git.porcelain`.
+The #374 reporter recorded detached HEAD
+`6a2825c403c97abe98011b35b429b02fc29d4519` after the sentinel attempt.
+Its Git status excluded `fpga/build/` and listed one untracked file,
+`fpga/reports/post-synth-sim.json`. The run has no pre-build observation
+of the checkout or the output directory. The clean-start criterion for
+that run remains unverified.
 
 - Every compared field is **identical** to the #80 report (verdict
   `identical`, zero drift): all flat cell counts, all per-engine counts,
@@ -167,6 +167,10 @@ That untracked output is the only entry in the rebuild's `git.porcelain`.
 Each new sentinel attempt writes its inputs, timing logs and captures to
 a fresh directory under `fpga/build/out/vsim/`. A successful `vvp` exit
 and a complete capture set from that attempt are required for comparison.
+A missing timing wrapper or an unexplained compiler error produces
+`inconclusive` (exit 3). The report stage publishes the sentinel record
+only when its JSON and Verilog digests match the current voice netlists.
+On a staged retry, see `post_synth_sim` for the missing or stale result.
 
 ### DR-0010 assumptions vs the inferred mapping
 
@@ -200,16 +204,10 @@ and a complete capture set from that attempt are required for comparison.
   `tb/tb_fpga_cycles.sv`) are unchanged and remain the correctness
   evidence. The ADSR loop-rewrite synthesized-netlist equivalence caveat
   (DR-0017 D3.4) is **still open**.
-- The #80 build ran once in a dirty working tree; #374's clean-checkout
-  rebuild (see above) reproduced the compared measurements with zero drift
-  and is bound into the regenerated `reports/fpga-build-report.json`
-  (`clean_checkout_rebuild`).
-- The report's `git.head` fields describe the tree each build actually ran
-  in: #80's `4d650c1` (dirty, on `feature/issue-80`) and the rebuild's
-  detached clean checkout of the #374 rebinding commit. Each report is
-  bound to its inputs by its committed hash manifest
-  (`reports/sources.json` and `hashes_sha256`); re-verify those hashes
-  before re-using any number in `reports/`.
+- The #80 report records a dirty working tree at `4d650c1`. The
+  `clean_checkout_rebuild` field in #374 records the comparison of the
+  two reports. Their input hashes are in `reports/sources.json` and
+  `hashes_sha256`. See “Rebuild evidence” for the checkout observations.
 - Any board work, pin assignment (DR-0017 D1: none), programming, audio.
 - Any ABC9 result: `abc9` did not finish in 590 s, so `abc -lut 4:7` was used.
 - Whole-design `-noflatten` hierarchy: killed (4 GiB wasm limit); replaced by
@@ -254,12 +252,30 @@ Single-threaded by design (one tool at a time). The pinned toolchain installs
 only into the git-ignored `fpga/build/venv`; nothing lands in the provisioned
 host-tool paths. The first `env` stage may fetch a uv-managed CPython 3.14
 (cached under `~/.local/share/uv/python`, outside the repo) when no suitable
-interpreter is already present. The iverilog cycle check:
+interpreter is already present.
 
+Run the RTL cycle check from the repository root with Icarus and vvp
+on `PATH`. The bench reads the staged memory images from its working
+directory. This command publishes its output only after the full walk
+reaches the expected cycle with `done=1 error=0`.
+
+```sh
+fpga/build.sh stage && (
+  cd fpga/build/src &&
+  iverilog -g2012 -s tb_fpga_cycles -Ptb_fpga_cycles.WALK=176400 -o ../tbc \
+    gf180_rtl_constants_pkg.sv adsr_engine.sv lfo_vca_engine.sv \
+    mod_matrix_engine.sv upsample_engine.sv quarter_wave_lut.sv \
+    sine_vco_engine.sv square_saw_vco_engine.sv noise_stream_dut.sv \
+    audio_mix_engine.sv normalization_replay_engine.sv one_shot_voice_top.sv \
+    fpga_oneshot_top.sv ../../tb/tb_fpga_cycles.sv &&
+  vvp ../tbc > ../out/cycle_check.tmp &&
+  grep -Fxq 'WALK=176400 cycles_start_to_fin_or_done=1418282 expected_incl_start_cycle=1418282 done=1 error=0' ../out/cycle_check.tmp &&
+  mv ../out/cycle_check.tmp ../out/cycle_check.txt
+)
 ```
-cd fpga/build/src && iverilog -g2012 -o ../tbc -P tb_fpga_cycles.WALK=176400 \
-  ../../tb/tb_fpga_cycles.sv <staged sources> && vvp ../tbc
-```
+
+After the measurement stages and the cycle check succeed, run
+`fpga/build.sh report` to collect `fpga/build/out/cycle_check.txt`.
 
 ## Generic toolchain friction (for upstream reporting)
 

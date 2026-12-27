@@ -4,6 +4,7 @@ import io
 import json
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -58,13 +59,41 @@ class TestSentinelRetries(unittest.TestCase):
             self.assertEqual(cmd[0], "iverilog")
             return {"rc": 0, "timed_out": False, "tail": []}
 
-        with (patch.object(sentinel, "run_timed", side_effect=run_timed),
-              contextlib.redirect_stdout(io.StringIO())):
+        with patch.object(sentinel, "run_timed", side_effect=run_timed):
+            return self.run_main()
+
+    def run_main(self):
+        with contextlib.redirect_stdout(io.StringIO()):
             exit_code = sentinel.main([
                 "--root", str(ROOT), "--venv", str(self.out), "--out", str(self.out),
                 "--rep", str(self.reports)])
         record = json.loads((self.reports / "post-synth-sim.json").read_bytes())
         return exit_code, record
+
+    def test_missing_timer_is_inconclusive(self):
+        code, record = self.run_main()
+        self.assertEqual((code, record["verdict"]), (3, "inconclusive"))
+        self.assertIn("GNU time unavailable", record["reason"])
+        compile_run = record["simulators_considered"]["iverilog"]["compile"]
+        self.assertIsNone(compile_run["rc"])
+        self.assertIsNone(compile_run["elapsed_s"])
+
+    def test_unattributed_compile_failure_is_inconclusive(self):
+        compile_run = {"rc": 2, "timed_out": False, "elapsed_s": 0.0,
+                       "unknown_modules": [], "tail": ["syntax error near LUT4"]}
+        with patch.object(sentinel, "run_timed", return_value=compile_run):
+            code, record = self.run_main()
+        self.assertEqual((code, record["verdict"]), (3, "inconclusive"))
+
+    def test_refusal_requires_compiler_diagnostic_for_inventoried_gap(self):
+        gaps = {"DSP": "blackbox"}
+        run = {"rc": 1, "timed_out": False, "unknown_modules": [],
+               "tail": ["syntax error at DSP"]}
+        self.assertEqual(sentinel.compile_failure(run, gaps)[0], "inconclusive")
+        run["unknown_modules"] = ["bench"]
+        self.assertEqual(sentinel.compile_failure(run, gaps)[0], "inconclusive")
+        run["unknown_modules"] = ["DSP"]
+        self.assertEqual(sentinel.compile_failure(run, gaps)[0], "refused")
 
     def test_successful_retry_without_new_captures_is_inconclusive(self):
         exit_code, record = self.attempt(self.captures)
@@ -90,3 +119,44 @@ class TestSentinelRetries(unittest.TestCase):
         exit_code, record = self.attempt(dict(self.captures, outcap="0 1"))
         self.assertEqual((exit_code, record["verdict"]), (1, "mismatch"))
         self.assertEqual(record["sentinel"]["mismatch_count"], 1)
+
+
+class TestTimedCommand(unittest.TestCase):
+    def test_compile_memory_refusal_requires_a_diagnostic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            wrapper = work / "time"
+            wrapper.write_text('#!/bin/sh\nshift 3\nexec "$@"\n')
+            wrapper.chmod(0o755)
+            with patch.object(sentinel.shutil, "which", return_value=str(wrapper)):
+                for diagnostic, verdict in (
+                    ("virtual memory exhausted: Cannot allocate memory", "refused"),
+                    ("Killed", "inconclusive"),
+                ):
+                    cmd = [sys.executable, "-c", "import sys; print(sys.argv[1]); sys.exit(1)",
+                           diagnostic]
+                    result = sentinel.run_timed(cmd, work, 5, work / "time.log")
+                    self.assertEqual(sentinel.compile_failure(result, {})[0], verdict)
+
+    def test_timeout_stops_the_wrapped_tools_child(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            # Like GNU time, the wrapper waits for its tool. The tool spawns
+            # another process that would write a capture after the deadline.
+            wrapper = work / "time"
+            wrapper.write_text('#!/bin/sh\nshift 3\n"$@" &\nwait $!\n')
+            wrapper.chmod(0o755)
+            delayed_capture = ("from pathlib import Path; import time; "
+                               "Path('started').touch(); time.sleep(1.5); "
+                               "Path('late-capture').touch()")
+            tool = [sys.executable, "-c",
+                    "import subprocess, sys; subprocess.run(sys.argv[1:])",
+                    sys.executable, "-c", delayed_capture]
+            with patch.object(sentinel.shutil, "which", return_value=str(wrapper)):
+                result = sentinel.run_timed(tool, work, 1, work / "time.log")
+            self.assertTrue((work / "started").is_file())
+            self.assertTrue(result["timed_out"])
+            self.assertIsNone(result["rc"])
+            self.assertEqual(sentinel.compile_failure(result, {})[0], "refused")
+            time.sleep(1.6)
+            self.assertFalse((work / "late-capture").exists())

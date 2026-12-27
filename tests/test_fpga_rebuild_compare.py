@@ -18,6 +18,7 @@ Two kinds of gate live here, none of which runs a simulator or synthesis:
    RTL evidence records: the record is the claim, so CI re-reads it.
 """
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -35,6 +36,7 @@ from rebuild_compare import (  # noqa: E402
     compare_reports,
 )
 from run_postsynth_sentinel import (  # noqa: E402
+    compile_failure,
     netlist_cells,
     sim_model_inventory,
 )
@@ -152,26 +154,67 @@ class TestCompareCLI(unittest.TestCase):
                     self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                     self.assertIn(field, result.stdout)
 
+
+class TestReportStage(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "checkout"
+        subprocess.run(["git", "clone", "--quiet", "--shared", "--sparse",
+                        str(ROOT), str(self.root)], check=True)
+        build = self.root / "fpga/build"
+        (build / "venv/lib/python3/site-packages").mkdir(parents=True)
+        (self.root / "fpga/build.sh").write_bytes(BUILD_SH.read_bytes())
+        self.out = build / "out"
+        self.out.mkdir()
+        self.reports = self.root / "fpga/reports"
+
+    def report(self):
+        subprocess.run([sys.executable, str(ROOT / "fpga/scripts/make_report.py"),
+                        str(self.root), str(self.out), str(self.out.parent / "src"),
+                        str(self.reports), "25"], check=True, capture_output=True)
+        return json.loads((self.reports / REPORT.name).read_bytes())
+
     def test_report_stage_always_uses_issue_80_even_on_a_repeat(self):
-        # Exercise the actual reporter twice on missing build measurements.
-        # The second output would match the first if used as its own baseline.
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp) / "checkout"
-            subprocess.run(["git", "clone", "--quiet", "--shared", "--sparse",
-                            str(ROOT), str(root)], check=True)
-            build = root / "fpga/build"
-            (build / "venv/lib/python3/site-packages").mkdir(parents=True)
-            (root / "fpga/build.sh").write_bytes(BUILD_SH.read_bytes())
-            reports = root / "fpga/reports"
-            for _ in range(2):
-                subprocess.run([sys.executable, str(ROOT / "fpga/scripts/make_report.py"),
-                                str(root), str(build / "out"), str(build / "src"),
-                                str(reports), "25"], check=True, capture_output=True)
-                comparison = json.loads((reports / REPORT.name).read_bytes())[
-                    "clean_checkout_rebuild"]
-                self.assertEqual(comparison["baseline_report"], ISSUE_80_REPORT)
-                self.assertEqual(comparison["verdict"], "drift")
-                self.assertIn("sim_cycle_check", comparison["drift"])
+        # A second report with missing measurements would match itself.
+        for _ in range(2):
+            comparison = self.report()["clean_checkout_rebuild"]
+            self.assertEqual(comparison["baseline_report"], ISSUE_80_REPORT)
+            self.assertEqual(comparison["verdict"], "drift")
+            self.assertIn("sim_cycle_check", comparison["drift"])
+
+    def test_replacing_either_netlist_retires_the_previous_verdict(self):
+        attempt = json.loads(PSIM.read_bytes())
+        outputs = {"json": self.out / "one_shot_voice_top.json",
+                   "verilog": self.out / "one_shot_voice_top.v"}
+        for fmt, path in outputs.items():
+            path.write_text(f"fixture {fmt}")
+            attempt["netlist"][f"{fmt}_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        saved = self.out / PSIM.name
+        saved.write_text(json.dumps(attempt))
+        published = self.reports / PSIM.name
+
+        for fmt, path in outputs.items():
+            with self.subTest(fmt=fmt):
+                summary = self.report()["post_synth_sim"]
+                self.assertEqual(summary["verdict"], attempt["verdict"])
+                self.assertEqual(published.read_bytes(), saved.read_bytes())
+                original = path.read_bytes()
+                path.write_text("replacement")
+                self.assertIn(f"no matching {fmt}", self.report()["post_synth_sim"])
+                self.assertFalse(published.exists())
+                self.assertTrue(saved.exists())
+                path.write_bytes(original)
+
+        self.report()
+        saved.unlink()
+        self.assertIn("missing sentinel record", self.report()["post_synth_sim"])
+        self.assertFalse(published.exists())
+
+    def test_absent_netlist_and_record_digests_do_not_match(self):
+        (self.out / PSIM.name).write_text('{"verdict":"passed","netlist":{}}')
+        self.assertIn("stale", self.report()["post_synth_sim"])
+        self.assertFalse((self.reports / PSIM.name).exists())
 
 
 class TestSimModelInventory(unittest.TestCase):
@@ -241,10 +284,14 @@ class TestCommittedEvidence(unittest.TestCase):
             digest = record["netlist"][key]
             self.assertRegex(digest, r"^[0-9a-f]{64}$")
         self.assertTrue(record["sentinel"]["stimulus_files_sha256"])
-        # a run that never simulated must say refused, not passed
         if record["verdict"] == "refused":
-            self.assertIn("gap",
-                          (record["reason"] + record["reasons"][0]).lower())
+            icarus = record["simulators_considered"]["iverilog"]
+            compile_run = icarus["compile"]
+            if compile_run["rc"] == 0:
+                self.assertTrue(icarus["simulate"]["timed_out"])
+            else:
+                verdict, _ = compile_failure(compile_run, record["primitive_models"]["gap"])
+                self.assertEqual(verdict, "refused")
 
     def test_committed_records_are_portable_and_claim_only_the_attempt(self):
         for path in (PSIM, REPORT):
@@ -270,9 +317,7 @@ class TestCommittedEvidence(unittest.TestCase):
         rebuild = report.get("clean_checkout_rebuild")
         self.assertIsNotNone(
             rebuild,
-            "committed fpga-build-report.json must be the #374 "
-            "clean-checkout rebuild (run build.sh report in a clean "
-            "checkout of the code commit)")
+            "committed fpga-build-report.json must compare its measurements with #80")
         self.assertEqual(rebuild["verdict"], "identical",
                          "drift must be quantified in the record before "
                          "committing: %s" % rebuild["drift"])
@@ -283,10 +328,10 @@ class TestCommittedEvidence(unittest.TestCase):
         self.assertEqual(report["post_synth_sim"]["verdict"],
                          json.loads(PSIM.read_text(encoding="utf-8"))
                          ["verdict"])
-        self.assertRegex(report["hashes_sha256"]["voice_netlist_json"],
-                         r"^[0-9a-f]{64}$")
-        self.assertRegex(report["hashes_sha256"]["voice_netlist_verilog"],
-                         r"^[0-9a-f]{64}$")
+        record = json.loads(PSIM.read_bytes())
+        for fmt in ("json", "verilog"):
+            self.assertEqual(report["hashes_sha256"][f"voice_netlist_{fmt}"],
+                             record["netlist"][f"{fmt}_sha256"])
 
     def test_dr0013_rebind_happened_in_the_hash_bound_files(self):
         for path in (BUILD_SH, REQUIREMENTS, WRAPPER):

@@ -85,6 +85,28 @@ def stat_summary(cells: dict):
     }
 
 
+def read_sentinel(path, hashes):
+    """Return the summary and the exact bytes verified for publication."""
+    if not path.is_file():
+        return "not run (missing sentinel record)", None
+    data = path.read_bytes()
+    try:
+        record = json.loads(data)
+    except ValueError:
+        return "present but unparseable", None
+    netlist = record.get("netlist") if isinstance(record, dict) else None
+    if not isinstance(netlist, dict):
+        return "stale (missing sentinel netlist digests)", None
+    for fmt in ("json", "verilog"):
+        current = hashes[f"voice_netlist_{fmt}"]
+        if not current or netlist.get(f"{fmt}_sha256") != current:
+            return f"stale (no matching {fmt} netlist digest)", None
+    summary = {k: record.get(k) for k in ("verdict", "reason", "issue",
+                                           "claim_scope", "no_shrink_note")}
+    summary["netlist"] = netlist.get("cell_counts")
+    return summary, data
+
+
 def main():
     report = {"issue": 80, "decision_record": "DR-0017",
               "clock_constraint_mhz": FREQ,
@@ -188,28 +210,24 @@ def main():
             "note": "unmodified one_shot_voice_top (no measurement shim), "
                     "same staged sources and flow as the flat measurement "
                     "synthesis; netlist for the #374 sentinel attempt"}
-    psim_path = OUT / "post-synth-sim.json"
-    if psim_path.is_file():
-        try:
-            psim = json.loads(psim_path.read_text(encoding="utf-8"))
-            report["post_synth_sim"] = {
-                k: psim.get(k) for k in ("verdict", "reason", "issue",
-                                         "claim_scope", "no_shrink_note")}
-            report["post_synth_sim"]["netlist"] = psim.get("netlist", {}).get(
-                "cell_counts")
-        except ValueError:
-            report["post_synth_sim"] = "present but unparseable"
-    else:
-        report["post_synth_sim"] = "not run"
+    sentinel_name = "post-synth-sim.json"
+    report["post_synth_sim"], sentinel_bytes = read_sentinel(
+        OUT / sentinel_name, report["hashes_sha256"])
 
     report["clean_checkout_rebuild"] = compare_issue80_rebuild(ROOT, report)
 
     REP.mkdir(parents=True, exist_ok=True)
     (REP / "fpga-build-report.json").write_text(
         json.dumps(report, indent=2, sort_keys=True) + "\n")
+    # A staged synth_voice/report retry can reuse both output directories.
+    # Retire any previously published sidecar if the attempt no longer binds.
+    published = REP / sentinel_name
+    if sentinel_bytes is None:
+        published.unlink(missing_ok=True)
+    else:
+        published.write_bytes(sentinel_bytes)
     for name in ("stat_flat.txt", "stat_engines.txt", "stat_voice_top.txt",
-                 "pnr.rc", "luts.json", "sources.json", "cycle_check.txt",
-                 "post-synth-sim.json"):
+                 "pnr.rc", "luts.json", "sources.json", "cycle_check.txt"):
         if (OUT / name).is_file():
             shutil.copy(OUT / name, REP / name)
     err = read(OUT / "pnr.stderr").splitlines()
