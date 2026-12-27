@@ -92,7 +92,10 @@ sources into `fpga/build/src` and applies exactly five asserted edits:
    exact-sentinel simulation of the `one_shot_voice_top` synth netlist and
    was refused — the pinned open flow ships no behavioral simulation model
    for `MULT18X18D` (see `fpga/reports/post-synth-sim.json`), so the
-   bounded check above remains the only evidence for this rewrite.** The
+   bounded check above is so far the only evidence for this rewrite.** Not
+   attempted, so not ruled out: `-nodsp` resynthesis, a `MULT18X18D` model
+   scoped to the emitted configuration, and a post-synthesis equivalence
+   check confined to the `div_half_even` cone. The
    rewrite was needed because the data-dependent start index could not
    be unrolled by the front end (it exhausted the 4 GiB WebAssembly memory
    before elaboration finished).

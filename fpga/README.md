@@ -131,6 +131,10 @@ every #80 number with zero drift.** Details and commands:
   synthesized-netlist equivalence remains open**; the bounded simulation
   check (`fpga/scripts/check_adsr_div_equiv.py`, 100,290 vectors, 0
   mismatches) is still the only evidence for that rewrite.
+- Not attempted, so not ruled out: resynthesis with `synth_ecp5 -nodsp`
+  (a different netlist from the measured DSP mapping); a `MULT18X18D`
+  model scoped to the configuration synthesis emits; and a post-synthesis
+  equivalence check confined to the rewritten `div_half_even` cone.
 
 ### Clean-checkout rebuild (reproducibility)
 
@@ -269,6 +273,7 @@ cd fpga/build/src && iverilog -g2012 -o ../tbc -P tb_fpga_cycles.WALK=176400 \
 - yowasp-yosys 0.70 ships **no behavioral simulation model for
   `MULT18X18D`** — `cells_sim.v` covers every other ECP5 primitive the
   flow emits, but the DSP multiplier exists only as a `(* blackbox *)`
-  declaration in `cells_bb.v`. This alone makes gate-level simulation of
-  the synthesized netlist impossible in the open flow (#374 refusal).
+  declaration in `cells_bb.v`. The DSP-mapped netlist therefore does not
+  elaborate against the shipped models (#374 refusal); other routes were
+  not attempted (see the #374 section).
 - klt is not used here (FPGA, not the ASIC flow); no klt friction observed.

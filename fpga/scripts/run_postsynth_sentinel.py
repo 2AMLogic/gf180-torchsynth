@@ -69,6 +69,23 @@ def sha(p: Path) -> str:
 #: need no simulation model however the netlist is compiled.
 CONSTRUCT_CELLS = ("$specify2", "$specify3", "$specrule")
 
+#: Routes that could still check the synthesized netlist (or the rewritten
+#: cone). This script tries none of them, so a refusal here is "not done by
+#: this attempt", never "impossible in the open flow".
+NOT_ATTEMPTED = (
+    "resynthesis with synth_ecp5 -nodsp (no DSP inference; a different "
+    "netlist from the measured DSP mapping)",
+    "a MULT18X18D simulation model scoped to the configuration synthesis "
+    "emits (would rest on the model author's reading of the primitive)",
+    "a post-synthesis equivalence check confined to the rewritten "
+    "div_half_even cone (tb/sv/adsr_engine.sv)",
+)
+
+
+def portable(text: str, root: Path) -> str:
+    """Replace the checkout's absolute path, so no record publishes it."""
+    return text.replace(str(root), "<root>")
+
 
 def run_timed(cmd, cwd: Path, timeout: int, log: Path):
     """Run cmd under GNU time; return {rc, elapsed_s, max_rss_kb, tail}."""
@@ -308,8 +325,9 @@ def main(argv=None) -> int:
         reasons.append(
             "primitive-model gap: the pinned toolchain's simulation library "
             "provides no behavioral model for %s (%s); the simulator's own "
-            "error output names exactly %s as unresolvable, and nothing in "
-            "the open flow can elaborate these cells"
+            "error output names exactly %s as unresolvable; this attempt "
+            "did not simulate the netlist (untried routes: see "
+            "not_attempted)"
             % (", ".join(sorted(gaps)),
                "; ".join("%s: %s" % kv for kv in sorted(gaps.items())),
                ", ".join(sorted(unknown_iv)) or "nothing (see compile tail)"))
@@ -400,10 +418,11 @@ def main(argv=None) -> int:
                 "see simulators_considered.iverilog.compile.tail")
 
     record["reasons"] = reasons
+    record["not_attempted"] = list(NOT_ATTEMPTED)
     record["no_shrink_note"] = ("the design was not modified, serialized or "
                                 "re-mapped to make simulation feasible")
     (out / "post-synth-sim.json").write_text(
-        json.dumps(record, indent=2, sort_keys=True) + "\n",
+        portable(json.dumps(record, indent=2, sort_keys=True), root) + "\n",
         encoding="utf-8")
     rep.mkdir(parents=True, exist_ok=True)
     shutil.copy(out / "post-synth-sim.json", rep / "post-synth-sim.json")

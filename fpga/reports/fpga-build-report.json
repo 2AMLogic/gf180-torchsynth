@@ -451,7 +451,7 @@
       "TRELLIS_FF": 6124
     },
     "no_shrink_note": "the design was not modified, serialized or re-mapped to make simulation feasible",
-    "reason": "primitive-model gap: the pinned toolchain's simulation library provides no behavioral model for MULT18X18D (MULT18X18D: blackbox-only (cells_bb.v)); the simulator's own error output names exactly MULT18X18D as unresolvable, and nothing in the open flow can elaborate these cells",
+    "reason": "primitive-model gap: the pinned toolchain's simulation library provides no behavioral model for MULT18X18D (MULT18X18D: blackbox-only (cells_bb.v)); the simulator's own error output names exactly MULT18X18D as unresolvable; this attempt did not simulate the netlist (untried routes: see not_attempted)",
     "verdict": "refused"
   },
   "python_packages_in_build_venv": [

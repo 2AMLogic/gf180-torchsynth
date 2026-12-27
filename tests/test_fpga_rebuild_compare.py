@@ -203,6 +203,15 @@ class TestCommittedEvidence(unittest.TestCase):
             self.assertIn("gap",
                           (record["reason"] + record["reasons"][0]).lower())
 
+    def test_committed_records_are_portable_and_claim_only_the_attempt(self):
+        for path in (PSIM, REPORT):
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("/home/", text, str(path))
+            self.assertNotIn("nothing in the open flow", text, str(path))
+        record = json.loads(PSIM.read_text(encoding="utf-8"))
+        if record["verdict"] == "refused":
+            self.assertTrue(record["not_attempted"])
+
     def test_rebuilt_report_reproduces_and_records_the_baseline(self):
         report = json.loads(REPORT.read_text(encoding="utf-8"))
         rebuild = report.get("clean_checkout_rebuild")
