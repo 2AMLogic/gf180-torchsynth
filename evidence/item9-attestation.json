@@ -94,7 +94,7 @@
         "role": "testbench",
         "path": "tb/run_voice.py",
         "passed": true,
-        "content_hash": "sha256:5a0076f276a871fefadd74a57fd0b15f4eed3fa06b6d5ee04bd438749150798b"
+        "content_hash": "sha256:d19c0b678babe57ca295f2f47f0b5698cdc7f934cc66ad1a6b51f5695a08b535"
       },
       {
         "check": "present",

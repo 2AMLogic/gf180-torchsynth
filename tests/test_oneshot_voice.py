@@ -26,6 +26,8 @@ suite passing is never evidence that it passed. The elaboration tests below
 are skipped, not passed, where Icarus is absent.
 """
 
+import contextlib
+import io
 import json
 import shutil
 import subprocess
@@ -33,6 +35,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -169,11 +172,87 @@ class MidiSumKillNeedsAMidiSumMismatch(unittest.TestCase):
             rv.voice_missing_kills(rows, ("vco_1.midi_sum[pass1]",)),
             ["vco_1.midi_sum[pass1]"])
 
+    def test_an_extra_audio_row_cannot_supply_the_required_midi_word(self):
+        expected = synthetic_expected(n=2)
+        expected["ops"][("V1", 1)][5] = 3
+        capture = clean_capture(expected)
+        extra = capture["audio1"][-1].copy()
+        extra[0] += 1
+        capture["audio1"].append(extra)
+
+        rows = rv.voice_rows(capture, expected)
+        self.assertIn(("vco_1.midi_sum[pass1]", 10_002, 2, None, 28), rows)
+        capture["ops"][("V1", 1)][5] += 1
+        rows = rv.voice_rows(capture, expected)
+        self.assertEqual(rv.voice_missing_kills(rows, rv.VOICE_PITCH_WIRE_KILLS),
+                         ["vco_1.midi_sum[pass1]"])
+
+        spec = next(s for s in rv.voice_mutant_specs()
+                    if s["label"] == "vco-pitch-wire-swap")
+        spec["walk"] = expected["walk"]
+        ctx = {"derived": {spec["case"]: {"id": spec["case"]}}}
+        cached = {(spec["case"], spec["walk"]): expected}
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(rv, "voice_write_case"),
+            mock.patch.object(rv, "voice_simulate", return_value=[capture]),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            result = rv.voice_run_mutant_unit(spec, ctx, Path(tmp), cached)
+        self.assertFalse(result["detected"])
+
 
 class ComparatorLocalizesFirstMismatch(unittest.TestCase):
     def test_clean_capture_has_no_rows(self):
         expected = synthetic_expected(full=True)
         self.assertEqual(rv.voice_rows(clean_capture(expected), expected), [])
+
+    def test_invalid_host_pass_is_reported_before_comparing_sample_words(self):
+        expected = synthetic_expected(n=2, full=True)
+        clean = clean_capture(expected)
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+
+            def write_rows(name, rows):
+                (directory / ("run0_" + name + ".txt")).write_text(
+                    "".join(" ".join(map(str, row)) + "\n" for row in rows),
+                    encoding="utf-8")
+
+            write_rows("ctlcap", clean["ctl"])
+            write_rows("outcap", clean["out"])
+            write_rows("status", [clean["status"]])
+            write_rows("ops", [(*key, *words) for key, words in clean["ops"].items()])
+            streams = {name: clean[name + "1"] + clean[name + "2"]
+                       for name in ("audio", "link")}
+            for name, rows in streams.items():
+                write_rows(name + "cap", rows)
+            capture = rv.voice_read_captures(directory, 1)[0]
+            self.assertEqual(rv.voice_rows(capture, expected), [])
+
+            for name, rows in streams.items():
+                for tag, actual in (("x", None), (3, 3)):
+                    with self.subTest(stream=name, tag=tag):
+                        first = rows[0].copy()
+                        first[1] = tag
+                        write_rows(name + "cap", [first, *rows[1:]])
+                        capture = rv.voice_read_captures(directory, 1)[0]
+                        self.assertEqual(rv.voice_rows(capture, expected), [
+                            (name + ".host_pass", 10_000, 0, (1, 2), actual)])
+                write_rows(name + "cap", rows)
+
+    def test_two_hash_attempts_with_invalid_host_tags_cannot_pass(self):
+        error = ("link.host_pass", 10_000, 0, (1, 2), None)
+        invalid = {"host_pass_errors": {"link": error}}
+        ctx = {"derived": {rv.VOICE_HASH_CASE: {}}}
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(rv, "voice_write_case"),
+            mock.patch.object(rv, "voice_simulate", return_value=[invalid]),
+            contextlib.redirect_stdout(io.StringIO()) as log,
+        ):
+            result = rv.voice_run_hash_unit(ctx, Path(tmp))
+        self.assertFalse(result["ok"])
+        self.assertIn("link.host_pass", log.getvalue())
 
     def test_status_names_match_status_width(self):
         self.assertEqual(
