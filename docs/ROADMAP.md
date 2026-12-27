@@ -6,12 +6,12 @@ Status as of 2026-12-21, `main` @ `18c471c`.
 
 This document explains the gates and says what can move. It is not a claim source and not a second graph: claim status comes only from [`spec/capabilities-v1.json`](../spec/capabilities-v1.json) through the [generated capability DAG](CAPABILITIES.md) and the [scorecard](SCORECARD.md) (see [refresh policy](CAPABILITY-WORKFLOW.md) and [bring-up and evidence architecture](BRINGUP-AND-EVIDENCE.md)). Scheduling lives in [Epic #1](https://github.com/2AMLogic/gf180-torchsynth/issues/1), [Epic #2](https://github.com/2AMLogic/gf180-torchsynth/issues/2) and the T1 tracker [#386](https://github.com/2AMLogic/gf180-torchsynth/issues/386). Issue closure and labels establish no qualification.
 
-*Changed 2026-12-21:* refreshed from the tree and tracker after 38 days. The 2026-11-13 Now list has all landed (#465, #466, #467, #468, #461, the FPGA record #80) and is removed; the FPGA, T1 and blocked sections are rewritten; the design order and milestone exits are unchanged.
+*Changed 2026-12-21:* refreshed from the tree and tracker after 38 days. From the 2026-11-13 Now list, #465, #466, #467, #468, #461 and the FPGA record (#80) have landed and are removed; the CI-scheduling record (#284) is still outstanding and stays; the FPGA, T1 and blocked sections are rewritten; the design order and milestone exits are unchanged.
 
 ## Where it stands
 
 - **Capability graph:** 1 READY (`contract`), 1 NOT RUN (`apparatus`), 16 BLOCKED, 0 PASS ([`docs/capabilities.json`](capabilities.json)). Unchanged since November: most nodes have only a planned, unregistered check, so the work recorded below has not been turned into graph evidence.
-- **Milestones 0 to 3 (contract, corpus, float model, fixed model):** DR-0001 to DR-0006, DR-0008, DR-0010, DR-0011, DR-0013, DR-0014 and DR-0016 are Accepted; DR-0007 is a scoped diagnostic decision; DR-0009, DR-0012, DR-0015 and DR-0017 still read Proposed ([`spec/decision-records/`](../spec/decision-records/)). The development-corpus audit phase closed (#4), with two host-gated gaps split to #610. The 32-case holdout is sealed and unread (#55).
+- **Milestones 0 to 3 (contract, corpus, float model, fixed model):** DR-0001 to DR-0006, DR-0008, DR-0010, DR-0011, DR-0013, DR-0014 and DR-0016 are Accepted; DR-0007 is a scoped diagnostic decision; DR-0009, DR-0012 and DR-0015 still read Proposed; DR-0017 was ratified by the operator on 2026-11-22 ([on PR #375](https://github.com/2AMLogic/gf180-torchsynth/pull/375#issuecomment-7084273686)), although its file header still reads Proposed ([`spec/decision-records/`](../spec/decision-records/)). The development-corpus audit phase closed (#4), with two host-gated gaps split to #610. The 32-case holdout is sealed and unread (#55).
 - **Milestone 4, RTL:** the whole-voice one-shot RTL in `tb/sv/` is recorded sample-exact against the fixed model for all 31 `full`-profile cases, with 13 of 13 all-RTL mutations detected (`sim/evidence/oneshot-whole-voice-full-v1.json`, T1 spec rows F1 and F2). Since November the per-stage lanes have been split out of `tb/run_tb.py` into sibling modules, and CI runs the lanes in parallel (PR #609).
 - **Milestone 4, gf180mcu synthesis:** negative result. The whole voice did not synthesize through `klt synthesize`; 4 of 10 engine modules completed and none closes the 25 MHz evaluation clock at every corner (`asic/evidence/oneshot-synth-feasibility-v1.json`, [`asic/README.md`](../asic/README.md)). Plan checks C1 to C4 are now recorded in [`asic/whole-voice-feasibility-plan.md`](../asic/whole-voice-feasibility-plan.md): C3's verdict is `disagree` (divider stage count alone does not explain the two measured critical paths), and C4 gives unmapped path depths of 20 to 501 cell levels for the five engines that timed out (`asic/evidence/oneshot-synth-ltp-v1.json`). C5 and C6 are not run.
 - **Milestone 4, FPGA:** negative result, on `main` since PR #375 (#80). The unmodified-arithmetic core does not fit an ECP5 LFE5U-85F (393% of LUT4, 207% of `MULT18X18D`); place and route did not complete and no timing figure exists ([`fpga/README.md`](../fpga/README.md)).
@@ -31,12 +31,13 @@ This document explains the gates and says what can move. It is not a claim sourc
 
 ## Now
 
-1. **Measure the sharded whole-voice regeneration and regenerate the three whole-voice evidence records** (#454, `loom:very-important`). The operator ruled the execution route on 2026-11-18, the shard and merge modes landed in PR #521, and the launch prerequisites cleared on 2026-12-07. Done when the shard timings are recorded and the three records are regenerated from one clean source commit and verified. This is the gate for everything in the RTL-qualification chain below.
-2. **Trace-level kill for `vco-pitch-wire-swap`** (#263, PR #275, `loom:important`). PR #275 needs its base conflict resolved, then the records from item 1.
-3. **`klt functional-verification` report for the bit-exact RTL suite** (#388, PR #392; T1 item 5, functional half). PR #392 edits hashed RTL; #525 removes that need by passing `+lut=` through `klt`. Parked behind item 1.
+1. **Measure the sharded whole-voice regeneration and regenerate the three whole-voice evidence records** (#454, `loom:very-important`). The operator ruled the execution route on 2026-11-18, the shard and merge modes landed in PR #521, and the launch prerequisites cleared on 2026-12-07. First resolve the base conflict on PR #275, so that its branch carries both the shard runner and the trace changes; records made on another commit do not establish that source identity. Done when the shard timings are recorded and the three records are regenerated from one clean commit of that branch and verified.
+2. **Trace-level kill for `vco-pitch-wire-swap`** (#263, PR #275, `loom:important`). Uses the records from item 1.
+3. **`klt functional-verification` report for the bit-exact RTL suite** (#388, PR #392; T1 item 5, functional half). PR #392 edits hashed RTL. #525 removes that need: restore those files and pass `+lut=` through `klt` (supported in the `klayout-tools` 0.10.0 release of 2026-12-05), so #454 is not an unconditional gate. Still needed under #525: the eleven lane runs, the negative controls, the contract checks and a regenerated `functional-verification-modules-v1.json`. The batch-runner image rebuild (klayout-tools#6897) was still open.
 4. **Requalify PyTorch 2.14.1 patch evidence without changing the historical reference** (#394, PR #395).
 5. **Finish the testbench-runner split:** the audio-mix lane (#583, PR #584), the noise lane (#604), then the import sweep (#601) and the decision on the 15 consumerless `lane_patch` re-exports (#598).
 6. **FPGA post-synthesis sentinel and clean-checkout rebuild** (#374, PR #542, changes requested; record-fidelity follow-up #544).
+7. **Finish the CI-scheduling record** (#284). The cost measurements are in [`CI-SCHEDULING.md`](CI-SCHEDULING.md). Outstanding: the dated record for the substitute window 2026-12-14 to 2026-12-21, then human verification.
 
 ## Next
 
@@ -50,8 +51,8 @@ This document explains the gates and says what can move. It is not a claim sourc
 ## Later
 
 - **gf180mcu floorplan, place, route and timing** (#83), then DRC, LVS and power delivery (#413, #414, #415). Question first: does a restructured voice map at all, and is storage a macro or distributed (DR-0010 P2)?
-- **T1 items 7 and 8.** Question first: which clock does DR-0010 P1 select, so that spec rows C1, T1, A1 and PW1 get bounds?
-- **Blind holdout, once** (#55). Authorized by DR-0011; waits on one exclusive qualified execution lane.
+- **T1 items 7 and 8.** Question first: which clock does DR-0010 P1 select? Spec row C1 waits on that choice and PW1 (also pending #83) is stated at the declared clock. Row T1 already requires nonnegative setup and hold WNS at every required corner; its clock and whole-voice STA result are outstanding. Row A1 (area) does not depend on the clock: it can be reported once #82 has a mapped netlist.
+- **Blind holdout, once** (#55). DR-0011 defines the seal and reuse policy and the operator has authorized the run; it stays blocked until one exclusive qualified execution lane can reach the sanctioned host (#274). The Spot route ruled for #454 covers RTL simulation, not a holdout run.
 - **Runtime-family evidence campaign** (#300, #337) and the traced-corpus captures and cost measurement (#286, #287).
 - **Sound-explorer instrument** (#59, #67): generate, audition, repeat, save, vary. The exact-profile boundary keeps nebula sampling and patch management on the host initially ([README](../README.md)).
 
@@ -62,7 +63,7 @@ This document explains the gates and says what can move. It is not a claim sourc
 - **DR-0006 measured host** (#325): `mutation-runtime-v1.json` can be regenerated only on the recorded host scope. Holds PR #385 (#382). The release-image byte-identity run #431 is also blocked.
 - **Corpus audit gaps G1 and G2** (#610): need an admitted host and recovery of one run's raw store bytes ([`CORPUS-ARTIFACT-AUDIT.md`](CORPUS-ARTIFACT-AUDIT.md)). #6 stays open and needs its acceptance criteria revised, since its three children have closed.
 - **Dependency updates:** setuptools 84 (#368, #243, #411) waits on re-baselined reference evidence; torch waits on #394.
-- **CI main-schedule interval** (#565): parked on the existing `17 */3 * * *` schedule until the cost table is recorded on `main` ([`CI-SCHEDULING.md`](CI-SCHEDULING.md), #284); lost run records are #566.
+- **CI main-schedule interval** (#565): the three-hour `17 */3 * * *` schedule is in effect. The cost table needed to reconsider it is on `main` (351 and 270 main job-minutes/day in the two measured windows, [`CI-SCHEDULING.md`](CI-SCHEDULING.md)); no change is decided. Lost run records are #566.
 - **Auditor capability requests** (#320, #329) and the Champion merge-risk digest (#199).
 
 ## Not planned
@@ -75,10 +76,8 @@ This document explains the gates and says what can move. It is not a claim sourc
 ## Open direction questions
 
 1. **FPGA target.** The first measured device does not fit and #579 is parked on a board or device decision. Which board or device should the FPGA lane target next, or does the FPGA lane stop at the published negative result (the README calls `fpga/` an optional demonstration target)?
-2. **DR-0017 status.** PR #375 merged on 2026-11-22, but `spec/decision-records/0017-fpga-measurement-target.md` still reads Proposed and `fpga/README.md` says "Proposed until a reviewed merge ratifies it". Is DR-0017 ratified, and should the record say so?
-3. **After C4.** The #82 hold resolution authorized only C4 and asked for C5 and C6 to be brought back with its result. With C3 (`disagree`) and C4 (depths 20 to 501) recorded, does the operator authorize C5, the DR-0010 P2/P3 amendment, or both, and in which order?
-4. **Clock selection.** Which clock does DR-0010 P1 select? T1 spec rows C1, T1, A1 and PW1 have no bounds until it is chosen.
-5. **Holdout execution lane.** #55 waits on one exclusive qualified execution lane and #274 is still unprovisioned. Is the one-time holdout run to wait for #274, or to use the route ruled for #454?
+2. **After C4.** The #82 hold resolution authorized only C4 and asked for C5 and C6 to be brought back with its result. With C3 (`disagree`) and C4 (depths 20 to 501) recorded, does the operator authorize C5, the DR-0010 P2/P3 amendment, or both, and in which order?
+3. **Clock selection.** Which clock does DR-0010 P1 select? T1 spec row C1 has no bound until it is chosen, and rows T1 and PW1 are evaluated at that clock.
 
 ## Design order (kept from the original roadmap)
 
