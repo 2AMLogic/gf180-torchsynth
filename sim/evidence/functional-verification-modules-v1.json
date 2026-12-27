@@ -3,11 +3,11 @@
   "scope": "Sample-exact functional agreement of the listed RTL modules with the frozen fixed-point model's golden vectors under Icarus Verilog, driven by cocotb through `klt functional-verification`. No synthesis, SDF, post-route, hardware or sound-fidelity claim is made.",
   "result": "pass",
   "identity": {
-    "git_head": "a482db4248c54682f8dbc81e7b8fcf7d5d41ff42",
+    "git_head": "5c6b7f510f75a69c24baa02f96a6a1a1f69a4bbf",
     "git_tree_dirty": false,
     "tools": {
       "iverilog": "Icarus Verilog version 13.0 (stable) (v13_0)",
-      "klt": "klt 0.7.1.dev1751+ga7b27571bbf8",
+      "klt": "klt 0.10.13",
       "python": "3.12.3",
       "cocotb": "2.1.0"
     }
@@ -27,13 +27,23 @@
       "engine": "icarus",
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
-      "results_xml_sha256": "16bc0d1d7d176984263b7fe6acf894aa2bc566bc4e553268d79d1d31f0c0ea03",
+      "plusargs": [],
+      "results_xml_sha256": "6f9d5e7997400343949af659decbd6e8aa80c47a5b94e74d3208df37ecdc8a21",
       "request_sha256": "8d7a491ff6500e615a27ad501c7f32c2190492826d562e2dd1e52cae12fa1ecf",
       "test_module_sha256": "b7f4c276e96c27638fd24bab4dc4014b605f8758c993f2dbea69c426f479bbab",
       "harness_sha256": {
-        "tb/klt/klt_lane.py": "b444e28421f1f35aec75ae179cedb3b72b7d4c1cfe737612df18d1428082ce21",
-        "tb/klt/patch_lane.py": "9da0a1f4026866f37dc8228a2867ae521c73c8cb28e88ba5572bffe98274c92b",
-        "tb/run_tb.py": "d72ec677d365667d22c59700f488817b2410cfb6b09b7151b6fea07ae1dac411"
+        "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
+        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
+        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
+        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
+        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
+        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
+        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
+        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
+        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
+        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
+        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
@@ -63,17 +73,29 @@
       "engine": "icarus",
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
-      "results_xml_sha256": "ff47dfa918d0c40518a3afeaba16cb1db6e91112b2dea1ed538cb6ec065a1e71",
-      "request_sha256": "64a9c780a2b01634b69b1119f9f6464755fc1789ee2a506f5754749e2e18b987",
+      "plusargs": [
+        "+lut=lut_quarter_cos.memh"
+      ],
+      "results_xml_sha256": "bf5b2083f09f4b9131676870cb0437d78f8c0371e1d77ccbb3b684a88d597560",
+      "request_sha256": "169897db23ee238ed05ad2079f57f86001d547e6c477c228dcf76cc66d815d39",
       "test_module_sha256": "03ee8ac3d9747590cf91b55df77d76a87e9452234b62a7b7336da3f03bb46315",
       "harness_sha256": {
-        "tb/klt/klt_lane.py": "b444e28421f1f35aec75ae179cedb3b72b7d4c1cfe737612df18d1428082ce21",
-        "tb/klt/patch_lane.py": "9da0a1f4026866f37dc8228a2867ae521c73c8cb28e88ba5572bffe98274c92b",
-        "tb/run_tb.py": "d72ec677d365667d22c59700f488817b2410cfb6b09b7151b6fea07ae1dac411"
+        "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
+        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
+        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
+        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
+        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
+        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
+        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
+        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
+        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
+        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
+        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
-        "tb/sv/lut_sine_dut.sv": "c671319be172e1b602e7e1900231edc4e31b96be2d9a64e57004e64782b2086d",
+        "tb/sv/lut_sine_dut.sv": "ef32bb20eb1cd9274f2d6baeae14e76fdfac0d6188d57a8d0c342d12e171e20f",
         "tb/sv/tb_lut_sine_dut.sv": "8672f015c577063b554d2687b776098360bf2b5cb42a4283bc80566f3f186c91"
       },
       "vector_sha256": {
@@ -94,17 +116,29 @@
       "engine": "icarus",
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
-      "results_xml_sha256": "69e6fe4a1296b24066dc5cc1210e8d1dda5e986b71e481706d2072ceb8e3997b",
-      "request_sha256": "aa94ea29925dbb5606602d9fb9e53dbc78a73bcb03ba7330ab2f567aed4c7a23",
+      "plusargs": [
+        "+lut=lut.memh"
+      ],
+      "results_xml_sha256": "5b49fb218075fc9425d294e00924f64bac7207286e41f4a170756c07e5fa9795",
+      "request_sha256": "e5c01b8588d074a6570c69c473b487d8cc5d4a6ddbc524c2eeccf29b7b77f2e6",
       "test_module_sha256": "b2a684f48f35e88ca3832ba6954ba78c8d448be236adeb84babb1a714b042cff",
       "harness_sha256": {
-        "tb/klt/klt_lane.py": "b444e28421f1f35aec75ae179cedb3b72b7d4c1cfe737612df18d1428082ce21",
-        "tb/klt/patch_lane.py": "9da0a1f4026866f37dc8228a2867ae521c73c8cb28e88ba5572bffe98274c92b",
-        "tb/run_tb.py": "d72ec677d365667d22c59700f488817b2410cfb6b09b7151b6fea07ae1dac411"
+        "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
+        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
+        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
+        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
+        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
+        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
+        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
+        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
+        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
+        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
+        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
-        "tb/sv/lfo_vca_engine.sv": "245e18919ec63d755501652fce3e9fecfd384f1c79e3bd554869f93aabf10614",
+        "tb/sv/lfo_vca_engine.sv": "fdd347eba0150822bd485444e1209a686df6c9741a664c06fcc7357392ae7021",
         "tb/sv/tb_lfo_vca_engine.sv": "21cff3f0677e5869e59d3f32b3a1d764d073e64fe452f6beca5e9becaba54efb"
       },
       "vector_sha256": {
@@ -137,13 +171,23 @@
       "engine": "icarus",
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
-      "results_xml_sha256": "8942a3ece4b94c559b8eef6142e4869363928a439fb88639b31174d21f48448b",
+      "plusargs": [],
+      "results_xml_sha256": "9f4f0dc86bb9cb91a856099b3250efe17c345a53f78cc6f76e3c8ed0ac1491f7",
       "request_sha256": "9882d43fbd93b78c79a57240066393832b76007006ce07f6e88e2bee9100e0aa",
-      "test_module_sha256": "97ec46495bd97a093fd2a51c3c34c06ee857bfc14ba3ff6dd36879833b54f965",
+      "test_module_sha256": "d5b438d4711a915ebe5f6e772617a2f051aacaffd56e7eaeb8d5b4ff29935ccb",
       "harness_sha256": {
-        "tb/klt/klt_lane.py": "b444e28421f1f35aec75ae179cedb3b72b7d4c1cfe737612df18d1428082ce21",
-        "tb/klt/patch_lane.py": "9da0a1f4026866f37dc8228a2867ae521c73c8cb28e88ba5572bffe98274c92b",
-        "tb/run_tb.py": "d72ec677d365667d22c59700f488817b2410cfb6b09b7151b6fea07ae1dac411"
+        "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
+        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
+        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
+        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
+        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
+        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
+        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
+        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
+        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
+        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
+        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
@@ -179,13 +223,23 @@
       "engine": "icarus",
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
-      "results_xml_sha256": "bd2e7042143af71f423604e5c15c9e3b2fdb0e9c6acf814ee51d28308a055c8f",
+      "plusargs": [],
+      "results_xml_sha256": "617a9ce42a937f3f5bc0d62c93f53d8ea45a9aa64c07954819edd83b33bf7ea6",
       "request_sha256": "3464e9ad0f076bd183094e66b12265b1b94a4582545be8eaef2fe5df33b6d7a4",
-      "test_module_sha256": "e040c7b159d8827b4ed2b1fab2706519f0be7a5b0a3170e437ac46b433a73f80",
+      "test_module_sha256": "12b00ab484ccf07bd96a1537beaf4ecb424a535dfbbf533a8611b39a9b685788",
       "harness_sha256": {
-        "tb/klt/klt_lane.py": "b444e28421f1f35aec75ae179cedb3b72b7d4c1cfe737612df18d1428082ce21",
-        "tb/klt/patch_lane.py": "9da0a1f4026866f37dc8228a2867ae521c73c8cb28e88ba5572bffe98274c92b",
-        "tb/run_tb.py": "d72ec677d365667d22c59700f488817b2410cfb6b09b7151b6fea07ae1dac411"
+        "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
+        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
+        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
+        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
+        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
+        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
+        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
+        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
+        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
+        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
+        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
@@ -221,13 +275,23 @@
       "engine": "icarus",
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
-      "results_xml_sha256": "93cd5195ad5687d6e808d3c397bfb16ae10f07cd68bfdf4895e74e432ba5a32f",
+      "plusargs": [],
+      "results_xml_sha256": "402a6e7c24039b48e7dc7cf42cac3808ed62722d8f9a6a1ab65280aa482a6976",
       "request_sha256": "09551b625c4136173537456778615827c4792d8b7a2b76eb85ee07ec28d55133",
       "test_module_sha256": "24480b775d32862763a28d092a32f3e65e82af87aa0f91c899b6a7b0ebfcbd91",
       "harness_sha256": {
-        "tb/klt/klt_lane.py": "b444e28421f1f35aec75ae179cedb3b72b7d4c1cfe737612df18d1428082ce21",
-        "tb/klt/patch_lane.py": "9da0a1f4026866f37dc8228a2867ae521c73c8cb28e88ba5572bffe98274c92b",
-        "tb/run_tb.py": "d72ec677d365667d22c59700f488817b2410cfb6b09b7151b6fea07ae1dac411"
+        "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
+        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
+        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
+        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
+        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
+        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
+        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
+        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
+        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
+        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
+        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
@@ -263,13 +327,23 @@
       "engine": "icarus",
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
-      "results_xml_sha256": "17635d93bec5d825021bdc654a7b60eb71ed9d300e3dfeae2c36f835171e4bfe",
+      "plusargs": [],
+      "results_xml_sha256": "8283c10dea5334791978e3b01d5d3dc33873d6a3ec92a6a1f5b0b08f820e8aa1",
       "request_sha256": "6139e4f41fb6b5a083575f74a9b273f92bf404fe686adaeec4f99e0ee1d5856b",
       "test_module_sha256": "0f8a89b0c7402ba4a4e8e02d2c4e81c3d619afe2ab3e3396d5cd9c861ed86548",
       "harness_sha256": {
-        "tb/klt/klt_lane.py": "b444e28421f1f35aec75ae179cedb3b72b7d4c1cfe737612df18d1428082ce21",
-        "tb/klt/patch_lane.py": "9da0a1f4026866f37dc8228a2867ae521c73c8cb28e88ba5572bffe98274c92b",
-        "tb/run_tb.py": "d72ec677d365667d22c59700f488817b2410cfb6b09b7151b6fea07ae1dac411"
+        "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
+        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
+        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
+        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
+        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
+        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
+        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
+        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
+        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
+        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
+        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
@@ -305,13 +379,23 @@
       "engine": "icarus",
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
-      "results_xml_sha256": "56a9f43f2e36ad7c28b64f44193269007afeb8d2bdd5afed9044d52c40e3f068",
+      "plusargs": [],
+      "results_xml_sha256": "218123573ab9e16ec895a1963198db2a9d7a1f71d7f1e3d16c35cd5a5bb6f160",
       "request_sha256": "2b1e9a6e28394047534209bf741162b5ef50cfbc401ec5a1a92a103ab0e98362",
       "test_module_sha256": "2150392e70f1d28ce735755e4f1cf33468ad5b43c3510c32183b403ba8408b8c",
       "harness_sha256": {
-        "tb/klt/klt_lane.py": "b444e28421f1f35aec75ae179cedb3b72b7d4c1cfe737612df18d1428082ce21",
-        "tb/klt/patch_lane.py": "9da0a1f4026866f37dc8228a2867ae521c73c8cb28e88ba5572bffe98274c92b",
-        "tb/run_tb.py": "d72ec677d365667d22c59700f488817b2410cfb6b09b7151b6fea07ae1dac411"
+        "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
+        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
+        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
+        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
+        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
+        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
+        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
+        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
+        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
+        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
+        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
@@ -336,13 +420,23 @@
       "engine": "icarus",
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
-      "results_xml_sha256": "34dcd7fa46f87df8305c757c5f9ed0a408b102beea1e877732790215fc8f85c2",
+      "plusargs": [],
+      "results_xml_sha256": "e2406cf1ee1a03767e78ddf9902ae20afac008f682bd3a11ef1e7d0518ccfadf",
       "request_sha256": "5eeaf2e36c83edcc4d860769b83f63100bf02a4f28b75964f4e035af1f796f25",
       "test_module_sha256": "75d77d91d53b02b0562b6aea5b70adf92a0cb070184b2380264f10ee319ca67c",
       "harness_sha256": {
-        "tb/klt/klt_lane.py": "b444e28421f1f35aec75ae179cedb3b72b7d4c1cfe737612df18d1428082ce21",
-        "tb/klt/patch_lane.py": "9da0a1f4026866f37dc8228a2867ae521c73c8cb28e88ba5572bffe98274c92b",
-        "tb/run_tb.py": "d72ec677d365667d22c59700f488817b2410cfb6b09b7151b6fea07ae1dac411"
+        "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
+        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
+        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
+        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
+        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
+        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
+        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
+        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
+        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
+        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
+        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
@@ -367,17 +461,29 @@
       "engine": "icarus",
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
-      "results_xml_sha256": "c030a87f1cedcf8f738951cf6eed007dbbda547b4899a305d7a8fd925f4fdea9",
-      "request_sha256": "6e567f543922aa03a39cd11af7daaf0741d9f883d375a7d9224839ae02e8cf28",
+      "plusargs": [
+        "+lut=lut_quarter_cos.memh"
+      ],
+      "results_xml_sha256": "241d92e93beeb57fe31417facc7da5ebb70ddce9844e5342f9ed8e040b5d8d77",
+      "request_sha256": "014c726b3c035ca9eac19261e2a61259bba1056f4bc8c85ba0f2fe5938cf1c27",
       "test_module_sha256": "36ba8f0fd6b3a204768d94af820787908fd353add1e86b2df4b4f51e81dbe8d4",
       "harness_sha256": {
-        "tb/klt/klt_lane.py": "b444e28421f1f35aec75ae179cedb3b72b7d4c1cfe737612df18d1428082ce21",
-        "tb/klt/patch_lane.py": "9da0a1f4026866f37dc8228a2867ae521c73c8cb28e88ba5572bffe98274c92b",
-        "tb/run_tb.py": "d72ec677d365667d22c59700f488817b2410cfb6b09b7151b6fea07ae1dac411"
+        "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
+        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
+        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
+        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
+        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
+        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
+        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
+        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
+        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
+        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
+        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
-        "tb/sv/sine_vco_engine.sv": "aa22c6ec29e8dd08a103c2e71d100969fc1ccdb313b30844f491a7fa356ead8f",
+        "tb/sv/sine_vco_engine.sv": "a8eaa792a678b56b96a4cab03728ddd1da4c2333d191ad0dbedf93657ca9ffbd",
         "tb/sv/tb_sine_vco_engine.sv": "aa4abcb6611d1f89dec182d35d5daad3115430503591c6663e32f813172108ae"
       },
       "vector_sha256": {
@@ -435,17 +541,29 @@
       "engine": "icarus",
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
-      "results_xml_sha256": "c6c8d4b7e5acb3cb3d46778ed7211222c951b3aeafdf45735ba257ea5f173957",
-      "request_sha256": "e0cd156468c5d45930241291335797a633756d68cba58e4815dd3deb795c6c6f",
+      "plusargs": [
+        "+lut=lut_quarter_cos.memh"
+      ],
+      "results_xml_sha256": "1e178e2e8e760af13fc9be37b2b1ce8b7faaf009dca5a16e5f8e0c2044bbbfee",
+      "request_sha256": "bba71b3243858228963c745f1bd235551847379a778f21a3ae2d7102f12252e5",
       "test_module_sha256": "f4fd28975a2a7fc0fb0988ff770fbb21736dfe1421784d04b72e1841ea31d08f",
       "harness_sha256": {
-        "tb/klt/klt_lane.py": "b444e28421f1f35aec75ae179cedb3b72b7d4c1cfe737612df18d1428082ce21",
-        "tb/klt/patch_lane.py": "9da0a1f4026866f37dc8228a2867ae521c73c8cb28e88ba5572bffe98274c92b",
-        "tb/run_tb.py": "d72ec677d365667d22c59700f488817b2410cfb6b09b7151b6fea07ae1dac411"
+        "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
+        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
+        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
+        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
+        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
+        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
+        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
+        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
+        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
+        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
+        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
-        "tb/sv/quarter_wave_lut.sv": "d459695edc814483faf709050e87266bc2639bd4fd7e11d71c24957a181f9f09",
+        "tb/sv/quarter_wave_lut.sv": "ce933d1ba7f7d54342f9442054897e5023ccd4ff481358195d9b3f1499bea8a4",
         "tb/sv/square_saw_vco_engine.sv": "5f2b8d4eaa1b385abddea47c84698b05fdf92a351c2de60ac05a3b47b3e446e3",
         "tb/sv/tb_square_saw_vco.sv": "e11b5ed277bdf71b3cce6527462ff316c5a53ebaa17f584c29c7a3dd1b38293e"
       },
