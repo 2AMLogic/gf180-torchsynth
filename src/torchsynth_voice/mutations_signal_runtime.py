@@ -1,7 +1,7 @@
 """Signal-family actual-Voice runtime adapter, host side (#336; Part of #300).
 
 Stdlib-only. Binds the signal slice of the committed DR-0012 campaign
-manifest (``spec/reference/runtime-family-campaign-v1.json`` revision 1,
+manifest (``spec/reference/runtime-family-campaign-v1.json`` revision 3,
 frozen inventory digest ``b632d7ee...``) to the declared writable ``voice.*``
 seams of ``spec/reference/mutation-seams-v1.json``:
 
@@ -44,15 +44,13 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from . import mutation_runtime
 from . import mutation_family_runtime as family
 from . import mutations
-from . import paired_metrics
 from . import signal_voice_ops as ops
-from .artifacts import canonical_bytes
 from .mutations import MutationError
 
 REQUEST_DOMAIN = b"torchsynth-signal-runtime-request-v1\n"
 FAMILY = ops.FAMILY
 
-# Exact adapter dispositions for the signal slice of manifest revision 2.
+# Exact adapter dispositions for the signal slice of manifest revision 3.
 ADAPTER_DISPOSITIONS: Dict[str, str] = {
     "signal:gain.db": "runtime_cell",
     "signal:gain.polarity": "runtime_cell",
@@ -125,57 +123,11 @@ PERIODIC_PROVENANCE_TRACES = {
 }
 NUMPY_UNAVAILABLE = "numpy_unavailable_install_metrics_extra"
 
-# Trace-level dataflow of the pinned Voice.output (torchsynth/synth.py at
-# 2b0964d4): producer trace -> consumer traces. Used only to derive the
-# declared blast radius; every other trace must stay invariant.
-_ROUTES = [
-    "mod_matrix.vco_1_pitch",
-    "mod_matrix.vco_1_amp",
-    "mod_matrix.vco_2_pitch",
-    "mod_matrix.vco_2_amp",
-    "mod_matrix.noise_amp",
-]
-DATAFLOW: Dict[str, List[str]] = {
-    "keyboard.midi_f0": ["vco_1.raw", "vco_2.raw"],
-    "keyboard.duration": [
-        "lfo_1_rate_adsr.output",
-        "lfo_2_rate_adsr.output",
-        "lfo_1_amp_adsr.output",
-        "lfo_2_amp_adsr.output",
-        "adsr_1.output",
-        "adsr_2.output",
-    ],
-    "lfo_1_rate_adsr.output": ["lfo_1.raw"],
-    "lfo_2_rate_adsr.output": ["lfo_2.raw"],
-    "lfo_1.raw": ["lfo_1.post_control_vca"],
-    "lfo_1_amp_adsr.output": ["lfo_1.post_control_vca"],
-    "lfo_2.raw": ["lfo_2.post_control_vca"],
-    "lfo_2_amp_adsr.output": ["lfo_2.post_control_vca"],
-    "adsr_1.output": _ROUTES,
-    "adsr_2.output": _ROUTES,
-    "lfo_1.post_control_vca": _ROUTES,
-    "lfo_2.post_control_vca": _ROUTES,
-    "mod_matrix.vco_1_pitch": ["control_upsample.vco_1_pitch"],
-    "mod_matrix.vco_1_amp": ["control_upsample.vco_1_amp"],
-    "mod_matrix.vco_2_pitch": ["control_upsample.vco_2_pitch"],
-    "mod_matrix.vco_2_amp": ["control_upsample.vco_2_amp"],
-    "mod_matrix.noise_amp": ["control_upsample.noise_amp"],
-    "control_upsample.vco_1_pitch": ["vco_1.raw"],
-    "vco_1.raw": ["vco_1.post_vca"],
-    "control_upsample.vco_1_amp": ["vco_1.post_vca"],
-    "control_upsample.vco_2_pitch": ["vco_2.raw"],
-    "vco_2.raw": ["vco_2.post_vca"],
-    "control_upsample.vco_2_amp": ["vco_2.post_vca"],
-    "noise.raw": ["noise.post_vca"],
-    "control_upsample.noise_amp": ["noise.post_vca"],
-    "vco_1.post_vca": ["mixer.pre_normalization"],
-    "vco_2.post_vca": ["mixer.pre_normalization"],
-    "noise.post_vca": ["mixer.pre_normalization"],
-    "mixer.pre_normalization": ["mixer.peak", "mixer.output"],
-    "mixer.peak": ["mixer.gain"],
-    "mixer.gain": ["mixer.output"],
-    "mixer.output": [],
-}
+# The pinned Voice's trace-level dataflow lives once, in the shared family
+# module (#481); both adapters alias it. ``_ROUTES`` keeps the module-level
+# name the table's route entries are written against.
+_ROUTES = list(family.VOICE_ROUTE_TRACES)
+DATAFLOW = family.VOICE_DATAFLOW
 # Source parameter -> the first registry trace that consumes it.
 PARAMETER_ROOTS = {
     "vco_1.tuning": "vco_1.raw",
@@ -185,9 +137,6 @@ PARAMETER_ROOTS = {
 
 
 _require = family._require
-
-
-sha256 = family.sha256
 
 
 # --------------------------------------------------------------------------
@@ -334,16 +283,9 @@ def case_record(manifest: Dict[str, Any], case_id: str) -> Dict[str, Any]:
 
 def request_identity(manifest: Dict[str, Any], case: Dict[str, Any]) -> str:
     """Domain-separated identity of the resolved development request."""
-    core = {
-        "campaign": ops.MANIFEST_IDENTITY,
-        "revision": ops.MANIFEST_REVISION,
-        "frozen_inventory_sha256": ops.MANIFEST_FROZEN_SHA256,
-        "family": FAMILY,
-        "realisation": ops.REALISATION,
-        "case": case,
-        "profile": manifest["target"]["runtime_profile"],
-    }
-    return "srq1-" + sha256(REQUEST_DOMAIN + canonical_bytes(core))
+    return family.request_identity(
+        manifest, case, ops, prefix="srq1-", domain=REQUEST_DOMAIN,
+        extra={"family": FAMILY, "realisation": ops.REALISATION})
 
 
 # --------------------------------------------------------------------------
@@ -352,45 +294,14 @@ def request_identity(manifest: Dict[str, Any], case: Dict[str, Any]) -> str:
 
 
 def runtime_definitions() -> Dict[str, Dict[str, Any]]:
-    definitions: Dict[str, Dict[str, Any]] = {}
-    slot = {"type": "integer", "minimum": 0}
-    for operator_id, spec in ops.RUNTIME_OPERATORS.items():
-        if spec["seam"] == ops.PARAMETER_VALUE:
-            configuration: Dict[str, Any] = {"parameter": list(spec["parameters"]), "slot": slot}
-        else:
-            configuration = {"trace": list(spec["traces"]), "slot": slot}
-        composes = [right for left, right in ops.COMPOSITIONS if left == operator_id]
-        composes += [left for left, right in ops.COMPOSITIONS if right == operator_id]
-        definitions[operator_id] = {
-            "version": 1,
-            "seam": spec["seam"],
-            "sham": operator_id == ops.SHAM,
-            "magnitude": dict(spec["magnitude"]),
-            "configuration": configuration,
-            "composes_with": composes,
-            "summary": (
-                "signal-family voice-runtime sham: traverse the family dispatch and return the original slot"
-                if operator_id == ops.SHAM
-                else "signal-family voice-runtime realisation of "
-                + spec["realises"]
-                + " at "
-                + spec["seam"]
-                + " (signal_voice_ops, "
-                + ops.REALISATION
-                + "); bound to runtime-family-campaign-v1 revision 1"
-            ),
-        }
-    return definitions
+    """The signal family declares no trace-seam configuration beyond trace/slot."""
+    return family.runtime_definitions(
+        ops, family_label="signal", provenance="signal_voice_ops, " + ops.REALISATION)
 
 
 def register_runtime_operators() -> None:
     """Explicit trusted-code registration; identical re-registration is a no-op."""
     family.register_runtime_operators(runtime_definitions())
-
-
-def _instance(instance_id: str, operator_id: str, magnitude: Optional[Dict[str, Any]],
-              configuration: Dict[str, Any]) -> Dict[str, Any]:
-    return family.instance(instance_id, operator_id, magnitude, configuration, ops)
 
 
 def _source_binding(manifest: Dict[str, Any], case: Dict[str, Any]) -> Dict[str, Any]:
@@ -431,43 +342,26 @@ def cell_plan(manifest: Dict[str, Any], entry_id: str, case_id: str,
             "refused: " + entry_id + " is a second detector of " + entry["shares_cell_with"]
             + "; it has no attempt of its own"
         )
-    _require(case_id in entry["development_cases"], "case not declared for entry: " + str(case_id))
-    case = case_record(manifest, case_id)
-    register_runtime_operators()
-    instances = []
-    fault = entry_id.split(":", 1)[1]
-    for index, ((operator_id, target), magnitude) in enumerate(
-        zip(REALISATIONS[entry_id], entry["magnitude"])
-    ):
-        configuration = dict(target, slot=case["batch_slot"])
-        instances.append(
-            _instance("smr-" + fault + "-" + str(index), operator_id,
-                      _runtime_magnitude(operator_id, magnitude), configuration)
-        )
-    return mutations.make_plan(_source_binding(manifest, case), instances, catalog)
+    return family.build_cell_plan(
+        manifest, entry_id, entry, case_id, catalog, ops=ops, instance_prefix="smr",
+        realisations=REALISATIONS, runtime_magnitude=_runtime_magnitude,
+        register=register_runtime_operators, source_binding=_source_binding,
+        case_of=case_record)
 
 
 def control_plan(manifest: Dict[str, Any], case_id: str, kind: str,
                  catalog: Dict[str, Any]) -> Dict[str, Any]:
-    _require(kind in ("empty", "sham"), "unknown control plan: " + str(kind))
-    case = case_record(manifest, case_id)
-    register_runtime_operators()
-    instances = []
-    if kind == "sham":
-        instances.append(_instance("smr-sham", ops.SHAM, None,
-                                   {"trace": SHAM_TARGET, "slot": case["batch_slot"]}))
-    return mutations.make_plan(_source_binding(manifest, case), instances, catalog)
+    return family.control_plan(
+        manifest, case_id, kind, catalog, ops=ops, instance_prefix="smr",
+        sham_target=SHAM_TARGET, register=register_runtime_operators,
+        source_binding=_source_binding, case_of=case_record)
 
 
 def expected_attempts(manifest: Dict[str, Any], case_id: str) -> List[str]:
     """Per (case, repeat) process order: controls, entries in manifest order, clean rerun."""
-    case_record(manifest, case_id)
-    names = list(CONTROL_ATTEMPTS)
-    for entry in signal_entries(manifest):
-        if entry["disposition"] in ("runtime_cell", "composition") and case_id in entry["development_cases"]:
-            names.append(entry["id"])
-    names.append("clean_rerun")
-    return names
+    return family.expected_attempts(
+        manifest, case_id, entries=signal_entries, control_attempts=CONTROL_ATTEMPTS,
+        precheck=case_record)
 
 
 # --------------------------------------------------------------------------
@@ -565,14 +459,9 @@ def process_schedules(manifest: Dict[str, Any], manifest_sha256: str, case_id: s
                       document: Dict[str, Any], inventory: Dict[str, Any],
                       catalog: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
     """Every schedule one fresh (case, repeat) worker process executes, in order."""
-    schedules: Dict[str, Dict[str, Any]] = {}
-    for attempt in expected_attempts(manifest, case_id):
-        if attempt in ("plain", "clean_rerun"):
-            continue
-        plan = _plan_for(manifest, attempt, case_id, catalog)
-        schedules[attempt] = resolve_schedule(plan, manifest, manifest_sha256, attempt, case_id,
-                                              repeat, document, inventory, catalog)
-    return schedules
+    return family.process_schedules(
+        manifest, manifest_sha256, case_id, repeat, document, inventory, catalog,
+        attempts=expected_attempts, plan_for=_plan_for, resolve=resolve_schedule)
 
 
 def _plan_for(manifest: Dict[str, Any], attempt: str, case_id: str, catalog: Dict[str, Any]) -> Dict[str, Any]:
@@ -635,23 +524,11 @@ def downstream(trace: str) -> List[str]:
 
 def blast_radius(realised: List[Tuple[str, Dict[str, str]]]) -> List[str]:
     """Traces a realisation may change; a replaced seam itself keeps its original."""
-    allowed: List[str] = []
-    for _, target in realised:
-        if "parameter" in target:
-            root = PARAMETER_ROOTS[target["parameter"]]
-            names = [root] + downstream(root)
-        else:
-            names = downstream(target["trace"])
-        allowed.extend(name for name in names if name not in allowed)
-    return sorted(allowed)
+    return family.blast_radius(realised, DATAFLOW, PARAMETER_ROOTS)
 
 
 def seam_traces(realised: List[Tuple[str, Dict[str, str]]]) -> List[str]:
-    names: List[str] = []
-    for _, target in realised:
-        if "trace" in target and target["trace"] not in names:
-            names.append(target["trace"])
-    return names
+    return family.seam_traces(realised)
 
 
 def trace_preflight(document: Dict[str, Any], name: str, data: bytes, inventory_digest: str) -> List[float]:
@@ -661,23 +538,7 @@ def trace_preflight(document: Dict[str, Any], name: str, data: bytes, inventory_
 
 def paired_exactness(reference: List[float], candidate: List[float], rate_hz: float, trace: str) -> Dict[str, Any]:
     """Paired exactness contract row (det-signal-01/09); no preparation, no alignment."""
-    comparison = paired_metrics.compare_paired(
-        reference, candidate, reference_rate_hz=rate_hz, candidate_rate_hz=rate_hz,
-        unit="1", window_samples=max(1, len(reference)),
-    )
-    metrics = comparison["metrics"]
-    exact = metrics["exact_equal"]["value"]
-    return {
-        "trace": trace,
-        "pair_status": comparison["pair_status"],
-        "time_origin": comparison["settings"]["time_origin"],
-        "framing_match": metrics["framing_match"]["value"],
-        "exact_equal": exact,
-        "max_abs_error": metrics["max_abs_error"]["value"],
-        "mean_error": metrics["mean_error"]["value"],
-        "first_divergence_index": metrics["first_divergence_index"]["value"],
-        "verdict": "PASS" if comparison["pair_status"] == "measured" and exact == 1 else "FAIL",
-    }
+    return family.paired_exactness(reference, candidate, rate_hz, trace)
 
 
 def _constant(samples: List[float]) -> bool:
@@ -754,43 +615,14 @@ def second_detector_gate(second: Dict[str, Any], attempts: Dict[str, Dict[str, L
 # Process report validation
 # --------------------------------------------------------------------------
 
-_IDENTITY_KEYS = family.IDENTITY_KEYS
-
-
 def _inventory_digests(record: Dict[str, Any]) -> Dict[str, str]:
     return family.inventory_digests(record)
-
-
-def _require_identical(plain: Dict[str, Any], record: Dict[str, Any], label: str) -> None:
-    family.require_identical(plain, record, label, _IDENTITY_KEYS)
 
 
 def _check_module_event(event: Dict[str, Any], mutation: Dict[str, Any], record: Dict[str, Any],
                         plain: Dict[str, Any], consumed: Dict[Tuple[str, str], Dict[str, Any]],
                         read_bytes: Callable[[str], bytes], previous: Dict[str, str]) -> None:
-    detail = event["detail"]
-    digests = _inventory_digests(record)
-    trace = mutation["trace"]
-    _require(detail.get("operator") == mutation["operator"] and detail.get("trace") == trace
-             and detail.get("slot") == mutation["slot"],
-             "event detail is not bound to its scheduled operator/trace/slot: " + mutation["instance_id"])
-    original = detail["original_slot_sha256"]
-    replacement = detail["replacement_slot_sha256"]
-    expected_original = previous.get(trace, digests[trace])
-    _require(original == expected_original,
-             "event original digest is not the passive original/ordered input: " + trace)
-    _require(digests[trace] == _inventory_digests(plain)[trace],
-             "seam capture did not retain the original bytes: " + trace)
-    _require(replacement != original, "applied event without a replacement: " + trace)
-    evidence = consumed.get((mutation["instance_id"], trace))
-    _require(evidence is not None, "consumed replacement evidence missing: " + trace)
-    data = read_bytes(evidence["file"])
-    _require(sha256(data) == evidence["sha256"] == replacement,
-             "consumed replacement evidence does not match the event: " + trace)
-    previous[trace] = replacement
-    if "inputs" in mutation:
-        _require(detail.get("input_slot_sha256") == [digests[name] for name in mutation["inputs"]],
-                 "mode substitute inputs are not the VCA invocation's registry producers (association broken)")
+    return family.check_module_event(event, mutation, record, plain, consumed, read_bytes, previous)
 
 
 def _check_parameter_event(event: Dict[str, Any], swap: Dict[str, Any], record: Dict[str, Any]) -> None:
@@ -834,37 +666,11 @@ def evaluate_process(manifest: Dict[str, Any], manifest_sha256: str, document: D
     promoted: only ``detected`` is a candidate kill for the campaign, and only
     after the campaign's own repeat rule (#337).
     """
-    require_inventory_match(manifest)
-    binding = manifest_binding(manifest, manifest_sha256)
-    expected = expected_attempts(manifest, case_id)
-    _require(list(records) == expected,
-             "attempt inventory differs from the expected order: " + ", ".join(records))
-    _require(list(schedules) == [name for name in expected if name not in ("plain", "clean_rerun")],
-             "schedule inventory differs from the expected attempts")
-    fresh = process_schedules(manifest, manifest_sha256, case_id, repeat, document, inventory, catalog)
-    for name, schedule in schedules.items():
-        _require(schedule == fresh[name], "schedule differs from its manifest re-derivation: " + name)
-    for name, record in records.items():
-        _require(record.get("case") == case_id, "attempt bound to a foreign case: " + name)
-        _require(record.get("attempt") == name, "attempt label mismatch: " + name)
-        _require(record.get("plan_id") == (schedules[name]["plan_id"] if name in schedules else None),
-                 "attempt not bound to its schedule plan: " + name)
-    plain = records["plain"]
-    _require(plain["errored"] is None and plain["shapes_ok"] is True and plain["state_restored"] is True,
-             "plain attempt malformed")
-    _require(plain["events"] == [], "plain attempt recorded events")
-    for name in ("empty", "sham", "clean_rerun"):
-        record = records[name]
-        _require(record["errored"] is None and record["state_restored"] is True,
-                 "control attempt errored or did not restore state: " + name)
-        _require_identical(plain, record, name)
-    _require(records["clean_rerun"]["events"] == [], "clean rerun recorded events")
-    mutations.validate_events(_plan_for(manifest, "empty", case_id, catalog), records["empty"]["events"])
-    mutations.validate_events(_plan_for(manifest, "sham", case_id, catalog), records["sham"]["events"])
-    sham_events = records["sham"]["events"]
-    _require(len(sham_events) == 1 and sham_events[0]["status"] == "ineffective"
-             and sham_events[0]["sham"] is True, "sham event must be one sham ineffective event")
-    _require(records["sham"].get("consumed_replacements", []) == [], "sham consumed a replacement")
+    binding, plain = family.validate_process_controls(
+        manifest, manifest_sha256, case_id, repeat, document, inventory, catalog,
+        schedules, records, require_match=require_inventory_match,
+        binding_of=manifest_binding, attempts_of=expected_attempts,
+        schedules_of=process_schedules, plan_for=_plan_for)
 
     plain_digests = _inventory_digests(plain)
     plain_samples: Dict[str, List[float]] = {}
@@ -901,52 +707,17 @@ def evaluate_process(manifest: Dict[str, Any], manifest_sha256: str, document: D
             "invariance": {},
         }
         cells.append(cell)
-        _require(record["state_restored"] is True, "attempt did not restore state: " + name)
-        if record["errored"] is not None:
-            declared = schedule["declared_order"]
-            observed = [event["instance_id"] for event in record["events"]]
-            _require(observed == declared[: len(observed)] and observed
-                     and record["events"][-1]["status"] == "errored",
-                     "errored attempt events are not an ordered prefix ending in errored: " + name)
-            cell["outcome"] = "errored"
+        applied = family.validate_applied_cell(
+            cell, name, record, schedule, plan, plain, plain_digests, realised, read_bytes,
+            dataflow=DATAFLOW, parameter_roots=PARAMETER_ROOTS,
+            check_parameter_event=_check_parameter_event)
+        if applied is None:
             continue
-        mutations.validate_events(plan, record["events"])
-        statuses = set(cell["events"])
-        if "refused" in statuses or "errored" in statuses:
-            cell["outcome"] = "refused" if "refused" in statuses else "errored"
-            continue
-        if statuses != {"applied"}:
-            cell["outcome"] = "open_ineffective"
-            continue
-        consumed = {(item["instance_id"], item["trace"]): item for item in record.get("consumed_replacements", [])}
-        _require(len(consumed) == len(record.get("consumed_replacements", [])),
-                 "duplicate consumed replacement evidence: " + name)
-        by_id = {item["instance_id"]: item for item in schedule["module_mutations"]}
-        swaps = {item["instance_id"]: item for item in schedule["parameter_swaps"]}
-        _require(set(key[0] for key in consumed) <= set(by_id),
-                 "consumed replacement evidence for an undeclared instance: " + name)
-        previous: Dict[str, str] = {}
-        for event in record["events"]:
-            if event["instance_id"] in swaps:
-                _check_parameter_event(event, swaps[event["instance_id"]], record)
-            else:
-                _check_module_event(event, by_id[event["instance_id"]], record, plain, consumed,
-                                    read_bytes, previous)
-        digests = _inventory_digests(record)
-        allowed = blast_radius(realised)
-        seams = seam_traces(realised)
-        siblings = sorted(trace for trace in plain_digests if trace not in allowed)
-        cell["invariance"] = {
-            "original_retained_at_seam": all(digests[t] == plain_digests[t] for t in seams),
-            "siblings_unchanged": [t for t in siblings if digests[t] != plain_digests[t]] == [],
-            "undeclared_slots_unchanged": all(
-                digest == plain["slot_sha256"][index]
-                for index, digest in enumerate(record["slot_sha256"])
-                if index != schedule["campaign"]["case"]["batch_slot"]
-            ),
-            "invocation_counts_unchanged": record["invocation_counts"] == plain["invocation_counts"],
-            "parameters_before_unchanged": record["parameters_before_sha256"] == plain["parameters_before_sha256"],
-        }
+        _consumed, base_invariance = applied
+        cell["invariance"] = dict(
+            base_invariance,
+            parameters_before_unchanged=(
+                record["parameters_before_sha256"] == plain["parameters_before_sha256"]))
         measured.append((entry, record, schedule, cell))
         # Frame/identity preflight of every operand this cell's detectors read,
         # before any metric of any cell is computed.
@@ -961,22 +732,8 @@ def evaluate_process(manifest: Dict[str, Any], manifest_sha256: str, document: D
     # Metrics: paired exactness against the same process's plain attempt.
     for entry, record, schedule, cell in measured:
         name = entry["id"]
-        for trace in entry["runtime_truth"]["compared_traces"]:
-            rate = _registry_trace(document, trace)["rate_hz"]
-            if trace not in controls:
-                controls[trace] = {
-                    control: paired_exactness(plain_of(trace), samples_of(records[control], trace),
-                                              rate, trace)["verdict"]
-                    for control in ("empty", "sham", "clean_rerun")
-                }
-                _require(set(controls[trace].values()) == {"PASS"},
-                         "control detector did not PASS on " + trace)
-            row = paired_exactness(plain_of(trace), samples_of(record, trace), rate, trace)
-            row["detector_ids"] = list(entry["detector_ids"])
-            cell["mandatory_detectors"].append(row)
-        detected = bool(cell["mandatory_detectors"]) and all(
-            row["verdict"] == "FAIL" and row["framing_match"] == 1
-            and row["max_abs_error"] not in (None, 0) for row in cell["mandatory_detectors"])
+        detected = family.evaluate_mandatory_detectors(
+            cell, entry, record, records, plain_samples, controls, document, samples_of)
         if entry["disposition"] == "composition":
             declared_events = [event["instance_id"] for event in record["events"]]
             detected = detected and declared_events == schedule["declared_order"]
@@ -1032,7 +789,9 @@ def campaign_outcomes(report: Dict[str, Any]) -> Dict[Tuple[str, str, int], str]
     entries are never keyed here: they never count toward runtime kills.
     """
     _require(report.get("schema") == "torchsynth-signal-runtime-process-v1", "not a signal process report")
-    _require(report["campaign"].get("frozen_inventory_sha256") == ops.MANIFEST_FROZEN_SHA256,
+    campaign = report["campaign"]
+    _require(campaign.get("revision") == ops.MANIFEST_REVISION
+             and campaign.get("frozen_inventory_sha256") == ops.MANIFEST_FROZEN_SHA256,
              "report bound to another campaign revision")
     case_id = report["case"]["id"]
     repeat = report["repeat"]
