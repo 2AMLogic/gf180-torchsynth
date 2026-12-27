@@ -7,8 +7,10 @@ has a registered negative control whose mutation site still exists, the
 default (non-cocotb) bench behaviour is intact, and the committed record's
 hashes match the tree.
 """
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import re
 import sys
@@ -73,6 +75,10 @@ class VerdictRefusesAnythingButACleanPassTest(unittest.TestCase):
                                     {"name": "b", "status": "skipped"}]),
                 self.xml,
             )
+
+    def test_a_failed_test_is_refused_even_if_the_counts_claim_a_pass(self):
+        with self.assertRaises(run_lanes.LaneRefused):
+            run_lanes.verdict(_good_report(tests=[{"name": "t", "status": "failed"}]), self.xml)
 
     def test_a_klt_error_envelope_is_refused(self):
         with self.assertRaises(run_lanes.LaneRefused):
@@ -164,6 +170,33 @@ class LaneRegistryTest(unittest.TestCase):
                     (ROOT / source).resolve(), run_lanes.request_sources(lane),
                     "the mutated file is not one of the lane's request sources",
                 )
+
+    def test_patch_lanes_hash_the_included_table_and_anchor_vector(self):
+        cases = {
+            "rtl_sha256": "tb/sv/gf180_patch_table.svh",
+            "vector_sha256": "sim/reference/golden-vector-fixed-anchor.json",
+        }
+        sha256_file = run_lanes.sha256_file
+        identities = {lane: run_lanes.lane_identity(lane)
+                      for lane in ("patch", "patch_small", "lfo")}
+        with tempfile.TemporaryDirectory() as tmp:
+            for key, relative_path in cases.items():
+                original = ROOT / relative_path
+                edited = Path(tmp) / original.name
+                edited.write_bytes(original.read_bytes() + b"\n")
+
+                def hash_with_edit(path):
+                    return sha256_file(edited if path == original else path)
+
+                with mock.patch.object(run_lanes, "sha256_file", side_effect=hash_with_edit):
+                    for lane in ("patch", "patch_small"):
+                        with self.subTest(lane=lane, path=relative_path):
+                            before = identities[lane][key][relative_path]
+                            after = run_lanes.lane_identity(lane)[key][relative_path]
+                            self.assertEqual(before, sha256_file(original))
+                            self.assertEqual(after, sha256_file(edited))
+                            self.assertNotEqual(before, after)
+                    self.assertEqual(run_lanes.lane_identity("lfo"), identities["lfo"])
 
     def test_every_request_defines_the_cocotb_switch_and_a_toplevel(self):
         for lane in run_lanes.lanes_available():
@@ -290,6 +323,44 @@ class BenchesKeepTheirDefaultFinishTest(unittest.TestCase):
                 )
 
 
+class LaneSelectionTest(unittest.TestCase):
+    def test_malformed_lists_are_refused_before_starting_any_lane(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "runs"
+            previous = out / "adsr" / "previous.json"
+            previous.parent.mkdir(parents=True)
+            previous.write_text("prior evidence", encoding="utf-8")
+            for command in ("run", "negative-controls"):
+                for lanes in ("", "adsr,", "adsr,unknown", "adsr,../runs", "adsr,adsr"):
+                    with self.subTest(command=command, lanes=lanes):
+                        with mock.patch.object(run_lanes, "require_tools") as require_tools:
+                            with contextlib.redirect_stderr(io.StringIO()):
+                                with self.assertRaises(SystemExit) as refused:
+                                    run_lanes.main([command, "--out", str(out), "--lanes", lanes])
+                            self.assertEqual(refused.exception.code, 2)
+                            require_tools.assert_not_called()
+                        self.assertEqual(previous.read_text("utf-8"), "prior evidence")
+
+    def test_cleanup_refuses_unregistered_names_even_without_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "runs"
+            out.mkdir()
+            for lane in ("", ".", "..", "../runs", "unregistered"):
+                with self.subTest(lane=lane):
+                    with self.assertRaises(run_lanes.LaneRefused):
+                        run_lanes.run_lane(lane, out)
+                    self.assertTrue(out.is_dir())
+
+    def test_cleanup_refuses_a_registered_lane_symlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "runs"
+            out.mkdir()
+            (out / "adsr").symlink_to(out, target_is_directory=True)
+            with self.assertRaises(run_lanes.LaneRefused):
+                run_lanes.run_lane("adsr", out)
+            self.assertTrue((out / "adsr").is_symlink())
+
+
 #: lane -> the ``tb/lane_*.py`` modules its ``harness_sha256`` must cover.
 #: ``anchor`` picks up mix/vco because ``anchor_mirror`` has locals of those names.
 EXPECTED_LANE_MODULES = {
@@ -343,6 +414,17 @@ class CommittedRecordTest(unittest.TestCase):
     def test_record_exists_and_is_fresh_against_the_tree(self):
         self.assertTrue(RECORD.is_file(), "%s is missing" % RECORD)
         self.assertEqual(run_lanes.check_record(RECORD), [])
+
+    def test_record_refuses_a_lane_summary_without_its_native_envelope(self):
+        record = json.loads(RECORD.read_text("utf-8"))
+        lane = record["lanes"][0]
+        del lane["klt_report"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / RECORD.name
+            path.write_text(json.dumps(record), encoding="utf-8")
+            self.assertEqual(run_lanes.check_record(path), [
+                "%s: missing native klt report" % lane["lane"],
+            ])
 
     def test_record_declares_gaps_and_makes_no_synthesis_claim(self):
         record = json.loads(RECORD.read_text(encoding="utf-8"))

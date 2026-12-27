@@ -442,10 +442,9 @@ jobs:
     # re-run under cocotb through `klt functional-verification` so the verdict
     # is readable by klt tooling (tb/klt/, tb/README.md "Functional
     # verification through klt"). It does not replace the run_tb.py lanes and
-    # is not an input to rtl-module-qualification. Steps: a static hash check
-    # of the committed record, a full run compared with that record (lane
-    # verdicts + RTL/vector/test hashes; tool versions are provenance, not
-    # compared), then the per-lane negative controls (each planted RTL fault
+    # is not an input to rtl-module-qualification. Steps: check committed
+    # hashes and grade the native item 5 citations, then run and compare lane
+    # verdicts and input hashes, followed by the negative controls (each planted RTL fault
     # must make its cocotb test fail). klayout-tools is pinned to the PyPI
     # release that forwards `testbench.plusargs` on the cocotb path
     # (klayout-tools#6906): the ROM-reading DUTs take their table from
@@ -472,9 +471,9 @@ jobs:
       - name: Install klt with cocotb (pinned release)
         timeout-minutes: 10
         run: python3 -m pip install "klayout-tools[functional-verification]==0.10.13"
-      - name: Committed functional-verification record is fresh against the tree
+      - name: Check committed functional-verification hashes and item 5 citations
         timeout-minutes: 5
-        run: python3 tb/klt/run_lanes.py check
+        run: python3 tb/klt/run_lanes.py check --grade
       - name: "klt functional-verification lanes (issue 388, iverilog, cocotb, PDK-free)"
         timeout-minutes: 120
         run: python3 tb/klt/run_lanes.py run --out out/klt-fv --write out/klt-fv/report.json --compare sim/evidence/functional-verification-modules-v1.json

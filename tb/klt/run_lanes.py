@@ -10,7 +10,7 @@ read as failure, never as a pass), and assembles
 
   run_lanes.py run --out DIR [--lanes a,b] [--write REPORT] [--compare REPORT]
   run_lanes.py negative-controls --out DIR [--lanes a,b] [--merge REPORT]
-  run_lanes.py check REPORT         # no simulation: hash freshness of a record
+  run_lanes.py check [REPORT] [--grade]  # no simulation: hashes and optional klt citations
 
 Exit status: 0 every requested lane passed; 1 a lane failed or an expected
 failure did not happen; 3 a required tool (klt, cocotb, iverilog) is missing,
@@ -484,13 +484,34 @@ def check_record(path: Path) -> list:
     problems = []
     if record.get("schema") != SCHEMA:
         problems.append("schema is %r" % record.get("schema"))
-    lanes = {lane["lane"]: lane for lane in record.get("lanes", [])}
-    if sorted(lanes) != lanes_available():
-        problems.append("record lanes %s != requests on disk %s" % (sorted(lanes), lanes_available()))
-    for name, lane in lanes.items():
-        if lane.get("status") != "pass" or lane.get("test_count", 0) < 1:
-            problems.append("%s: not a recorded non-vacuous pass" % name)
-        if name in lanes_available():
+    lanes = record.get("lanes", [])
+    names = sorted(lane["lane"] for lane in lanes)
+    available = lanes_available()
+    if names != available:
+        problems.append("record lanes %s != requests on disk %s" % (names, available))
+    for lane in lanes:
+        name = lane["lane"]
+        native = lane.get("klt_report")
+        if not isinstance(native, dict):
+            problems.append("%s: missing native klt report" % name)
+        else:
+            try:
+                check_pass(native)
+                reported_tests = [(test["name"], test["status"]) for test in native["tests"]]
+                recorded_tests = [(test["name"], test["status"]) for test in lane["tests"]]
+                if (native.get("testbench") != "test_" + name
+                        or native["status"] != lane.get("status")
+                        or native["test_count"] != lane.get("test_count")
+                        or reported_tests != recorded_tests):
+                    raise LaneRefused("native report disagrees with the lane summary")
+                xml = (native.get("environment") or {}).get("results_xml")
+                digest = lane.get("results_xml_sha256") or ""
+                if (not isinstance(xml, dict) or not re.fullmatch(r"[a-f0-9]{64}", digest)
+                        or xml.get("sha256") != "sha256:" + digest):
+                    raise LaneRefused("native report disagrees with the results.xml digest")
+            except (LaneRefused, KeyError, AttributeError, TypeError) as error:
+                problems.append("%s: %s" % (name, error))
+        if name in available:
             now = lane_identity(name)
             for key, value in now.items():
                 if lane.get(key) != value:
@@ -498,6 +519,44 @@ def check_record(path: Path) -> list:
     if record.get("identity", {}).get("git_tree_dirty"):
         problems.append("record was produced from a dirty tree")
     return problems
+
+
+def grade_record(path: Path) -> None:
+    """Exercise the actual digital item 5 grader against each native envelope."""
+    klt = shutil.which("klt")
+    if klt is None:
+        raise LaneRefused("klt is required for --grade")
+    lanes = json.loads(path.read_text("utf-8"))["lanes"]
+    manifest = {
+        "block": "gf180-torchsynth-module-verification",
+        "kind": "digital",
+        "evidence": {"5": [
+            {
+                "file": str(path.resolve()),
+                "pointer": "/lanes/%d/klt_report" % index,
+                "request": rel(KLT_DIR / ("%s.request.json" % lane["lane"])),
+            }
+            for index, lane in enumerate(lanes)
+        ]},
+    }
+    done = subprocess.run(
+        [klt, "signoff", "--manifest", "-", "--repo-root", str(ROOT), "--format", "json"],
+        cwd=ROOT, input=json.dumps(manifest), capture_output=True, text=True,
+    )
+    if done.returncode != 3:
+        raise LaneRefused("klt signoff exited %d: %s" % (done.returncode, done.stderr.strip()))
+    try:
+        item = next(item for item in json.loads(done.stdout)["items"] if item["id"] == 5)
+    except (ValueError, KeyError, TypeError, StopIteration) as error:
+        raise LaneRefused("klt signoff returned no item 5 verdict") from error
+    citations = item.get("citations_graded", [])
+    if (len(citations) != len(lanes) or any(c.get("status") != "met" for c in citations)
+            or item.get("status") != "unmet" or item.get("reason") != "partial_coverage"
+            or item.get("detail", {}).get("missing_kinds") != ["sta"]):
+        raise LaneRefused("unexpected item 5 grade: %s" % {
+            key: item.get(key) for key in ("status", "reason", "detail", "citations_graded")
+        })
+    print("klt accepted all %d functional citations. Item 5 still requires STA." % len(lanes))
 
 
 def cmd_run(args) -> int:
@@ -583,11 +642,18 @@ def cmd_negative(args) -> int:
 
 
 def cmd_check(args) -> int:
-    problems = check_record(Path(args.report))
+    path = Path(args.report)
+    problems = check_record(path)
     for problem in problems:
         print("STALE/INVALID: " + problem)
     if not problems:
         print("record is fresh against the tree")
+        if args.grade:
+            try:
+                grade_record(path)
+            except LaneRefused as error:
+                print("GRADE FAILED: %s" % error)
+                return 1
     return 1 if problems else 0
 
 
@@ -607,6 +673,7 @@ def main(argv=None) -> int:
     neg.set_defaults(func=cmd_negative)
     chk = sub.add_parser("check")
     chk.add_argument("report", nargs="?", default=str(DEFAULT_REPORT))
+    chk.add_argument("--grade", action="store_true", help="verify item 5 citations with klt signoff")
     chk.set_defaults(func=cmd_check)
     args = parser.parse_args(argv)
     if args.cmd in ("run", "negative-controls"):

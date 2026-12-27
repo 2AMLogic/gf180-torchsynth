@@ -3,7 +3,7 @@
   "scope": "Sample-exact functional agreement of the listed RTL modules with the frozen fixed-point model's golden vectors under Icarus Verilog, driven by cocotb through `klt functional-verification`. No synthesis, SDF, post-route, hardware or sound-fidelity claim is made.",
   "result": "pass",
   "identity": {
-    "git_head": "5c6b7f510f75a69c24baa02f96a6a1a1f69a4bbf",
+    "git_head": "2c24c5d51e5d08f083fae6a14c44a6dfeb214384",
     "git_tree_dirty": false,
     "tools": {
       "iverilog": "Icarus Verilog version 13.0 (stable) (v13_0)",
@@ -28,21 +28,93 @@
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
       "plusargs": [],
-      "results_xml_sha256": "6f9d5e7997400343949af659decbd6e8aa80c47a5b94e74d3208df37ecdc8a21",
+      "results_xml_sha256": "5badb7b9aa1c1020c0f323b41936b2f8302b0b2b000544bc47695e6f9ce3901e",
+      "klt_report": {
+        "schema_version": 4,
+        "engine": "icarus",
+        "hdl_toplevel": "tb",
+        "testbench": "test_adsr",
+        "status": "pass",
+        "test_count": 1,
+        "passed_count": 1,
+        "failed_count": 0,
+        "skipped_count": 0,
+        "tests": [
+          {
+            "name": "test_adsr_sample_exact",
+            "status": "passed",
+            "sim_time_ns": 105960.0,
+            "real_time_s": 24.896
+          }
+        ],
+        "coverage": null,
+        "trace": null,
+        "environment": {
+          "engine": "icarus",
+          "engine_version": "13.0",
+          "tools": [],
+          "cocotb_version": "2.1.0",
+          "results_xml": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:5badb7b9aa1c1020c0f323b41936b2f8302b0b2b000544bc47695e6f9ce3901e"
+          },
+          "test_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:46dbc5bbf66c2a315cf0ba0e1f5f6e1c14655ebdc512d9869e3fed30a652c7c5"
+          },
+          "build_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "random_seed": 1798409998,
+          "source_defines": [],
+          "env": {},
+          "parameters": {},
+          "plusargs": [],
+          "initial_state": null,
+          "sdf": null,
+          "sources": [
+            {
+              "path": "tb/sv/gf180_rtl_constants_pkg.sv",
+              "scope": "repo",
+              "sha256": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7"
+            },
+            {
+              "path": "tb/sv/adsr_engine.sv",
+              "scope": "repo",
+              "sha256": "d3d1dc8404cd0ed3949372814b49dd6d721e96cfc64b890448c42c4ec0a054c2"
+            },
+            {
+              "path": "tb/sv/tb_adsr_engine.sv",
+              "scope": "repo",
+              "sha256": "ea62bf0ecaef2f0be6e7bae698741c9bcad531e3a77c650c5dddd71004ec3552"
+            }
+          ]
+        },
+        "provenance": {
+          "klt_version": "0.10.13",
+          "klt_git_commit": "1620922aec40d3d15ecb06207930397bdef69f07",
+          "klt_reinstall_spec": "klayout-tools==0.10.13",
+          "klayout_version": "0.30.14",
+          "pdk": null,
+          "deck": null,
+          "input": {
+            "role": "source",
+            "content_hash": "sha256:2df69134edb5b5e410b5f17e3c10ba481cf93ee3342fba25c4013fd0643e4e86"
+          },
+          "request_sha256": "c242a0232ca6a3e138c85eca56c5009cb4ebd96c61c1857e772ca4cc228e826f"
+        }
+      },
       "request_sha256": "8d7a491ff6500e615a27ad501c7f32c2190492826d562e2dd1e52cae12fa1ecf",
       "test_module_sha256": "b7f4c276e96c27638fd24bab4dc4014b605f8758c993f2dbea69c426f479bbab",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
-        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
         "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
         "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
-        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
-        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
-        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
-        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
-        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
-        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
-        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/run_tb.py": "b5ad7568a4d73cc032fdbe2bd12a7bd5c74fa9503d5ccb9f4f326d16061c6047",
         "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
@@ -76,21 +148,95 @@
       "plusargs": [
         "+lut=lut_quarter_cos.memh"
       ],
-      "results_xml_sha256": "bf5b2083f09f4b9131676870cb0437d78f8c0371e1d77ccbb3b684a88d597560",
+      "results_xml_sha256": "a33ac30b177fe8bb1f592de6b6af9a5adcc77d5b50c3a448d2c9fa31912d4077",
+      "klt_report": {
+        "schema_version": 4,
+        "engine": "icarus",
+        "hdl_toplevel": "tb",
+        "testbench": "test_anchor",
+        "status": "pass",
+        "test_count": 1,
+        "passed_count": 1,
+        "failed_count": 0,
+        "skipped_count": 0,
+        "tests": [
+          {
+            "name": "test_anchor_sample_exact",
+            "status": "passed",
+            "sim_time_ns": 1764016.0,
+            "real_time_s": 33.086
+          }
+        ],
+        "coverage": null,
+        "trace": null,
+        "environment": {
+          "engine": "icarus",
+          "engine_version": "13.0",
+          "tools": [],
+          "cocotb_version": "2.1.0",
+          "results_xml": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:a33ac30b177fe8bb1f592de6b6af9a5adcc77d5b50c3a448d2c9fa31912d4077"
+          },
+          "test_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:0f619cda06e73b207927f4696d33c463b5fdedfd200f433c9d33d8e5de6f5b94"
+          },
+          "build_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "random_seed": 1798410043,
+          "source_defines": [],
+          "env": {},
+          "parameters": {},
+          "plusargs": [
+            "+lut=lut_quarter_cos.memh"
+          ],
+          "initial_state": null,
+          "sdf": null,
+          "sources": [
+            {
+              "path": "tb/sv/gf180_rtl_constants_pkg.sv",
+              "scope": "repo",
+              "sha256": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7"
+            },
+            {
+              "path": "tb/sv/lut_sine_dut.sv",
+              "scope": "repo",
+              "sha256": "ef32bb20eb1cd9274f2d6baeae14e76fdfac0d6188d57a8d0c342d12e171e20f"
+            },
+            {
+              "path": "tb/sv/tb_lut_sine_dut.sv",
+              "scope": "repo",
+              "sha256": "8672f015c577063b554d2687b776098360bf2b5cb42a4283bc80566f3f186c91"
+            }
+          ]
+        },
+        "provenance": {
+          "klt_version": "0.10.13",
+          "klt_git_commit": "1620922aec40d3d15ecb06207930397bdef69f07",
+          "klt_reinstall_spec": "klayout-tools==0.10.13",
+          "klayout_version": "0.30.14",
+          "pdk": null,
+          "deck": null,
+          "input": {
+            "role": "source",
+            "content_hash": "sha256:c4c228df59f5deaff96ad7bc9ba387ae715f97795ab614799a0302e1c899143c"
+          },
+          "request_sha256": "2d3372b6e9e1cd141ea5a3f268efebf0409cb361f3a4e85775ebd24b5a31ee1b"
+        }
+      },
       "request_sha256": "169897db23ee238ed05ad2079f57f86001d547e6c477c228dcf76cc66d815d39",
       "test_module_sha256": "03ee8ac3d9747590cf91b55df77d76a87e9452234b62a7b7336da3f03bb46315",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
-        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
-        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
-        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
         "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
-        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
-        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
-        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
         "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
-        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
-        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/run_tb.py": "b5ad7568a4d73cc032fdbe2bd12a7bd5c74fa9503d5ccb9f4f326d16061c6047",
         "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
@@ -119,21 +265,94 @@
       "plusargs": [
         "+lut=lut.memh"
       ],
-      "results_xml_sha256": "5b49fb218075fc9425d294e00924f64bac7207286e41f4a170756c07e5fa9795",
+      "results_xml_sha256": "6c6bf49323bbf03374902203ef6357be9db7327e9a4cad6be4ce6906de7b69cc",
+      "klt_report": {
+        "schema_version": 4,
+        "engine": "icarus",
+        "hdl_toplevel": "tb",
+        "testbench": "test_lfo",
+        "status": "pass",
+        "test_count": 1,
+        "passed_count": 1,
+        "failed_count": 0,
+        "skipped_count": 0,
+        "tests": [
+          {
+            "name": "test_lfo_sample_exact",
+            "status": "passed",
+            "sim_time_ns": 229580.0,
+            "real_time_s": 20.774
+          }
+        ],
+        "coverage": null,
+        "trace": null,
+        "environment": {
+          "engine": "icarus",
+          "engine_version": "13.0",
+          "tools": [],
+          "cocotb_version": "2.1.0",
+          "results_xml": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:6c6bf49323bbf03374902203ef6357be9db7327e9a4cad6be4ce6906de7b69cc"
+          },
+          "test_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:93973ad41bb3cb65dc744f8965e3c4333fa456a115ef4d24303c7f49bcf37c81"
+          },
+          "build_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "random_seed": 1798410091,
+          "source_defines": [],
+          "env": {},
+          "parameters": {},
+          "plusargs": [
+            "+lut=lut.memh"
+          ],
+          "initial_state": null,
+          "sdf": null,
+          "sources": [
+            {
+              "path": "tb/sv/gf180_rtl_constants_pkg.sv",
+              "scope": "repo",
+              "sha256": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7"
+            },
+            {
+              "path": "tb/sv/lfo_vca_engine.sv",
+              "scope": "repo",
+              "sha256": "fdd347eba0150822bd485444e1209a686df6c9741a664c06fcc7357392ae7021"
+            },
+            {
+              "path": "tb/sv/tb_lfo_vca_engine.sv",
+              "scope": "repo",
+              "sha256": "21cff3f0677e5869e59d3f32b3a1d764d073e64fe452f6beca5e9becaba54efb"
+            }
+          ]
+        },
+        "provenance": {
+          "klt_version": "0.10.13",
+          "klt_git_commit": "1620922aec40d3d15ecb06207930397bdef69f07",
+          "klt_reinstall_spec": "klayout-tools==0.10.13",
+          "klayout_version": "0.30.14",
+          "pdk": null,
+          "deck": null,
+          "input": {
+            "role": "source",
+            "content_hash": "sha256:ff54b12e7eece7d5142820d3404945d031d68ad4f5c547b5792cbc06fd77f185"
+          },
+          "request_sha256": "1914ed84ce618c9ea3e9efbac7fd72949658a1c7955d5a85d984fe556760d07e"
+        }
+      },
       "request_sha256": "e5c01b8588d074a6570c69c473b487d8cc5d4a6ddbc524c2eeccf29b7b77f2e6",
       "test_module_sha256": "b2a684f48f35e88ca3832ba6954ba78c8d448be236adeb84babb1a714b042cff",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
-        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
-        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
         "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
-        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
-        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
-        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
-        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
-        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
-        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
-        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/run_tb.py": "b5ad7568a4d73cc032fdbe2bd12a7bd5c74fa9503d5ccb9f4f326d16061c6047",
         "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
@@ -172,21 +391,93 @@
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
       "plusargs": [],
-      "results_xml_sha256": "9f4f0dc86bb9cb91a856099b3250efe17c345a53f78cc6f76e3c8ed0ac1491f7",
+      "results_xml_sha256": "0357e9ced29caca98f0c4d08673376f3714039c7b60b2b1cb25d75d16acf30dc",
+      "klt_report": {
+        "schema_version": 4,
+        "engine": "icarus",
+        "hdl_toplevel": "tb",
+        "testbench": "test_mix",
+        "status": "pass",
+        "test_count": 1,
+        "passed_count": 1,
+        "failed_count": 0,
+        "skipped_count": 0,
+        "tests": [
+          {
+            "name": "test_mix_sample_exact",
+            "status": "passed",
+            "sim_time_ns": 51156580.0,
+            "real_time_s": 190.409
+          }
+        ],
+        "coverage": null,
+        "trace": null,
+        "environment": {
+          "engine": "icarus",
+          "engine_version": "13.0",
+          "tools": [],
+          "cocotb_version": "2.1.0",
+          "results_xml": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:0357e9ced29caca98f0c4d08673376f3714039c7b60b2b1cb25d75d16acf30dc"
+          },
+          "test_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:4e14d59e09a889668aff28edb8840bcd433f96164df03e7dc18c4dbe0e1ce347"
+          },
+          "build_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "random_seed": 1798409997,
+          "source_defines": [],
+          "env": {},
+          "parameters": {},
+          "plusargs": [],
+          "initial_state": null,
+          "sdf": null,
+          "sources": [
+            {
+              "path": "tb/sv/gf180_rtl_constants_pkg.sv",
+              "scope": "repo",
+              "sha256": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7"
+            },
+            {
+              "path": "tb/sv/audio_mix_engine.sv",
+              "scope": "repo",
+              "sha256": "9c2b043880a164ff2f3f42158dcca66d691bf240944a8c17a78346467440dc60"
+            },
+            {
+              "path": "tb/sv/tb_audio_mix_engine.sv",
+              "scope": "repo",
+              "sha256": "648565720d3f45f60616e8a38e77bc57ffed09f662b30d98dddee271ceb0654b"
+            }
+          ]
+        },
+        "provenance": {
+          "klt_version": "0.10.13",
+          "klt_git_commit": "1620922aec40d3d15ecb06207930397bdef69f07",
+          "klt_reinstall_spec": "klayout-tools==0.10.13",
+          "klayout_version": "0.30.14",
+          "pdk": null,
+          "deck": null,
+          "input": {
+            "role": "source",
+            "content_hash": "sha256:7dee43a6a1ef0f2c9be13231d4c051c8e97b831481b311ddbca77851d604f347"
+          },
+          "request_sha256": "dd93c22c0c79003526f4c20f8673c5ce0907955d4ef904816fd04df40310321b"
+        }
+      },
       "request_sha256": "9882d43fbd93b78c79a57240066393832b76007006ce07f6e88e2bee9100e0aa",
       "test_module_sha256": "d5b438d4711a915ebe5f6e772617a2f051aacaffd56e7eaeb8d5b4ff29935ccb",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
-        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
-        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
-        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
         "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
-        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
-        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
-        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
         "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
-        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
-        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/run_tb.py": "b5ad7568a4d73cc032fdbe2bd12a7bd5c74fa9503d5ccb9f4f326d16061c6047",
         "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
@@ -224,21 +515,97 @@
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
       "plusargs": [],
-      "results_xml_sha256": "617a9ce42a937f3f5bc0d62c93f53d8ea45a9aa64c07954819edd83b33bf7ea6",
+      "results_xml_sha256": "8d6d3661233cdb119a2b1a1376c9c75f5b866b034c3649c24c8381bf3bb235cc",
+      "klt_report": {
+        "schema_version": 4,
+        "engine": "icarus",
+        "hdl_toplevel": "tb",
+        "testbench": "test_modmatrix",
+        "status": "pass",
+        "test_count": 1,
+        "passed_count": 1,
+        "failed_count": 0,
+        "skipped_count": 0,
+        "tests": [
+          {
+            "name": "test_modmatrix_sample_exact",
+            "status": "passed",
+            "sim_time_ns": 10795860.0,
+            "real_time_s": 884.909
+          }
+        ],
+        "coverage": null,
+        "trace": null,
+        "environment": {
+          "engine": "icarus",
+          "engine_version": "13.0",
+          "tools": [],
+          "cocotb_version": "2.1.0",
+          "results_xml": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:8d6d3661233cdb119a2b1a1376c9c75f5b866b034c3649c24c8381bf3bb235cc"
+          },
+          "test_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:69cb5530d2a724c9834a0ce8148fc6d053d172cdddee8c16648ca2b5586cbe4a"
+          },
+          "build_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "random_seed": 1798409997,
+          "source_defines": [],
+          "env": {},
+          "parameters": {},
+          "plusargs": [],
+          "initial_state": null,
+          "sdf": null,
+          "sources": [
+            {
+              "path": "tb/sv/gf180_rtl_constants_pkg.sv",
+              "scope": "repo",
+              "sha256": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7"
+            },
+            {
+              "path": "tb/sv/mod_matrix_engine.sv",
+              "scope": "repo",
+              "sha256": "de2f162e548804c7e236d3ec8ae4e944e8bc62f8ff4588cf2588ad7be741a7c9"
+            },
+            {
+              "path": "tb/sv/upsample_engine.sv",
+              "scope": "repo",
+              "sha256": "0224a1283eaac23a2435c7b29b46d6f19256356d36ecf6086cf50c62488ac679"
+            },
+            {
+              "path": "tb/sv/tb_mod_matrix_upsample.sv",
+              "scope": "repo",
+              "sha256": "baffe0c24c3eebbdc624c9c3c8b212cbb06502e7391ed9352ed4502d4a3df0a9"
+            }
+          ]
+        },
+        "provenance": {
+          "klt_version": "0.10.13",
+          "klt_git_commit": "1620922aec40d3d15ecb06207930397bdef69f07",
+          "klt_reinstall_spec": "klayout-tools==0.10.13",
+          "klayout_version": "0.30.14",
+          "pdk": null,
+          "deck": null,
+          "input": {
+            "role": "source",
+            "content_hash": "sha256:d43d121abcd014d63b7fa82ac6663357341cefa3d1e22d291d93ead4447ab92b"
+          },
+          "request_sha256": "e5f5a3d599adcfc373f590784dbbe4c30a57ae418b86a04345d3d359bafb370b"
+        }
+      },
       "request_sha256": "3464e9ad0f076bd183094e66b12265b1b94a4582545be8eaef2fe5df33b6d7a4",
       "test_module_sha256": "12b00ab484ccf07bd96a1537beaf4ecb424a535dfbbf533a8611b39a9b685788",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
-        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
-        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
-        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
-        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
         "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
-        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
-        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
-        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
-        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
-        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/run_tb.py": "b5ad7568a4d73cc032fdbe2bd12a7bd5c74fa9503d5ccb9f4f326d16061c6047",
         "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
@@ -276,21 +643,92 @@
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
       "plusargs": [],
-      "results_xml_sha256": "402a6e7c24039b48e7dc7cf42cac3808ed62722d8f9a6a1ab65280aa482a6976",
+      "results_xml_sha256": "90d1da475d8d2b06b088b361418372fdc0d8bdd82c1c30fdd458ea5c693e8a0d",
+      "klt_report": {
+        "schema_version": 4,
+        "engine": "icarus",
+        "hdl_toplevel": "tb",
+        "testbench": "test_noise",
+        "status": "pass",
+        "test_count": 1,
+        "passed_count": 1,
+        "failed_count": 0,
+        "skipped_count": 0,
+        "tests": [
+          {
+            "name": "test_noise_sample_exact",
+            "status": "passed",
+            "sim_time_ns": 261073510.0,
+            "real_time_s": 878.123
+          }
+        ],
+        "coverage": null,
+        "trace": null,
+        "environment": {
+          "engine": "icarus",
+          "engine_version": "13.0",
+          "tools": [],
+          "cocotb_version": "2.1.0",
+          "results_xml": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:90d1da475d8d2b06b088b361418372fdc0d8bdd82c1c30fdd458ea5c693e8a0d"
+          },
+          "test_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:37dbb1c7f9c254bf5b08d3655b43e262bdcb39cd1402e114913fac822c1c3c40"
+          },
+          "build_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "random_seed": 1798409997,
+          "source_defines": [],
+          "env": {},
+          "parameters": {},
+          "plusargs": [],
+          "initial_state": null,
+          "sdf": null,
+          "sources": [
+            {
+              "path": "tb/sv/gf180_rtl_constants_pkg.sv",
+              "scope": "repo",
+              "sha256": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7"
+            },
+            {
+              "path": "tb/sv/noise_stream_dut.sv",
+              "scope": "repo",
+              "sha256": "a20da409081056c60b892cfb7d1fddc3a13d89f5ac921ad67c936f97bc919c4d"
+            },
+            {
+              "path": "tb/sv/tb_noise_stream_dut.sv",
+              "scope": "repo",
+              "sha256": "1aba76b021c260d817bacb98a160a8ff76b928353383c4a8eb8353623135e1f6"
+            }
+          ]
+        },
+        "provenance": {
+          "klt_version": "0.10.13",
+          "klt_git_commit": "1620922aec40d3d15ecb06207930397bdef69f07",
+          "klt_reinstall_spec": "klayout-tools==0.10.13",
+          "klayout_version": "0.30.14",
+          "pdk": null,
+          "deck": null,
+          "input": {
+            "role": "source",
+            "content_hash": "sha256:aae1aa2947c7fbb901d4f7217763a9da100bf1df8889a19904c1cbdafb637c01"
+          },
+          "request_sha256": "e7884a2519a42dd0310dc06f68db7f4853b3e493455e82738d1eb192bd9d649b"
+        }
+      },
       "request_sha256": "09551b625c4136173537456778615827c4792d8b7a2b76eb85ee07ec28d55133",
       "test_module_sha256": "24480b775d32862763a28d092a32f3e65e82af87aa0f91c899b6a7b0ebfcbd91",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
-        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
-        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
-        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
-        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
-        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
-        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
-        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
-        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
-        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
-        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/lane_noise.py": "05b34033e4d54059ed66e0d8674045a33f08bc8b8fe45f8dcddff9f7c2cccae1",
+        "tb/run_tb.py": "b5ad7568a4d73cc032fdbe2bd12a7bd5c74fa9503d5ccb9f4f326d16061c6047",
         "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
@@ -328,21 +766,94 @@
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
       "plusargs": [],
-      "results_xml_sha256": "8283c10dea5334791978e3b01d5d3dc33873d6a3ec92a6a1f5b0b08f820e8aa1",
+      "results_xml_sha256": "e8787ab29f2d85492cc1795ee8407bebedf309f01b2e0d2b7f30dc8dc00a52d3",
+      "klt_report": {
+        "schema_version": 4,
+        "engine": "icarus",
+        "hdl_toplevel": "tb",
+        "testbench": "test_normreplay",
+        "status": "pass",
+        "test_count": 1,
+        "passed_count": 1,
+        "failed_count": 0,
+        "skipped_count": 0,
+        "tests": [
+          {
+            "name": "test_normreplay_sample_exact",
+            "status": "passed",
+            "sim_time_ns": 52921230.0,
+            "real_time_s": 136.244
+          }
+        ],
+        "coverage": null,
+        "trace": null,
+        "environment": {
+          "engine": "icarus",
+          "engine_version": "13.0",
+          "tools": [],
+          "cocotb_version": "2.1.0",
+          "results_xml": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:e8787ab29f2d85492cc1795ee8407bebedf309f01b2e0d2b7f30dc8dc00a52d3"
+          },
+          "test_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:8435e878b3ac6d9756ff13b6da797f54aa2e604a82002c1c5aa6ba04bbb63f1c"
+          },
+          "build_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "random_seed": 1798409996,
+          "source_defines": [],
+          "env": {},
+          "parameters": {},
+          "plusargs": [],
+          "initial_state": null,
+          "sdf": null,
+          "sources": [
+            {
+              "path": "tb/sv/gf180_rtl_constants_pkg.sv",
+              "scope": "repo",
+              "sha256": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7"
+            },
+            {
+              "path": "tb/sv/normalization_replay_engine.sv",
+              "scope": "repo",
+              "sha256": "eba4d47a0bab5886319e0f7f3f9f12e613d5ad9acfdd8c42810c1b78587a57f1"
+            },
+            {
+              "path": "tb/sv/tb_normalization_replay_engine.sv",
+              "scope": "repo",
+              "sha256": "5b8da7de7d3680d449af09a42f189720d38a9845e551dc40b33d297bdfdadb36"
+            }
+          ]
+        },
+        "provenance": {
+          "klt_version": "0.10.13",
+          "klt_git_commit": "1620922aec40d3d15ecb06207930397bdef69f07",
+          "klt_reinstall_spec": "klayout-tools==0.10.13",
+          "klayout_version": "0.30.14",
+          "pdk": null,
+          "deck": null,
+          "input": {
+            "role": "source",
+            "content_hash": "sha256:2a8f75ccb76b4ea51e057e423676960ca5ce5dc9062f1ea3a4be09e0371ac4dd"
+          },
+          "request_sha256": "f0f6761852dcac299c30e76ade364f1452df15bb1e56403ffac6169f96b7cf08"
+        }
+      },
       "request_sha256": "6139e4f41fb6b5a083575f74a9b273f92bf404fe686adaeec4f99e0ee1d5856b",
       "test_module_sha256": "0f8a89b0c7402ba4a4e8e02d2c4e81c3d619afe2ab3e3396d5cd9c861ed86548",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
-        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
-        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
-        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
-        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
-        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
+        "tb/lane_noise.py": "05b34033e4d54059ed66e0d8674045a33f08bc8b8fe45f8dcddff9f7c2cccae1",
         "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
         "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
-        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
-        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
-        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/run_tb.py": "b5ad7568a4d73cc032fdbe2bd12a7bd5c74fa9503d5ccb9f4f326d16061c6047",
         "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
@@ -380,29 +891,103 @@
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
       "plusargs": [],
-      "results_xml_sha256": "218123573ab9e16ec895a1963198db2a9d7a1f71d7f1e3d16c35cd5a5bb6f160",
+      "results_xml_sha256": "ccb793fc0d22272a82df7a54980e0edf49d1aed615a92fb71f9c0d80e45e7564",
+      "klt_report": {
+        "schema_version": 4,
+        "engine": "icarus",
+        "hdl_toplevel": "tb_patch_control",
+        "testbench": "test_patch",
+        "status": "pass",
+        "test_count": 1,
+        "passed_count": 1,
+        "failed_count": 0,
+        "skipped_count": 0,
+        "tests": [
+          {
+            "name": "test_patch_mirror_exact",
+            "status": "passed",
+            "sim_time_ns": 19574128.0,
+            "real_time_s": 125.476
+          }
+        ],
+        "coverage": null,
+        "trace": null,
+        "environment": {
+          "engine": "icarus",
+          "engine_version": "13.0",
+          "tools": [],
+          "cocotb_version": "2.1.0",
+          "results_xml": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:ccb793fc0d22272a82df7a54980e0edf49d1aed615a92fb71f9c0d80e45e7564"
+          },
+          "test_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:c7d4bc0002756745b0a58234dd296deabd2ac4b6a295d06063f6405062062711"
+          },
+          "build_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "random_seed": 1798409997,
+          "source_defines": [],
+          "env": {},
+          "parameters": {},
+          "plusargs": [],
+          "initial_state": null,
+          "sdf": null,
+          "sources": [
+            {
+              "path": "tb/sv/gf180_rtl_constants_pkg.sv",
+              "scope": "repo",
+              "sha256": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7"
+            },
+            {
+              "path": "tb/sv/patch_control.sv",
+              "scope": "repo",
+              "sha256": "322919135cd8ca6b32318742911c0980c548fe7090d2f7e8150adceb12130646"
+            },
+            {
+              "path": "tb/sv/tb_patch_control.sv",
+              "scope": "repo",
+              "sha256": "7c90a993a627f60810d43d5292c171272b0fc32dc9049279f6f41ffab0453b4c"
+            }
+          ]
+        },
+        "provenance": {
+          "klt_version": "0.10.13",
+          "klt_git_commit": "1620922aec40d3d15ecb06207930397bdef69f07",
+          "klt_reinstall_spec": "klayout-tools==0.10.13",
+          "klayout_version": "0.30.14",
+          "pdk": null,
+          "deck": null,
+          "input": {
+            "role": "source",
+            "content_hash": "sha256:6940714ffc73d91585cd06b4f99b301ff133db789090c52c5ff2aeeb9632a158"
+          },
+          "request_sha256": "4b6d607cbaa9c46c6edfde8138bb0b4d031692d1d81cba395986e451b431ad2b"
+        }
+      },
       "request_sha256": "2b1e9a6e28394047534209bf741162b5ef50cfbc401ec5a1a92a103ab0e98362",
       "test_module_sha256": "2150392e70f1d28ce735755e4f1cf33468ad5b43c3510c32183b403ba8408b8c",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
         "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
-        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
-        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
-        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
-        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
-        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
         "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
-        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
-        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
-        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/run_tb.py": "b5ad7568a4d73cc032fdbe2bd12a7bd5c74fa9503d5ccb9f4f326d16061c6047",
         "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
         "tb/sv/patch_control.sv": "322919135cd8ca6b32318742911c0980c548fe7090d2f7e8150adceb12130646",
-        "tb/sv/tb_patch_control.sv": "7c90a993a627f60810d43d5292c171272b0fc32dc9049279f6f41ffab0453b4c"
+        "tb/sv/tb_patch_control.sv": "7c90a993a627f60810d43d5292c171272b0fc32dc9049279f6f41ffab0453b4c",
+        "tb/sv/gf180_patch_table.svh": "814edf5244763a87beb678b7bef3eda453a58412f724461cca3f86a1f7d6ab5c"
       },
       "vector_sha256": {
+        "sim/reference/golden-vector-fixed-anchor.json": "c5868dcdca4b99f86e767a34d90458e8c9e6705af3b17c5fa25c58de8c6aa4bd",
         "spec/reference/parameter-inventory-v1.json": "b360bbab2860e672a6d709296c4d88a900861fbaa30b2099d4dbd39f3399a3e6"
       }
     },
@@ -421,29 +1006,105 @@
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
       "plusargs": [],
-      "results_xml_sha256": "e2406cf1ee1a03767e78ddf9902ae20afac008f682bd3a11ef1e7d0518ccfadf",
+      "results_xml_sha256": "eddfb8b39c708dbc431a5d92b577d58c0b66375c401672c47141e15248369c3e",
+      "klt_report": {
+        "schema_version": 4,
+        "engine": "icarus",
+        "hdl_toplevel": "tb_patch_control",
+        "testbench": "test_patch_small",
+        "status": "pass",
+        "test_count": 1,
+        "passed_count": 1,
+        "failed_count": 0,
+        "skipped_count": 0,
+        "tests": [
+          {
+            "name": "test_patch_small_mirror_exact",
+            "status": "passed",
+            "sim_time_ns": 2757488.0,
+            "real_time_s": 9.423
+          }
+        ],
+        "coverage": null,
+        "trace": null,
+        "environment": {
+          "engine": "icarus",
+          "engine_version": "13.0",
+          "tools": [],
+          "cocotb_version": "2.1.0",
+          "results_xml": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:eddfb8b39c708dbc431a5d92b577d58c0b66375c401672c47141e15248369c3e"
+          },
+          "test_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:fab21b4134115696607575620af8ed07e7a137f15ed70a2fd9bcda660dfbca58"
+          },
+          "build_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "random_seed": 1798410134,
+          "source_defines": [],
+          "env": {},
+          "parameters": {
+            "NOISE_CLIP_BYTES": 2048
+          },
+          "plusargs": [],
+          "initial_state": null,
+          "sdf": null,
+          "sources": [
+            {
+              "path": "tb/sv/gf180_rtl_constants_pkg.sv",
+              "scope": "repo",
+              "sha256": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7"
+            },
+            {
+              "path": "tb/sv/patch_control.sv",
+              "scope": "repo",
+              "sha256": "322919135cd8ca6b32318742911c0980c548fe7090d2f7e8150adceb12130646"
+            },
+            {
+              "path": "tb/sv/tb_patch_control.sv",
+              "scope": "repo",
+              "sha256": "7c90a993a627f60810d43d5292c171272b0fc32dc9049279f6f41ffab0453b4c"
+            }
+          ]
+        },
+        "provenance": {
+          "klt_version": "0.10.13",
+          "klt_git_commit": "1620922aec40d3d15ecb06207930397bdef69f07",
+          "klt_reinstall_spec": "klayout-tools==0.10.13",
+          "klayout_version": "0.30.14",
+          "pdk": null,
+          "deck": null,
+          "input": {
+            "role": "source",
+            "content_hash": "sha256:6940714ffc73d91585cd06b4f99b301ff133db789090c52c5ff2aeeb9632a158"
+          },
+          "request_sha256": "a170d79c413955dc72a76463c32eccdb93c91069a32db819dfb5b3db58d2bcf3"
+        }
+      },
       "request_sha256": "5eeaf2e36c83edcc4d860769b83f63100bf02a4f28b75964f4e035af1f796f25",
       "test_module_sha256": "75d77d91d53b02b0562b6aea5b70adf92a0cb070184b2380264f10ee319ca67c",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
         "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
-        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
-        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
-        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
-        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
-        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
         "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
-        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
-        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
-        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/run_tb.py": "b5ad7568a4d73cc032fdbe2bd12a7bd5c74fa9503d5ccb9f4f326d16061c6047",
         "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
         "tb/sv/patch_control.sv": "322919135cd8ca6b32318742911c0980c548fe7090d2f7e8150adceb12130646",
-        "tb/sv/tb_patch_control.sv": "7c90a993a627f60810d43d5292c171272b0fc32dc9049279f6f41ffab0453b4c"
+        "tb/sv/tb_patch_control.sv": "7c90a993a627f60810d43d5292c171272b0fc32dc9049279f6f41ffab0453b4c",
+        "tb/sv/gf180_patch_table.svh": "814edf5244763a87beb678b7bef3eda453a58412f724461cca3f86a1f7d6ab5c"
       },
       "vector_sha256": {
+        "sim/reference/golden-vector-fixed-anchor.json": "c5868dcdca4b99f86e767a34d90458e8c9e6705af3b17c5fa25c58de8c6aa4bd",
         "spec/reference/parameter-inventory-v1.json": "b360bbab2860e672a6d709296c4d88a900861fbaa30b2099d4dbd39f3399a3e6"
       }
     },
@@ -464,21 +1125,94 @@
       "plusargs": [
         "+lut=lut_quarter_cos.memh"
       ],
-      "results_xml_sha256": "241d92e93beeb57fe31417facc7da5ebb70ddce9844e5342f9ed8e040b5d8d77",
+      "results_xml_sha256": "1ebeee9b9a0487e0b749058c4f651d5260b1281679cfac4028bca985620c3fce",
+      "klt_report": {
+        "schema_version": 4,
+        "engine": "icarus",
+        "hdl_toplevel": "tb",
+        "testbench": "test_vco",
+        "status": "pass",
+        "test_count": 1,
+        "passed_count": 1,
+        "failed_count": 0,
+        "skipped_count": 0,
+        "tests": [
+          {
+            "name": "test_vco_sample_exact",
+            "status": "passed",
+            "sim_time_ns": 91729040.0,
+            "real_time_s": 680.474
+          }
+        ],
+        "coverage": null,
+        "trace": null,
+        "environment": {
+          "engine": "icarus",
+          "engine_version": "13.0",
+          "tools": [],
+          "cocotb_version": "2.1.0",
+          "results_xml": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:1ebeee9b9a0487e0b749058c4f651d5260b1281679cfac4028bca985620c3fce"
+          },
+          "test_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:64f2ea82117802e520df7aec929f8dad33765abb17636f8aa13f9f3de2bdf92e"
+          },
+          "build_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "random_seed": 1798409996,
+          "source_defines": [],
+          "env": {},
+          "parameters": {},
+          "plusargs": [
+            "+lut=lut_quarter_cos.memh"
+          ],
+          "initial_state": null,
+          "sdf": null,
+          "sources": [
+            {
+              "path": "tb/sv/gf180_rtl_constants_pkg.sv",
+              "scope": "repo",
+              "sha256": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7"
+            },
+            {
+              "path": "tb/sv/sine_vco_engine.sv",
+              "scope": "repo",
+              "sha256": "a8eaa792a678b56b96a4cab03728ddd1da4c2333d191ad0dbedf93657ca9ffbd"
+            },
+            {
+              "path": "tb/sv/tb_sine_vco_engine.sv",
+              "scope": "repo",
+              "sha256": "aa4abcb6611d1f89dec182d35d5daad3115430503591c6663e32f813172108ae"
+            }
+          ]
+        },
+        "provenance": {
+          "klt_version": "0.10.13",
+          "klt_git_commit": "1620922aec40d3d15ecb06207930397bdef69f07",
+          "klt_reinstall_spec": "klayout-tools==0.10.13",
+          "klayout_version": "0.30.14",
+          "pdk": null,
+          "deck": null,
+          "input": {
+            "role": "source",
+            "content_hash": "sha256:72dc576c96695dae82aaeb5f99b3207ac5d1e03f6407b0745a93fd5f03230ac5"
+          },
+          "request_sha256": "8ca3dd9acd59b66070a94950326685462d6e2d40ce474cbc35f066cf7f0e88fe"
+        }
+      },
       "request_sha256": "014c726b3c035ca9eac19261e2a61259bba1056f4bc8c85ba0f2fe5938cf1c27",
       "test_module_sha256": "36ba8f0fd6b3a204768d94af820787908fd353add1e86b2df4b4f51e81dbe8d4",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
-        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
-        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
-        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
-        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
-        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
-        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
-        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
         "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
-        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
-        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/run_tb.py": "b5ad7568a4d73cc032fdbe2bd12a7bd5c74fa9503d5ccb9f4f326d16061c6047",
         "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {
@@ -544,21 +1278,99 @@
       "plusargs": [
         "+lut=lut_quarter_cos.memh"
       ],
-      "results_xml_sha256": "1e178e2e8e760af13fc9be37b2b1ce8b7faaf009dca5a16e5f8e0c2044bbbfee",
+      "results_xml_sha256": "e5bcdcd73e20d962b7da4276590039a5cbbc7aaa10058adb8e1ff9d95b51cd6a",
+      "klt_report": {
+        "schema_version": 4,
+        "engine": "icarus",
+        "hdl_toplevel": "tb",
+        "testbench": "test_vco2",
+        "status": "pass",
+        "test_count": 1,
+        "passed_count": 1,
+        "failed_count": 0,
+        "skipped_count": 0,
+        "tests": [
+          {
+            "name": "test_vco2_sample_exact",
+            "status": "passed",
+            "sim_time_ns": 28224320.0,
+            "real_time_s": 603.8
+          }
+        ],
+        "coverage": null,
+        "trace": null,
+        "environment": {
+          "engine": "icarus",
+          "engine_version": "13.0",
+          "tools": [],
+          "cocotb_version": "2.1.0",
+          "results_xml": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:e5bcdcd73e20d962b7da4276590039a5cbbc7aaa10058adb8e1ff9d95b51cd6a"
+          },
+          "test_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:252239e6dfc24a3d8d1852ecf66b09ff48a6790478c3f10ecd27bbc55df745d6"
+          },
+          "build_log": {
+            "path": null,
+            "scope": "external",
+            "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "random_seed": 1798409998,
+          "source_defines": [],
+          "env": {},
+          "parameters": {},
+          "plusargs": [
+            "+lut=lut_quarter_cos.memh"
+          ],
+          "initial_state": null,
+          "sdf": null,
+          "sources": [
+            {
+              "path": "tb/sv/gf180_rtl_constants_pkg.sv",
+              "scope": "repo",
+              "sha256": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7"
+            },
+            {
+              "path": "tb/sv/quarter_wave_lut.sv",
+              "scope": "repo",
+              "sha256": "ce933d1ba7f7d54342f9442054897e5023ccd4ff481358195d9b3f1499bea8a4"
+            },
+            {
+              "path": "tb/sv/square_saw_vco_engine.sv",
+              "scope": "repo",
+              "sha256": "5f2b8d4eaa1b385abddea47c84698b05fdf92a351c2de60ac05a3b47b3e446e3"
+            },
+            {
+              "path": "tb/sv/tb_square_saw_vco.sv",
+              "scope": "repo",
+              "sha256": "e11b5ed277bdf71b3cce6527462ff316c5a53ebaa17f584c29c7a3dd1b38293e"
+            }
+          ]
+        },
+        "provenance": {
+          "klt_version": "0.10.13",
+          "klt_git_commit": "1620922aec40d3d15ecb06207930397bdef69f07",
+          "klt_reinstall_spec": "klayout-tools==0.10.13",
+          "klayout_version": "0.30.14",
+          "pdk": null,
+          "deck": null,
+          "input": {
+            "role": "source",
+            "content_hash": "sha256:4714ccb277662be6da32238559e360e296855a758a27f222c3e1cb0f1b2f9d6c"
+          },
+          "request_sha256": "98b16f7e63a5cf34d63f6cd46b45e40ee1af0401f866bf3b2d598000387b20af"
+        }
+      },
       "request_sha256": "bba71b3243858228963c745f1bd235551847379a778f21a3ae2d7102f12252e5",
       "test_module_sha256": "f4fd28975a2a7fc0fb0988ff770fbb21736dfe1421784d04b72e1841ea31d08f",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "7217a47339a6f50fdf76c3cf1c7b64778daafeda219cb48073a92ca8c3f15789",
-        "tb/klt/patch_lane.py": "a3e84a5e2a22a8b81fb10bf05dfd5de691807973aeec1dcd9861747408a35cbe",
-        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
-        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
-        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
-        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
-        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
-        "tb/lane_patch.py": "3de245286d0af964aaf6128db56ec5edb16ce22dff334e0fdf8ada29b2930c66",
-        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
         "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
-        "tb/run_tb.py": "5e62b2dc192a60129499e8e183985ec45fdd41029c1be02168694563523c9a58",
+        "tb/run_tb.py": "b5ad7568a4d73cc032fdbe2bd12a7bd5c74fa9503d5ccb9f4f326d16061c6047",
         "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
       },
       "rtl_sha256": {

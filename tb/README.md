@@ -812,10 +812,10 @@ Cold start (no host tool is modified; klt and cocotb live in a throwaway venv):
 ```bash
 uv venv .venv-klt -p 3.12 && uv pip install --python .venv-klt/bin/python "klayout-tools[functional-verification]==0.10.13"
 source .venv-klt/bin/activate
-klt functional-verification tb/klt/adsr.request.json -o /tmp/klt-adsr --format json
-python3 tb/klt/run_lanes.py run --out /tmp/klt-fv --write sim/evidence/functional-verification-modules-v1.json
-python3 tb/klt/run_lanes.py negative-controls --out /tmp/klt-fv --merge sim/evidence/functional-verification-modules-v1.json
-python3 tb/klt/run_lanes.py check          # no simulation: record hashes vs the tree
+klt functional-verification tb/klt/adsr.request.json -o out/klt-adsr --format json
+python3 tb/klt/run_lanes.py run --out out/klt-fv --write sim/evidence/functional-verification-modules-v1.json
+python3 tb/klt/run_lanes.py negative-controls --out out/klt-fv --merge sim/evidence/functional-verification-modules-v1.json
+python3 tb/klt/run_lanes.py check --grade   # Check hashes and klt citations without simulating
 ```
 
 `klt` needs `iverilog` on `PATH`; missing cocotb, `klt` or `iverilog` refuses

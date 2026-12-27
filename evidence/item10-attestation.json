@@ -24,7 +24,7 @@
         "role": "hygiene",
         "path": ".github/workflows/tb-sim.yml",
         "passed": true,
-        "content_hash": "sha256:f2096225ea3f0d6dab3f4f167ddd1c35305679e4bb448917f689164dd7f6c7a3"
+        "content_hash": "sha256:1b8b9dff7ed4488eb23af52a6887756da8ea5c3e2e1d96f2f4cab5c51188d15b"
       },
       {
         "check": "present",
