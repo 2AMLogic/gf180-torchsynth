@@ -310,16 +310,14 @@ VOICE_TOP_MUTATIONS = {
         "  // MUTANT: the two pitch route words land in each other's column",
     ),
     # Genuine RTL route fault one stage later: vco_1's pitch *wire* is driven
-    # by the vco_2 pitch column. This one is NOT observable on any compared
-    # sample trace, and that is a property of the ratified architecture, not
-    # of this bench: the frequency both VCOs integrate is the host-replayed
-    # exp2 shadow word (DR-0010's 2026-09-22 amendment), so ``up_pitch``'s
-    # only consumer inside the engine is the C4 MIDI sum, which is not an
-    # output. It is still caught -- by the engine's own declared op-count
-    # conformance surface, where the wrong column changes the measured MIDI
-    # clamp count (``ops.V1.*[5]``). Closing the trace-level gap would need
-    # the #73 engine to export its MIDI sum, which is an RTL change to a
-    # qualified module and therefore out of this verification issue's scope.
+    # by the vco_2 pitch column. The frequency both VCOs integrate is the
+    # host-replayed exp2 shadow word (DR-0010's 2026-09-22 amendment), so
+    # ``up_pitch``'s only consumer inside the engine is the C4 MIDI sum. The
+    # engine exports that sum (``midi_sum``, #263), so the fault has TWO
+    # independent kills: the ``vco_1.midi_sum`` sample trace (localized by
+    # trace/cycle/sample) and the engine's own op-count conformance surface,
+    # where the wrong column changes the measured MIDI clamp count
+    # (``ops.V1.*[5]``).
     "vco-pitch-wire-swap": (
         "    wire signed [C1_WIDTH-1:0] up_pitch_vco_1 = up_arr[0];",
         "    wire signed [C1_WIDTH-1:0] up_pitch_vco_1 = up_arr[2];"
@@ -372,6 +370,15 @@ VOICE_AUDIO_TRACES = (
        "vco_1.post_vca", "vco_2.post_vca", "noise.post_vca",
        "mixer.pre_normalization")
 )
+#: Engine-internal traces compared in addition to the declared model
+#: checkpoints (#263). They are NOT ``float_voice.voice_checkpoints()``
+#: entries -- the checkpoint set is normative and unchanged -- but integer
+#: mirror words (``vco_golden.mirror_sine_lane``) the RTL exports. Each sits
+#: in the audiocap column after the last VOICE_AUDIO_TRACES column.
+VOICE_AUX_AUDIO_TRACES = ("vco_1.midi_sum",)
+#: The two independent kills vco-pitch-wire-swap must have (#263): the
+#: exported MIDI-sum sample trace, and the engine's MIDI-clamp op counter.
+VOICE_PITCH_WIRE_KILLS = ("vco_1.midi_sum[pass1]", "ops.V1.1[5]")
 VOICE_STATUS_NAMES = (
     "error", "error_code", "norm.peak", "norm.gain", "branch", "done",
     "pass_index", "norm.compares", "norm.selects", "norm.recip_divs",
@@ -429,6 +436,8 @@ def voice_mutant_specs() -> list:
     normalization controls are full-length walks (their fault lives in the
     replay controller, whose branch decision is only reached at sample
     176,400); every other control bites inside the declared prefix cap.
+    ``require`` names independent kills that must ALL fire (each a trace
+    name prefix among the mismatch rows), not merely the first one.
     """
 
     specs = []
@@ -440,6 +449,11 @@ def voice_mutant_specs() -> list:
             "target": VOICE_TOP_SV, "anchor": anchor,
             "replacement": replacement, "localize": None,
             "walk": VOICE_MUTATION_WALK_CAP,
+            # vco-pitch-wire-swap must keep BOTH of its independent kills
+            # (#263): the exported MIDI-sum sample trace and the engine's
+            # MIDI-clamp op counter.
+            "require": VOICE_PITCH_WIRE_KILLS
+            if label == "vco-pitch-wire-swap" else (),
         })
     anchor, replacement = VOICE_TOP_MUTATIONS["missing-sample"]
     specs.append({
@@ -731,11 +745,11 @@ def voice_derive_case(formats, fcp, case_id: str, physical: dict,
     # Prefix-exact saturation/clamp tallies for the declared capped walks.
     # Without them a capped walk leaves the two VCO engines' sticky
     # saturation and MIDI-clamp counters unchecked -- and that op-count
-    # conformance surface is the ONLY place the vco-pitch-wire-swap control
-    # is observable, because the frequency the engines integrate is the
-    # host-replayed exp2 shadow word. Re-running each mirror over the first
-    # ``cap`` pitch words is exact, not an estimate: both are strictly
-    # sequential per-sample walks.
+    # conformance surface is one of the two kills of the vco-pitch-wire-swap
+    # control (the other is the exported ``midi_sum`` trace), because the
+    # frequency the engines integrate is the host-replayed exp2 shadow word.
+    # Each mirror is sequential, so running it for the first ``cap`` pitch
+    # words gives the exact prefix tally.
     prefix_aux = {}
     for cap in sorted({VOICE_MUTATION_WALK_CAP, VOICE_REPLAY_WALK_CAP}):
         _prefix_sine, prefix_sine_aux = vg.mirror_sine_lane(
@@ -830,6 +844,7 @@ def voice_derive_case(formats, fcp, case_id: str, physical: dict,
         "square_q": vco2_streams["square_q"],
         "left_q": vco2_streams["left_q"],
         "sine_aux": sine_aux,
+        "sine_midi_sum": sine_streams["midi"],
         "prefix_aux": prefix_aux,
         "vco2_sats": vco2_streams["counters"]["total_saturation"],
         "mix_truth": {"streams": mix_streams, "aux": mix_aux},
@@ -947,13 +962,21 @@ class VoiceCaptureIntegrityError(Exception):
     """
 
 
+def _voice_capture_word(field: str):
+    try:
+        return int(field)
+    except ValueError:
+        return None   # an x-state emission: a mismatch in this column only
+
+
 def voice_capture_rows(path: Path, name: str, width: int) -> list:
     """Parse one capture file into fixed-width integer rows.
 
-    ``None`` stands for a row carrying an ``x``-state emission -- a genuine
-    mismatch, handled by the comparator. A row with the wrong *number* of
-    fields is not a mismatch at all and raises
-    :class:`VoiceCaptureIntegrityError`.
+    ``None`` stands for a *field* carrying an ``x``-state emission -- a
+    genuine mismatch, handled by the comparator against that column alone.
+    The row's other columns (cycle number included) are kept, so an ``x`` in
+    one trace is never credited as a mismatch of another. A row with the
+    wrong *number* of fields raises :class:`VoiceCaptureIntegrityError`.
     """
 
     text = path.read_text(encoding="utf-8")
@@ -976,10 +999,7 @@ def voice_capture_rows(path: Path, name: str, width: int) -> list:
                    len(text.encode("utf-8")),
                    sum(1 for row in text.splitlines() if row.strip()))
             )
-        try:
-            out.append([int(f) for f in fields])
-        except ValueError:
-            out.append(None)   # an x-state emission: a mismatch
+        out.append([_voice_capture_word(f) for f in fields])
     return out
 
 
@@ -1016,6 +1036,11 @@ def voice_simulate(workdir: Path, runs: int, sources: dict = None) -> list:
     _run(["vvp", "-n", str(vvp), "+lut=%s" % lut.name,
           "+ctl_lut=%s" % ctl_lut.name], cwd=workdir)
 
+    return voice_read_captures(workdir, runs)
+
+
+def voice_read_captures(workdir: Path, runs: int) -> list:
+    """Read the bench outputs, keeping each sample in its reported host pass."""
     captures = []
     for run in range(runs):
         def rows(name, width):
@@ -1023,22 +1048,25 @@ def voice_simulate(workdir: Path, runs: int, sources: dict = None) -> list:
                 workdir / ("run%d_%s.txt" % (run, name)), name, width
             )
 
-        ctl = rows("ctlcap", 16)
-        audio = rows("audiocap", 15)
-        link = rows("linkcap", 3)
         capture = {
-            "ctl": ctl,
-            # Split by the HOST's own pass number, not the replay
-            # controller's pass_index: a prefix-capped walk never reaches
-            # the controller's pass boundary, so its pass_index stays 1.
-            # The controller's own pass_index travels in column 2 and is
-            # checked against the host's on full-length walks.
-            "audio1": [r for r in audio if r is None or r[1] == 1],
-            "audio2": [r for r in audio if r is not None and r[1] == 2],
-            "link1": [r for r in link if r is None or r[1] == 1],
-            "link2": [r for r in link if r is not None and r[1] == 2],
-            "out": [tuple(r) if r else (None, None) for r in rows("outcap", 2)],
+            "ctl": rows("ctlcap", 16),
+            "out": [tuple(r) for r in rows("outcap", 2)],
+            "host_pass_errors": {},
         }
+        # Split on the host tag. The controller's pass_index stays 1 on
+        # prefix walks and is compared separately on full walks.
+        for stream, width in (("audio", 16), ("link", 3)):
+            passes = {1: [], 2: []}
+            for index, row in enumerate(rows(stream + "cap", width)):
+                host_pass = row[1]
+                if host_pass in passes:
+                    passes[host_pass].append(row)
+                elif stream not in capture["host_pass_errors"]:
+                    capture["host_pass_errors"][stream] = (
+                        stream + ".host_pass", row[0], index, (1, 2), host_pass,
+                    )
+            capture[stream + "1"] = passes[1]
+            capture[stream + "2"] = passes[2]
         status = (workdir / ("run%d_status.txt" % run)).read_text(
             encoding="utf-8").split()
         capture["status"] = [
@@ -1104,6 +1132,7 @@ def voice_expected(case: dict, walk: int) -> dict:
     # compares 27 named traces x 176,400 samples).
     ctl = {name: traces[name] for name in VOICE_CTL_TRACES}
     audio = {name: traces[name][:n] for name in VOICE_AUDIO_TRACES}
+    audio["vco_1.midi_sum"] = case["sine_midi_sum"][:n]
     out = traces["mixer.output"] if full else None
     status = [
         0, 0, diag["peak_word"], diag["gain_word"],
@@ -1191,7 +1220,10 @@ def voice_rows(capture: dict, expected: dict) -> list:
     observable divergence in simulated time.
     """
 
-    rows = []
+    # An unassigned row breaks sample alignment. Report the host tag itself
+    # before any per-pass comparison could attribute a shift to the DUT.
+    pass_errors = capture.get("host_pass_errors", {})
+    rows = list(pass_errors.values())
 
     def seq(trace, got_rows, want, cycle_col, value_col):
         """Compare one named trace, reporting its first divergence."""
@@ -1213,18 +1245,20 @@ def voice_rows(capture: dict, expected: dict) -> list:
         seq(name, capture["ctl"], expected["ctl"][name], None, col + 1)
     # Audio-rate traces, both passes (DR-0010 P4: pass 2 re-renders).
     for pas, key, link in ((1, "audio1", "link1"), (2, "audio2", "link2")):
-        for col, name in enumerate(VOICE_AUDIO_TRACES):
-            seq("%s[pass%d]" % (name, pas), capture[key],
-                expected["audio"][name], 0, col + 3)
-        # What the replay controller actually consumed at the link seam.
-        seq("link.replay_input[pass%d]" % pas, capture[link],
-            expected["audio"]["mixer.pre_normalization"], 0, 2)
+        if "audio" not in pass_errors:
+            for col, name in enumerate(VOICE_AUDIO_TRACES + VOICE_AUX_AUDIO_TRACES):
+                seq("%s[pass%d]" % (name, pas), capture[key],
+                    expected["audio"][name], 0, col + 3)
+        if "link" not in pass_errors:
+            # What the replay controller actually consumed at the link seam.
+            seq("link.replay_input[pass%d]" % pas, capture[link],
+                expected["audio"]["mixer.pre_normalization"], 0, 2)
     if expected["out"] is not None:
         seq("mixer.output", capture["out"], expected["out"], 0, 1)
     timed = sorted(rows, key=lambda row: (row[1] is None, row[1] or 0))
 
     found = list(timed)
-    if expected["full"]:
+    if expected["full"] and "audio" not in pass_errors:
         # On a full-length walk the replay controller's own pass_index must
         # agree with the host's pass number on every captured sample.
         for pas, key in ((1, "audio1"), (2, "audio2")):
@@ -1505,13 +1539,20 @@ def voice_run_hash_attempt(ctx: dict, workdir: Path, attempt: int) -> dict:
     d = workdir / ("hash-%d" % attempt)
     d.mkdir(parents=True, exist_ok=True)
     voice_write_case(d, 0, case)
-    voice_simulate(d, 1)
+    capture = voice_simulate(d, 1)[0]
+    if capture["host_pass_errors"]:
+        voice_print_rows("hash-%d" % attempt,
+                         list(capture["host_pass_errors"].values()))
+        return {}
     return voice_artifact_hashes(d)
 
 
 def _finish_hash_unit(digests: list) -> dict:
     """Compare two clean full-length artifact hash maps and report."""
 
+    if not all(digests):
+        print("artifact hashes %s: invalid capture -> FAIL" % VOICE_HASH_CASE)
+        return {"ok": False, "artifact_hashes": digests[0]}
     hash_ok = digests[0] == digests[1]
     print("artifact hashes %s: two clean full-length simulations %s "
           "(%d files) -> %s"
@@ -1559,12 +1600,32 @@ def voice_run_replay_unit(ctx: dict, workdir: Path) -> dict:
         == [row[1:] for row in solo["ctl"]]
         and not voice_rows(pair[0], capped[first])
         and not voice_rows(pair[1], capped[second])
+        and not solo.get("host_pass_errors")
     )
     print("replay: %s then %s back-to-back (no reset, %d-sample prefix) "
           "reproduces the solo run and both match the model -> %s"
           % (first, second, VOICE_REPLAY_WALK_CAP,
              "OK" if replay_ok else "FAIL"))
     return {"ok": replay_ok}
+
+
+def voice_missing_kills(rows: list, required: tuple) -> list:
+    """The required kills that did NOT fire among ``voice_rows`` output.
+
+    Each entry of ``required`` is a trace-name prefix. An ``ops.*`` counter
+    row carries no position. A sample-trace row only counts when it is
+    localized to a captured cycle with a corresponding expected word.
+    A length mismatch alone cannot establish a sample-level kill.
+    """
+
+    return [
+        needed for needed in required
+        if not any(
+            trace.startswith(needed)
+            and (needed.startswith("ops.") or (cycle is not None and want is not None))
+            for trace, cycle, _sample, want, _actual in rows
+        )
+    ]
 
 
 def voice_run_mutant_unit(spec: dict, ctx: dict, workdir: Path,
@@ -1590,8 +1651,13 @@ def voice_run_mutant_unit(spec: dict, ctx: dict, workdir: Path,
     if key not in expect_cache:
         expect_cache[key] = voice_expected(case, walk)
     rows = voice_rows(capture, expect_cache[key])
-    detected = bool(rows)
+    detected = bool(rows) and not capture.get("host_pass_errors")
     first_row = rows[0] if rows else None
+    # ``require``: independent kills that must ALL fire (each a trace name
+    # prefix among the mismatch rows), not merely the first one.
+    for needed in voice_missing_kills(rows, spec.get("require", ())):
+        print("VOICE FAILED: mutation %s not killed by %s" % (label, needed))
+        detected = False
     if spec["localize"] is not None and detected:
         located = (first_row[0], first_row[2]) == spec["localize"]
         if not located:
@@ -1721,6 +1787,7 @@ def voice_assemble_record(profile: str, plan: list, formats, identity: dict,
             list(VOICE_CTL_TRACES) + list(VOICE_AUDIO_TRACES)
             + ["mixer.output", "mixer.peak", "mixer.gain"]
         ),
+        "engine_internal_traces_compared": list(VOICE_AUX_AUDIO_TRACES),
         "host_fed_checkpoints": ["keyboard.midi_f0", "keyboard.duration"],
         "float_tolerance": None,
         "branch_coverage": {"divide": divide_seen, "bypass": bypass_seen},

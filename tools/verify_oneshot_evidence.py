@@ -26,9 +26,10 @@ citeable only if:
    re-proven, not inherit the previous record's pass.
 5. its ``identity.git_head`` is **reachable on the default branch**
    (``--require-reachable``). Checks 1-4 are all satisfied by a record
-   produced on a perfectly clean *pull-request branch* commit -- and this
-   repository squash-merges, so a branch's own commits never reach ``main``.
-   Such a record cites a SHA no reader can ever resolve: a citation to
+   produced on a perfectly clean *pull-request branch* commit -- and a
+   branch's own commits reach ``main`` only if the pull request lands as a
+   merge commit (this repository's practice). Such a record, if squashed,
+   rebased or abandoned, cites a SHA no reader can ever resolve: a citation to
    nowhere that every other check here calls committable. Until this flag
    existed ``spec/ONESHOT-E2E.md`` could only tell a reader to check
    reachability by hand, which is exactly the kind of step that gets skipped
@@ -183,9 +184,11 @@ def reachability_status(record: dict, repo_root: Path,
 
     "Citeable" means: a reader handed this record can `git show` the commit
     it names on the default branch. A clean record produced on a
-    pull-request branch is *not* citeable -- this repository squash-merges,
-    so that commit is never an ancestor of ``main`` and resolves for nobody
-    but the agent that produced it.
+    pull-request branch is *not* citeable until that commit is on the default
+    branch. This repository lands pull requests as merge commits, so it
+    becomes an ancestor of ``main`` when the branch merges; a squash, a
+    rebase merge or an abandoned branch leaves it resolving for nobody but
+    the agent that produced it.
 
     ``status`` is one of three mutually exclusive answers:
 
@@ -253,9 +256,9 @@ def reachability_status(record: dict, repo_root: Path,
         return UNREACHABLE, [
             "identity.git_head %s is not reachable on %s -- a record may "
             "only cite a commit that has actually landed. A pull-request "
-            "branch commit is the usual cause: this repository squash-merges,"
-            " so branch commits never reach the default branch. Regenerate "
-            "the record on an already-landed clean commit."
+            "branch commit is the usual cause: it reaches the default branch "
+            "only when its pull request lands as a merge commit. After a "
+            "squash-merge or rebase it never does: regenerate the record on a landed clean commit."
             % (git_head, branch)
         ]
     return REACHABLE, []
@@ -427,8 +430,8 @@ def main(argv=None) -> int:
                               "--against-tree. Use this before committing a "
                               "record: a clean record produced on a "
                               "pull-request branch passes every other check "
-                              "while citing a commit that, because this "
-                              "repository squash-merges, never lands. If the "
+                              "while citing a commit that has not "
+                              "landed there. If the "
                               "checkout is a shallow clone that cannot "
                               "decide the answer, exits 2 (REACHABILITY "
                               "UNDECIDABLE) rather than either passing or "

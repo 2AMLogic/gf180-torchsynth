@@ -306,6 +306,45 @@ These exclusions are also declared on the `rtl-modules` node in
 `spec/capabilities-v1.json`, so a reader of `docs/CAPABILITIES.md` sees them
 next to the claim.
 
+## Interface changes to qualified modules
+
+A qualified module's interface change is re-qualified by re-running its own
+lane, never inferred from a neighbouring lane's pass.
+
+### `vco` (#73): `midi_sum` output (#263)
+
+`tb/sv/sine_vco_engine.sv` gained one output, `midi_sum` (`C4_WIDTH`, signed):
+the Q10.21 pitch sum after C7 saturation and before the model's MIDI clamp,
+registered with `vco_word`. It is the only consumer of `up_pitch` and was
+previously visible only as the `op_clamps` count. Behavior of every existing
+output is unchanged; the change is purely additive.
+
+Re-qualification for this change:
+
+- `tb/sv/tb_sine_vco_engine.sv` now captures `midi_sum` as a third column and
+  `tb/run_tb.py`'s `vco_check_case` compares it sample-exactly against
+  `vco_golden.mirror_sine_lane`'s new `midi` stream (the pre-clamp sum), on
+  every case the lane already walks, including the capped mutation walks.
+- The whole-voice lane (`spec/ONESHOT-E2E.md`) compares the same word as
+  `vco_1.midi_sum` and requires `vco-pitch-wire-swap` to be killed by both
+  that trace and the op counter.
+
+**Standalone lane run.** The CI job `sim-lanes-vco` (`python3 tb/run_tb.py vco`,
+Icarus) on PR #275 at head `ac91576f2bc74950511864e76f8a6089fd46282d`
+reported `SINE-VCO RUN PASSED` with all mutations detected
+([job 161277529571](https://github.com/2AMLogic/gf180-torchsynth/actions/runs/52155944669/job/161277529571)).
+That is a CI log, not a committed record; the aggregate record this document
+describes (`--record`) is a generated CI artifact and is not committed.
+
+**Integrated evidence.** The three committed whole-voice records
+(`sim/evidence/oneshot-whole-voice-{regression,directed,full}-v1.json`) were
+regenerated at `cd678460b7954b3c9ef7211236cdb219d2f9ae27`, which contains this
+engine change, and each passes `tools/verify_oneshot_evidence.py
+--expect-head cd678460b7954b3c9ef7211236cdb219d2f9ae27 --require-reachable
+--default-branch-ref HEAD` (see `spec/ONESHOT-E2E.md`). The aggregate lint
+ledger was not re-baselined here (the ledger is pinned to CI's linter
+versions, see above).
+
 ## Evidence record
 
 `--record` writes a record conforming to

@@ -243,8 +243,8 @@ class ReachabilityTest(unittest.TestCase):
     """``identity.git_head`` must name a commit a reader can resolve.
 
     Checks 1-4 of the tool are all satisfied by a record produced on a
-    pristine pull-request branch commit, and this repository squash-merges,
-    so such a commit never reaches ``main``: the record cites a SHA that
+    pristine pull-request branch commit. Unless that branch lands as a merge
+    commit, such a commit never reaches ``main``: the record cites a SHA that
     resolves for nobody. That is not hypothetical -- issue #79's
     ``directed``-profile record was held back for exactly this reason, with
     ``spec/ONESHOT-E2E.md`` able only to tell a reader to check by hand.

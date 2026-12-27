@@ -26,6 +26,8 @@ suite passing is never evidence that it passed. The elaboration tests below
 are skipped, not passed, where Icarus is absent.
 """
 
+import contextlib
+import io
 import json
 import shutil
 import subprocess
@@ -33,6 +35,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -58,6 +61,7 @@ def synthetic_expected(n=8, full=False):
         name: [(-1) ** j * ((index + 2) * (j + 1)) for j in range(n)]
         for index, name in enumerate(rv.VOICE_AUDIO_TRACES)
     }
+    audio["vco_1.midi_sum"] = [7 * (j + 3) for j in range(n)]
     out = [w * 2 for w in audio["mixer.pre_normalization"]] if full else None
     status = [0, 0, 8, 4194304, 1, 1, 3, n, n, 1, n, n, 0, 8] if full else None
     ops = {}
@@ -96,6 +100,7 @@ def clean_capture(expected):
         return [
             [base + j, pas, pas]
             + [expected["audio"][name][j] for name in rv.VOICE_AUDIO_TRACES]
+            + [expected["audio"][name][j] for name in rv.VOICE_AUX_AUDIO_TRACES]
             for j in range(n)
         ]
 
@@ -122,10 +127,132 @@ def clean_capture(expected):
     return capture
 
 
+class MidiSumKillNeedsAMidiSumMismatch(unittest.TestCase):
+    """#263: the trace-level kill must come from the MIDI word itself."""
+
+    AUX_COL = 3 + len(rv.VOICE_AUDIO_TRACES)
+    OTHER_COL = 3
+
+    def rows_for(self, midi_word=None):
+        """Comparator rows for a parsed capture with a clamp-count
+        difference and an x in one unrelated audio column."""
+
+        expected = synthetic_expected()
+        expected["ops"][("V1", 1)][5] = 3  # a measured clamp count
+        capture = clean_capture(expected)
+        capture["ops"][("V1", 1)][5] += 1
+        capture["audio1"][0][self.OTHER_COL] = "x"
+        if midi_word is not None:
+            capture["audio1"][1][self.AUX_COL] = midi_word
+        with tempfile.TemporaryDirectory(prefix="voice-kill-") as tmp:
+            path = Path(tmp) / "run0_audiocap.txt"
+            path.write_text("".join(
+                " ".join(str(v) for v in row) + "\n"
+                for row in capture["audio1"]), encoding="utf-8")
+            capture["audio1"] = rv.voice_capture_rows(
+                path, "audiocap", self.AUX_COL + 1)
+        return expected, rv.voice_rows(capture, expected)
+
+    def test_unrelated_x_field_is_not_a_midi_sum_kill(self):
+        _, rows = self.rows_for()
+        self.assertEqual(
+            rv.voice_missing_kills(rows, rv.VOICE_PITCH_WIRE_KILLS),
+            ["vco_1.midi_sum[pass1]"])
+
+    def test_wrong_midi_word_is_a_localized_kill(self):
+        _, rows = self.rows_for(midi_word=-12345)
+        self.assertEqual(
+            rv.voice_missing_kills(rows, rv.VOICE_PITCH_WIRE_KILLS), [])
+        row = next(r for r in rows if r[0] == "vco_1.midi_sum[pass1]")
+        self.assertEqual((row[1], row[2], row[4]), (10_001, 1, -12345))
+
+    def test_a_short_trace_is_not_a_localized_kill(self):
+        rows = [("vco_1.midi_sum[pass1]", None, 0, 21, None)]
+        self.assertEqual(
+            rv.voice_missing_kills(rows, ("vco_1.midi_sum[pass1]",)),
+            ["vco_1.midi_sum[pass1]"])
+
+    def test_an_extra_audio_row_cannot_supply_the_required_midi_word(self):
+        expected = synthetic_expected(n=2)
+        expected["ops"][("V1", 1)][5] = 3
+        capture = clean_capture(expected)
+        extra = capture["audio1"][-1].copy()
+        extra[0] += 1
+        capture["audio1"].append(extra)
+
+        rows = rv.voice_rows(capture, expected)
+        self.assertIn(("vco_1.midi_sum[pass1]", 10_002, 2, None, 28), rows)
+        capture["ops"][("V1", 1)][5] += 1
+        rows = rv.voice_rows(capture, expected)
+        self.assertEqual(rv.voice_missing_kills(rows, rv.VOICE_PITCH_WIRE_KILLS),
+                         ["vco_1.midi_sum[pass1]"])
+
+        spec = next(s for s in rv.voice_mutant_specs()
+                    if s["label"] == "vco-pitch-wire-swap")
+        spec["walk"] = expected["walk"]
+        ctx = {"derived": {spec["case"]: {"id": spec["case"]}}}
+        cached = {(spec["case"], spec["walk"]): expected}
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(rv, "voice_write_case"),
+            mock.patch.object(rv, "voice_simulate", return_value=[capture]),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            result = rv.voice_run_mutant_unit(spec, ctx, Path(tmp), cached)
+        self.assertFalse(result["detected"])
+
+
 class ComparatorLocalizesFirstMismatch(unittest.TestCase):
     def test_clean_capture_has_no_rows(self):
         expected = synthetic_expected(full=True)
         self.assertEqual(rv.voice_rows(clean_capture(expected), expected), [])
+
+    def test_invalid_host_pass_is_reported_before_comparing_sample_words(self):
+        expected = synthetic_expected(n=2, full=True)
+        clean = clean_capture(expected)
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+
+            def write_rows(name, rows):
+                (directory / ("run0_" + name + ".txt")).write_text(
+                    "".join(" ".join(map(str, row)) + "\n" for row in rows),
+                    encoding="utf-8")
+
+            write_rows("ctlcap", clean["ctl"])
+            write_rows("outcap", clean["out"])
+            write_rows("status", [clean["status"]])
+            write_rows("ops", [(*key, *words) for key, words in clean["ops"].items()])
+            streams = {name: clean[name + "1"] + clean[name + "2"]
+                       for name in ("audio", "link")}
+            for name, rows in streams.items():
+                write_rows(name + "cap", rows)
+            capture = rv.voice_read_captures(directory, 1)[0]
+            self.assertEqual(rv.voice_rows(capture, expected), [])
+
+            for name, rows in streams.items():
+                for tag, actual in (("x", None), (3, 3)):
+                    with self.subTest(stream=name, tag=tag):
+                        first = rows[0].copy()
+                        first[1] = tag
+                        write_rows(name + "cap", [first, *rows[1:]])
+                        capture = rv.voice_read_captures(directory, 1)[0]
+                        self.assertEqual(rv.voice_rows(capture, expected), [
+                            (name + ".host_pass", 10_000, 0, (1, 2), actual)])
+                write_rows(name + "cap", rows)
+
+    def test_two_hash_attempts_with_invalid_host_tags_cannot_pass(self):
+        error = ("link.host_pass", 10_000, 0, (1, 2), None)
+        invalid = {"host_pass_errors": {"link": error}}
+        ctx = {"derived": {rv.VOICE_HASH_CASE: {}}}
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(rv, "voice_write_case"),
+            mock.patch.object(rv, "voice_simulate", return_value=[invalid]),
+            contextlib.redirect_stdout(io.StringIO()) as log,
+        ):
+            result = rv.voice_run_hash_unit(ctx, Path(tmp))
+        self.assertFalse(result["ok"])
+        self.assertIn("link.host_pass", log.getvalue())
 
     def test_status_names_match_status_width(self):
         self.assertEqual(
@@ -242,6 +369,30 @@ class ComparedTracesCoverEveryDeclaredCheckpoint(unittest.TestCase):
         host_fed = {"keyboard.midi_f0", "keyboard.duration"}
         self.assertEqual(set(voice_checkpoints()), compared | host_fed)
         self.assertFalse(compared & host_fed)
+
+    def test_engine_internal_traces_are_not_model_checkpoints(self):
+        # #263: the exported MIDI sum is an engine-internal mirror trace; it
+        # must not silently join (or be confused with) the normative set.
+        from torchsynth_voice.float_voice import voice_checkpoints
+
+        aux = set(rv.VOICE_AUX_AUDIO_TRACES)
+        self.assertEqual(aux, {"vco_1.midi_sum"})
+        self.assertFalse(aux & set(voice_checkpoints()))
+        self.assertFalse(aux & set(rv.VOICE_AUDIO_TRACES))
+
+    def test_pitch_wire_swap_requires_both_kills(self):
+        self.assertEqual(rv.VOICE_PITCH_WIRE_KILLS,
+                         ("vco_1.midi_sum[pass1]", "ops.V1.1[5]"))
+
+    def test_wrong_midi_sum_is_a_localized_trace_mismatch(self):
+        expected = synthetic_expected()
+        capture = clean_capture(expected)
+        col = 3 + len(rv.VOICE_AUDIO_TRACES)
+        capture["audio1"][4][col] += 1
+        rows = rv.voice_rows(capture, expected)
+        self.assertEqual(rows[0][0], "vco_1.midi_sum[pass1]")
+        self.assertEqual(rows[0][1], 10_004)
+        self.assertEqual(rows[0][2], 4)
 
     def test_no_trace_is_compared_twice(self):
         names = list(rv.VOICE_CTL_TRACES) + list(rv.VOICE_AUDIO_TRACES)
@@ -448,6 +599,7 @@ class PrefixWalksStillCheckTheVcoOpCounters(unittest.TestCase):
                           "gain_word": 0},
             "norm_counters": type("C", (), {"total": lambda self: 0})(),
             "sine_aux": {"counters": {"records": []}, "clamps": 7},
+            "sine_midi_sum": list(range(10_000)),
             "vco2_sats": 11,
             "prefix_aux": {cap: {"sine_sats": 3, "sine_clamps": 5,
                                  "vco2_sats": 9}},
@@ -520,6 +672,7 @@ class UpsampleSaturationCounterIsCheckedAtEveryWalkLength(unittest.TestCase):
                           "gain_word": 0},
             "norm_counters": type("C", (), {"total": lambda self: 0})(),
             "sine_aux": {"counters": {"records": []}, "clamps": 0},
+            "sine_midi_sum": list(range(10_000)),
             "vco2_sats": 0,
             "prefix_aux": {cap: {"sine_sats": 0, "sine_clamps": 0,
                                  "vco2_sats": 0}},
@@ -888,7 +1041,9 @@ class CorruptCaptureIsInconclusiveNotAVerdict(unittest.TestCase):
         xrow = "1017239 2 2 0 0 0 0 0 x -39083 502598 0 0 0 0\n"
         rows = rv.voice_capture_rows(self._write(self.GOOD + xrow),
                                      "audiocap", 15)
-        self.assertEqual(rows[1], None)
+        self.assertIsNone(rows[1][8])
+        self.assertEqual(rows[1][:2], [1017239, 2])
+        self.assertEqual(rows[1][9], -39083)
 
     def test_blank_lines_are_skipped_rather_than_called_corrupt(self):
         rows = rv.voice_capture_rows(self._write("\n" + self.GOOD + "\n"),

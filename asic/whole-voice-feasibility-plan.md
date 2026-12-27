@@ -196,7 +196,10 @@ verdict = disagree
 ### C4: unmapped per-engine path depth
 
 Recorded 2026-11-18 by `python3 tools/synth_feasibility_ltp.py --run`
-(stdlib-only driver; one local `yosys` process per engine, sequential). This
+(stdlib-only driver; one local `yosys` process per engine, sequential), and
+re-run 2026-12-27 after issue #263 added the `midi_sum` output to
+`sine_vco_engine` (all five depths unchanged; wall times are the re-run's, on a
+loaded shared host). This
 is the check C4 asked for: a **cell-level count of the unmapped netlist**
 (`synth -run :fine -flatten`, then `ltp -noff` and `stat`) over the derived
 synthesis view — no PDK, no liberty, no `abc -D` or mapping, no
@@ -211,16 +214,16 @@ the view and comparing hashes) and against the fenced block below.
 
 | engine (plan row) | status | wall (s) | unmapped longest path (cell levels) | ltp endpoints |
 |---|---|---|---|---|
-| sine_vco_engine (B4, B7) | ok | 0.6 | 43 | `fq_word [31]` → ff `op_sats [31]` |
-| adsr_engine (B5) | ok | 5.5 | 32 | `sustain_entry [31]` → ff `env_word [23]` |
-| lfo_vca_engine (B5) | ok | 156.3 | 396 | `rate_env [23]` → ff `post_word [23]` |
-| square_saw_vco_engine (B6) | ok | 204.2 | 501 | `fq_word [31]` → ff `op_sats [31]` |
-| mod_matrix_engine (B9) | ok | 1.1 | 20 | `col_adsr_1 [23]` → ff `op_sats [31]` |
+| sine_vco_engine (B4, B7) | ok | 0.8 | 43 | `fq_word [31]` → ff `op_sats [31]` |
+| adsr_engine (B5) | ok | 8.9 | 32 | `sustain_entry [31]` → ff `env_word [23]` |
+| lfo_vca_engine (B5) | ok | 232.5 | 396 | `rate_env [23]` → ff `post_word [23]` |
+| square_saw_vco_engine (B6) | ok | 250.4 | 501 | `fq_word [31]` → ff `op_sats [31]` |
+| mod_matrix_engine (B9) | ok | 1.7 | 20 | `col_adsr_1 [23]` → ff `op_sats [31]` |
 
 Outcome, in four parts:
 
 1. **C4 passes: the depth numbers exist, inside minutes.** All five engines
-   that `abc` could not finish completed the unmapped flow in 0.6-204.2 s
+   that `abc` could not finish completed the unmapped flow in 0.8-250.4 s
    each, inside the declared 600 s bound; none timed out, so no negative
    result had to be recorded.
 2. **`abc`'s difficulty ordering does not track unmapped depth.** Deepest is
@@ -254,27 +257,27 @@ Outcome, in four parts:
 # never a time; ltp endpoint strings are pinned exactly as recorded.
 timeout_s_per_engine = 600
 engines.sine_vco_engine.status = ok
-engines.sine_vco_engine.wall_time_s = 0.6
+engines.sine_vco_engine.wall_time_s = 0.8
 engines.sine_vco_engine.ltp.depth_cells = 43
 engines.sine_vco_engine.ltp.path_start = \fq_word [31]
-engines.sine_vco_engine.ltp.path_end = ff \op_sats [31] (via $auto$ff.cc:337:slice$358)
+engines.sine_vco_engine.ltp.path_end = ff \op_sats [31] (via $auto$ff.cc:337:slice$360)
 engines.adsr_engine.status = ok
-engines.adsr_engine.wall_time_s = 5.5
+engines.adsr_engine.wall_time_s = 8.9
 engines.adsr_engine.ltp.depth_cells = 32
 engines.adsr_engine.ltp.path_start = \sustain_entry [31]
 engines.adsr_engine.ltp.path_end = ff \env_word [23] (via $auto$ff.cc:337:slice$20130)
 engines.lfo_vca_engine.status = ok
-engines.lfo_vca_engine.wall_time_s = 156.3
+engines.lfo_vca_engine.wall_time_s = 232.5
 engines.lfo_vca_engine.ltp.depth_cells = 396
 engines.lfo_vca_engine.ltp.path_start = \rate_env [23]
 engines.lfo_vca_engine.ltp.path_end = ff \post_word [23] (via $auto$ff.cc:337:slice$3608)
 engines.square_saw_vco_engine.status = ok
-engines.square_saw_vco_engine.wall_time_s = 204.2
+engines.square_saw_vco_engine.wall_time_s = 250.4
 engines.square_saw_vco_engine.ltp.depth_cells = 501
 engines.square_saw_vco_engine.ltp.path_start = \fq_word [31]
 engines.square_saw_vco_engine.ltp.path_end = ff \op_sats [31] (via $auto$ff.cc:337:slice$1363)
 engines.mod_matrix_engine.status = ok
-engines.mod_matrix_engine.wall_time_s = 1.1
+engines.mod_matrix_engine.wall_time_s = 1.7
 engines.mod_matrix_engine.ltp.depth_cells = 20
 engines.mod_matrix_engine.ltp.path_start = \col_adsr_1 [23]
 engines.mod_matrix_engine.ltp.path_end = ff \op_sats [31] (via $auto$ff.cc:337:slice$2629)
