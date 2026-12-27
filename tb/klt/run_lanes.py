@@ -28,6 +28,7 @@ claims no synthesis, SDF, post-route, hardware or sound-fidelity result.
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import os
@@ -191,23 +192,107 @@ def vector_files(lane: str) -> list:
     return files
 
 
+def _references(tree: ast.AST) -> tuple:
+    """``(shared-core names, lane modules)`` that ``tree`` reaches into.
+
+    An attribute of ``rt`` or ``run_tb`` (in the lanes) or of ``_core``
+    (``tb/lane_*.py`` calling back into ``run_tb``) names a shared-core
+    symbol; an attribute of, or ``from`` import of, a ``lane_*`` module names
+    that module directly.
+    """
+    names, modules = set(), set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+            if node.value.id in ("rt", "run_tb", "_core"):
+                names.add(node.attr)
+            elif node.value.id.startswith("lane_"):
+                modules.add(node.value.id)
+        elif isinstance(node, ast.ImportFrom) and (node.module or "").startswith("lane_"):
+            modules.add(node.module)
+    return names, modules
+
+
+def harness_files(lane: str) -> list:
+    """The harness files whose content can decide ``lane``'s verdict.
+
+    Always the cocotb helpers, ``run_tb.py`` and ``tb_harness.py``; of the
+    ``tb/lane_*.py`` modules only those the lane reaches, so that an edit to
+    an unrelated one does not stale this lane's record. Reach is read from the
+    source: the lane's test module (and local helpers it imports), then
+    through ``run_tb``'s re-exports and definitions, then each reached
+    module's own references. A name ``run_tb`` does not bind at top level
+    cannot be traced, so every lane module is then hashed.
+    """
+
+    def parse(path: Path) -> ast.Module:
+        return ast.parse(path.read_text("utf-8"), filename=str(path))
+
+    core = {}  # run_tb top-level name -> lane module name, or defining node
+    for node in parse(TB_ROOT / "run_tb.py").body:
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                core[alias.asname or alias.name] = getattr(node, "module", None) or alias.name
+        elif isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+            core[node.name] = node
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            for target in getattr(node, "targets", None) or [node.target]:
+                if isinstance(target, ast.Name):
+                    core[target.id] = node
+
+    helpers = {KLT_DIR / "klt_lane.py"}
+    roots = [KLT_DIR / ("test_%s.py" % lane)]
+    names, modules = set(), set()
+    while roots:
+        tree = parse(roots.pop())
+        found_names, found_modules = _references(tree)
+        names |= found_names
+        modules |= found_modules
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    path = KLT_DIR / ("%s.py" % alias.name)
+                    if path.is_file() and path not in helpers:
+                        helpers.add(path)
+                        roots.append(path)
+
+    seen_names, seen_modules = set(), set()
+    while names - seen_names or modules - seen_modules:
+        for name in names - seen_names:
+            seen_names.add(name)
+            bound = core.get(name)
+            if bound is None:
+                modules |= {p.stem for p in TB_ROOT.glob("lane_*.py")}
+            elif isinstance(bound, str):
+                if bound.startswith("lane_"):
+                    modules.add(bound)
+            else:
+                # Locals sharing a core name (``mix``, ``vco``) count too:
+                # over-including is the safe direction for a freshness hash.
+                used = {n.id for n in ast.walk(bound) if isinstance(n, ast.Name)}
+                found_names, found_modules = _references(bound)
+                names |= (used & set(core)) | found_names
+                modules |= found_modules | {u for u in used if u.startswith("lane_")}
+        for module in modules - seen_modules:
+            seen_modules.add(module)
+            found_names, found_modules = _references(parse(TB_ROOT / ("%s.py" % module)))
+            names |= found_names
+            modules |= found_modules
+
+    return [
+        *sorted(helpers),
+        *(TB_ROOT / ("%s.py" % m) for m in sorted(modules)),
+        TB_ROOT / "run_tb.py",
+        TB_ROOT / "tb_harness.py",
+    ]
+
+
 def lane_identity(lane: str) -> dict:
     """Hashes of everything that determines the lane's verdict."""
     sources = request_sources(lane)
     return {
         "request_sha256": sha256_file(KLT_DIR / ("%s.request.json" % lane)),
         "test_module_sha256": sha256_file(KLT_DIR / ("test_%s.py" % lane)),
-        # The lane helpers live in tb/run_tb.py and the tb/lane_*.py /
-        # tb/tb_harness.py modules it re-exports; all of them decide the verdict.
-        "harness_sha256": {
-            rel(p): sha256_file(p)
-            for p in (
-                *sorted(KLT_DIR.glob("*_lane.py")),
-                *sorted(TB_ROOT.glob("lane_*.py")),
-                TB_ROOT / "run_tb.py",
-                TB_ROOT / "tb_harness.py",
-            )
-        },
+        "harness_sha256": {rel(p): sha256_file(p) for p in harness_files(lane)},
         "rtl_sha256": {rel(p): sha256_file(p) for p in sources},
         "vector_sha256": {rel(p): sha256_file(p) for p in vector_files(lane)},
     }

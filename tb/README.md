@@ -824,8 +824,9 @@ tests, any skipped test, a missing/empty `results.xml`, or one whose
 
 The committed record is `sim/evidence/functional-verification-modules-v1.json`.
 It carries per-lane RTL source, vector, request and test-module hashes, the
-harness hashes (`tb/run_tb.py`, `tb/lane_*.py`, `tb/tb_harness.py`,
-`tb/klt/*_lane.py`), the plusargs, the
+harness hashes (`tb/run_tb.py`, `tb/tb_harness.py`, the `tb/klt/` helpers,
+and only the `tb/lane_*.py` modules that lane reaches, traced from its test
+module by `run_lanes.harness_files`), the plusargs, the
 tool versions (klt, cocotb, Icarus), the git identity of the run, the negative
 controls (one deliberate RTL fault per lane that must make its cocotb test
 fail), and the declared gaps: the whole-voice one-shot top, the one-shot tail

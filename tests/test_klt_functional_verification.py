@@ -15,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 KLT_DIR = ROOT / "tb" / "klt"
@@ -286,6 +287,55 @@ class BenchesKeepTheirDefaultFinishTest(unittest.TestCase):
                 self.assertIn(
                     "klt_done",
                     (ROOT / "tb/sv" / (bench + ".sv")).read_text(encoding="utf-8"),
+                )
+
+
+#: lane -> the ``tb/lane_*.py`` modules its ``harness_sha256`` must cover.
+#: ``anchor`` picks up mix/vco because ``anchor_mirror`` has locals of those names.
+EXPECTED_LANE_MODULES = {
+    "adsr": {"lane_adsr", "lane_lfo"},  # test_adsr reads ``rt.ag`` via lane_lfo
+    "anchor": {"lane_mix", "lane_vco"},
+    "lfo": {"lane_lfo"},
+    "mix": {"lane_mix", "lane_vco"},  # lane_mix loads the vco receipt
+    "modmatrix": {"lane_modmatrix"},
+    "noise": {"lane_noise"},
+    "normreplay": {"lane_noise", "lane_normreplay", "lane_patch"},
+    "patch": {"lane_patch"},
+    "patch_small": {"lane_patch"},
+    "vco": {"lane_vco"},
+    "vco2": {"lane_vco2"},
+}
+
+
+class HarnessScopeTest(unittest.TestCase):
+    """``harness_sha256`` covers what a lane reaches, and nothing unrelated."""
+
+    def _lane_modules(self, lane):
+        return {p.stem for p in run_lanes.harness_files(lane)
+                if p.stem.startswith("lane_")}
+
+    def test_each_lane_hashes_exactly_the_lane_modules_it_reaches(self):
+        expected = EXPECTED_LANE_MODULES
+        self.assertEqual(sorted(expected), run_lanes.lanes_available())
+        for lane, modules in expected.items():
+            with self.subTest(lane=lane):
+                self.assertEqual(self._lane_modules(lane), modules)
+
+    def test_the_shared_core_and_helpers_are_always_hashed(self):
+        for lane in run_lanes.lanes_available():
+            with self.subTest(lane=lane):
+                names = {p.name for p in run_lanes.harness_files(lane)}
+                self.assertLessEqual({"klt_lane.py", "run_tb.py", "tb_harness.py"}, names)
+                self.assertEqual("patch_lane.py" in names, lane.startswith("patch"))
+
+    def test_a_name_that_cannot_be_traced_hashes_every_lane_module(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            klt = Path(tmp)
+            (klt / "test_x.py").write_text("rt.not_bound_in_run_tb()\n", "utf-8")
+            with mock.patch.object(run_lanes, "KLT_DIR", klt):
+                self.assertEqual(
+                    self._lane_modules("x"),
+                    {p.stem for p in (ROOT / "tb").glob("lane_*.py")},
                 )
 
 
