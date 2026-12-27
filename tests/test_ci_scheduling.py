@@ -1,16 +1,19 @@
 """Main-CI scheduling guards (issue #284).  Stdlib only, no network.
 
-Covers the selector (tools/dispatch_main_ci.py) with a fake API, and the
-workflow inventory (triggers, concurrency, permissions, preserved heavy jobs)
-as plain-text checks, with negative fixtures showing each guard rejects its
-defect.  The live scheduled run and the seven-day measurement are NOT covered
-here; see docs/CI-SCHEDULING.md.
+Covers the selector (tools/dispatch_main_ci.py) with a fake API, including the
+identification of each dispatched run by the ID GitHub returns for the POST
+(issue #616), and the workflow inventory (triggers, concurrency, permissions,
+preserved heavy jobs) as plain-text checks, with negative fixtures showing each
+guard rejects its defect.  The live scheduled run and the seven-day measurement
+are NOT covered here; see docs/CI-SCHEDULING.md.
 """
 
 import re
 import sys
 import unittest
+import urllib.error
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -20,15 +23,21 @@ WF = ROOT / ".github" / "workflows"
 REPO = "2AMLogic/gf180-torchsynth"
 SHA = "a" * 40
 OTHER = "b" * 40
+UNSET = object()
+RUN_BY_ID = r"/repos/[^/]+/[^/]+/actions/runs/\d+"
 
 
 class FakeApi:
-    def __init__(self, tip=SHA, runs=None, jobs=None, fail=None, advance=None):
+    def __init__(self, tip=SHA, runs=None, jobs=None, fail=None, advance=None, post_response=UNSET):
         self.tip, self.runs, self.jobs = tip, runs or {}, jobs or {}
         self.fail, self.advance = fail, advance  # advance: list of tips by call
-        self.posts, self.tip_calls = [], 0
+        self.posts, self.tip_calls, self.calls = [], 0, []
+        self.launched = {}  # workflow -> run record the next POST creates
+        self.hidden = {}  # workflow -> GET-by-ID 404s before that record is visible
+        self.post_response = post_response  # verbatim POST response when set
 
     def get(self, path):
+        self.calls.append(path)
         if self.fail and self.fail in path:
             raise d.SelectorError("boom")
         if "/commits/" in path:
@@ -36,6 +45,9 @@ class FakeApi:
             if self.advance:
                 return {"sha": self.advance[min(self.tip_calls - 1, len(self.advance) - 1)]}
             return {"sha": self.tip}
+        m = re.fullmatch(RUN_BY_ID, path)
+        if m:
+            return self.by_id(int(path.rsplit("/", 1)[1]))
         page = int(re.search(r"[?&]page=(\d+)", path).group(1)) if "&page=" in path else 1
         m = re.search(r"workflows/([\w.-]+)/runs", path)
         if m:
@@ -46,9 +58,24 @@ class FakeApi:
             items, key = self.jobs.get(rid, []), "jobs"
         return {key: items[(page - 1) * d.PER_PAGE: page * d.PER_PAGE]}
 
+    def by_id(self, rid):
+        """GET /actions/runs/<id>: that run's record, or 404 while it is hidden."""
+        for wf, rec in self.launched.items():
+            if rec["id"] == rid:
+                if self.hidden.get(wf, 0):
+                    self.hidden[wf] -= 1
+                    raise d.SelectorError(f"GET runs/{rid}: HTTP 404", status=404)
+                return rec
+        raise d.SelectorError(f"GET runs/{rid}: HTTP 404", status=404)
+
     def post(self, path, body):
+        self.calls.append(path)
         self.posts.append((path, body))
-        return {}
+        if self.post_response is not UNSET:
+            return self.post_response
+        rec = self.launched[re.search(r"workflows/([\w.-]+)/dispatches", path).group(1)]
+        return {"workflow_run_id": rec["id"], "run_url": f"https://example/api/runs/{rec['id']}",
+                "html_url": rec["html_url"]}
 
 
 def run(wf="ci.yml", rid=1, number=1, sha=SHA, status="completed", conclusion="success",
@@ -171,59 +198,99 @@ class SelectorTests(unittest.TestCase):
         with self.assertRaises(d.SelectorError):
             d.select_all(api, REPO, "main", ["ci.yml"])
 
+    # Dispatch identification (issue #616): the run GitHub returns for the POST.
+    def dispatched(self, runs, jobs, tip=SHA):
+        """A FakeApi with both suites needing dispatch; each POST creates a queued run."""
+        api = FakeApi(tip=tip, runs=runs, jobs=jobs)
+        for wf, rid in (("ci.yml", 9), ("tb-sim.yml", 10)):
+            api.launched[wf] = run(wf, rid=rid, number=rid, status="queued", conclusion=None,
+                                   event="workflow_dispatch")
+        return api
+
+    def lookups(self, api):
+        return [p for p in api.calls if re.fullmatch(RUN_BY_ID, p)]
+
     def test_run_once_dispatches_missing_and_reports_authoritative_sha(self):
         api = FakeApi(runs={"ci.yml": [run()], "tb-sim.yml": []}, jobs={1: good_jobs("ci.yml")})
-        new = run("tb-sim.yml", rid=9, number=9, sha=OTHER, status="queued", conclusion=None,
-                  event="workflow_dispatch")
-        orig = api.get
-
-        def get(path):
-            if "event=workflow_dispatch" in path and api.posts:
-                return {"workflow_runs": [new]}
-            if "event=workflow_dispatch" in path:
-                return {"workflow_runs": []}
-            return orig(path)
-        api.get = get
+        api.launched["tb-sim.yml"] = run("tb-sim.yml", rid=9, number=9, sha=OTHER, status="queued",
+                                         conclusion=None, event="workflow_dispatch")
         _, lines = d.run_once(api, REPO, "main", False, sleep=lambda s: None)
-        self.assertEqual([p for p, _ in api.posts],
-                         [f"/repos/{REPO}/actions/workflows/tb-sim.yml/dispatches"])
-        self.assertEqual(api.posts[0][1], {"ref": "main"})
+        self.assertEqual(api.posts, [(f"/repos/{REPO}/actions/workflows/tb-sim.yml/dispatches",
+                                      {"ref": "main", "return_run_details": True})])
         text = "\n".join(lines)
         self.assertIn("ci.yml: reuse", text)
+        self.assertIn("dispatched run https://example/runs/9", text)
         self.assertIn(f"executed sha {OTHER}", text)
         self.assertIn("differs from selected", text)
+
+    def test_concurrent_manual_run_is_not_mistaken_for_ours(self):
+        # Our POST creates run 10 at SHA A.  A manual dispatch (run 11 at SHA B)
+        # lands at the same moment and would sort first in a shared run list.
+        # The report names run 10 and SHA A, and no run list is consulted.
+        manual = run("ci.yml", rid=11, number=11, sha=OTHER, status="queued", conclusion=None,
+                     event="workflow_dispatch")
+        api = FakeApi(runs={"ci.yml": [manual], "tb-sim.yml": [run("tb-sim.yml", rid=5)]},
+                      jobs={5: good_jobs("tb-sim.yml")})
+        api.launched["ci.yml"] = run("ci.yml", rid=10, number=10, status="queued", conclusion=None,
+                                     event="workflow_dispatch")
+        _, lines = d.run_once(api, REPO, "main", False, sleep=lambda s: None)
+        text = "\n".join(lines)
+        self.assertIn("dispatched run https://example/runs/10", text)
+        self.assertIn(f"executed sha {SHA}", text)
+        self.assertNotIn("runs/11", text)
+        self.assertNotIn(OTHER, text)
+        self.assertEqual([p for p in api.calls if "event=workflow_dispatch" in p], [])
+        self.assertEqual(self.lookups(api), [f"/repos/{REPO}/actions/runs/10"])
+
+    def test_delayed_visibility_retries_by_id_without_another_post(self):
+        api = self.dispatched({"ci.yml": [], "tb-sim.yml": []}, {})
+        api.hidden["ci.yml"] = 3
+        _, lines = d.run_once(api, REPO, "main", False, sleep=lambda s: None)
+        text = "\n".join(lines)
+        self.assertEqual(len(api.posts), 2)
+        self.assertIn("dispatched run https://example/runs/9", text)
+        self.assertIn(f"executed sha {SHA}", text)
+        self.assertNotIn("unknown", text)
+        self.assertEqual(self.lookups(api).count(f"/repos/{REPO}/actions/runs/9"), 4)
+
+    def test_run_staying_hidden_leaves_sha_unknown_with_known_url(self):
+        api = self.dispatched({"ci.yml": [], "tb-sim.yml": []}, {})
+        api.hidden["ci.yml"] = 10 ** 6
+        sleeps = []
+        _, lines = d.run_once(api, REPO, "main", False, sleep=sleeps.append)
+        text = "\n".join(lines)
+        self.assertEqual(len(api.posts), 2)
+        self.assertIn("ci.yml: dispatch", text)
+        self.assertIn("dispatched run https://example/runs/9 executed sha unknown", text)
+        self.assertEqual(self.lookups(api).count(f"/repos/{REPO}/actions/runs/9"), 6)
+        self.assertEqual(sleeps, [5] * 5)
 
     def test_dry_run_never_dispatches(self):
         api = FakeApi(runs={"ci.yml": [], "tb-sim.yml": []})
         d.run_once(api, REPO, "main", True, sleep=lambda s: None)
         self.assertEqual(api.posts, [])
+        self.assertEqual(self.lookups(api), [])
 
     # Judge finding 1: the tip is re-read before each suite / dispatch.
-    def test_main_advancing_during_first_observation_reselects_second_suite(self):
+    def test_main_advancing_during_first_lookup_reselects_second_suite(self):
         # CI needs dispatch at A; TB sim has full green evidence at A only.
-        # Main advances to B while CI's dispatch is being observed.  The stale
-        # decision ("tb-sim reuse A") must not be acted on: TB sim is
+        # Main advances to B while CI's dispatched run is being looked up.  The
+        # stale decision ("tb-sim reuse A") must not be acted on: TB sim is
         # re-selected at B, where it has no evidence, and is dispatched.
         tb_a = run("tb-sim.yml", rid=5, number=5, sha=SHA)
         api = FakeApi(runs={"ci.yml": [], "tb-sim.yml": [tb_a]},
                       jobs={5: good_jobs("tb-sim.yml")})
-        ci_run = run("ci.yml", rid=7, number=7, sha=SHA, status="queued", conclusion=None,
-                     event="workflow_dispatch")
-        tb_run = run("tb-sim.yml", rid=8, number=8, sha=OTHER, status="queued",
-                     conclusion=None, event="workflow_dispatch")
-        orig = api.get
+        api.launched["ci.yml"] = run("ci.yml", rid=7, number=7, sha=SHA, status="queued",
+                                     conclusion=None, event="workflow_dispatch")
+        api.launched["tb-sim.yml"] = run("tb-sim.yml", rid=8, number=8, sha=OTHER, status="queued",
+                                         conclusion=None, event="workflow_dispatch")
+        orig = api.by_id
 
-        def get(path):
-            if "event=workflow_dispatch" in path:
-                posted = [p for p, _ in api.posts]
-                if "tb-sim.yml" in path:
-                    return {"workflow_runs": [tb_run] if len(posted) > 1 else []}
-                if posted:
-                    api.tip = OTHER  # main advances while CI's run is observed
-                    return {"workflow_runs": [ci_run]}
-                return {"workflow_runs": []}
-            return orig(path)
-        api.get = get
+        def by_id(rid):
+            if rid == 7:
+                api.tip = OTHER  # main advances while CI's dispatched run is looked up
+            return orig(rid)
+        api.by_id = by_id
         sha, lines = d.run_once(api, REPO, "main", False, sleep=lambda s: None)
         self.assertEqual(sha, OTHER)
         self.assertEqual([p for p, _ in api.posts], [
@@ -238,7 +305,7 @@ class SelectorTests(unittest.TestCase):
     def test_main_advancing_before_first_post_reselects_first_suite(self):
         # Selection at A says dispatch CI; main reaches B (which already has
         # green CI and TB sim evidence) before the POST.  No dispatch happens.
-        tips = [SHA, SHA, OTHER]  # select_all reads A twice; pre-action re-read sees B
+        tips = [SHA, SHA, OTHER]  # select_all reads A twice; pre-POST re-read sees B
         api = FakeApi(advance=tips,
                       runs={"ci.yml": [run(rid=1, sha=OTHER)],
                             "tb-sim.yml": [run("tb-sim.yml", rid=2, sha=OTHER)]},
@@ -249,16 +316,15 @@ class SelectorTests(unittest.TestCase):
         self.assertIn(f"ci.yml: reuse @ {OTHER}", text)
         self.assertIn(f"tb-sim.yml: reuse @ {OTHER}", text)
 
-    def test_main_advancing_between_snapshot_and_post_blocks_post(self):
-        # Re-check sits *after* the known-run snapshot, immediately before POST.
-        api = FakeApi(advance=[SHA, SHA, SHA, OTHER],
-                      runs={"ci.yml": [run(rid=1, sha=OTHER)],
-                            "tb-sim.yml": [run("tb-sim.yml", rid=2, sha=OTHER)]},
-                      jobs={1: good_jobs("ci.yml"), 2: good_jobs("tb-sim.yml")})
-        orig = api.get
-        api.get = lambda p: {"workflow_runs": []} if "event=workflow_dispatch" in p else orig(p)
-        sha, _ = d.run_once(api, REPO, "main", False, sleep=lambda s: None)
-        self.assertEqual((sha, api.posts), (OTHER, []))
+    def test_tip_is_rechecked_immediately_before_each_post(self):
+        # Nothing network-bound sits between the main-tip re-check and a POST,
+        # and every dispatch decision issues exactly one POST.
+        api = self.dispatched({"ci.yml": [], "tb-sim.yml": []}, {})
+        d.run_once(api, REPO, "main", False, sleep=lambda s: None)
+        posts = [i for i, p in enumerate(api.calls) if p.endswith("/dispatches")]
+        self.assertEqual(len(posts), 2)
+        for i in posts:
+            self.assertTrue(api.calls[i - 1].endswith("/commits/main"), api.calls[i - 1])
 
     def test_main_advancing_forever_during_run_is_bounded_error(self):
         tips = [chr(97 + i) * 40 for i in range(12)]
@@ -268,11 +334,15 @@ class SelectorTests(unittest.TestCase):
             d.run_once(api, REPO, "main", True, sleep=lambda s: None)
         self.assertLessEqual(api.tip_calls, 3 * (d.MAX_SELECTION_ROUNDS + 1) + 1)
 
-    # Judge finding 2: malformed run-list responses fail visibly.
-    MALFORMED = ({"unexpected": 1}, [], None, "x", {"workflow_runs": None},
-                 {"workflow_runs": {"id": 1}}, {"workflow_runs": ["x"]},
-                 {"workflow_runs": [{"no_id": 1}]}, {"workflow_runs": [{"id": "1"}]},
-                 {"workflow_runs": [{"id": True}]})
+    # Judge finding 2: malformed dispatch / run responses fail visibly.
+    MALFORMED_DISPATCH = ({"unexpected": 1}, [], None, "x", {},
+                          {"workflow_run_id": "9", "html_url": "https://example/runs/9"},
+                          {"workflow_run_id": True, "html_url": "https://example/runs/9"},
+                          {"workflow_run_id": 9.0, "html_url": "https://example/runs/9"},
+                          {"workflow_run_id": 9},
+                          {"workflow_run_id": 9, "html_url": ""})
+    MALFORMED_RUN = ({"unexpected": 1}, [], None, "x", {"id": 9},
+                     {"id": 9, "head_sha": "short"}, {"id": 9, "head_sha": 9})
 
     def fixed(self, response):
         class Fixed(FakeApi):
@@ -280,34 +350,64 @@ class SelectorTests(unittest.TestCase):
                 return response
         return Fixed()
 
-    def test_known_run_ids_rejects_malformed_response(self):
-        for bad in self.MALFORMED:
+    def test_dispatch_rejects_malformed_response(self):
+        for bad in self.MALFORMED_DISPATCH:
+            api = FakeApi(post_response=bad)
             with self.assertRaises(d.SelectorError, msg=repr(bad)):
-                d.known_run_ids(self.fixed(bad), REPO, "main", "ci.yml")
-        self.assertEqual(d.known_run_ids(self.fixed({"workflow_runs": []}), REPO, "main",
-                                         "ci.yml"), set())
+                d.dispatch(api, REPO, "main", "ci.yml")
+            self.assertEqual(len(api.posts), 1)
+        ok = {"workflow_run_id": 9, "run_url": "https://example/api/runs/9",
+              "html_url": "https://example/runs/9"}
+        self.assertEqual(d.dispatch(FakeApi(post_response=ok), REPO, "main", "ci.yml"),
+                         {"id": 9, "html_url": "https://example/runs/9"})
 
-    def test_observe_run_rejects_malformed_response(self):
-        for bad in self.MALFORMED + ({"workflow_runs": [{"id": 9}]},
-                                     {"workflow_runs": [{"id": 9, "head_sha": "short"}]}):
+    def test_run_sha_rejects_malformed_record(self):
+        for bad in self.MALFORMED_RUN:
             with self.assertRaises(d.SelectorError, msg=repr(bad)):
-                d.observe_run(self.fixed(bad), REPO, "main", "ci.yml", set(),
-                              sleep=lambda s: None)
-        # A well-formed empty list remains a visibility delay, not an error.
-        self.assertIsNone(d.observe_run(self.fixed({"workflow_runs": []}), REPO, "main",
-                                        "ci.yml", set(), sleep=lambda s: None))
+                d.run_sha(self.fixed(bad), REPO, 9, sleep=lambda s: None)
 
-    def test_run_once_fails_visibly_on_malformed_observation(self):
-        api = FakeApi(runs={"ci.yml": [run()], "tb-sim.yml": []}, jobs={1: good_jobs("ci.yml")})
-        orig = api.get
+    def test_run_sha_retries_only_a_404(self):
+        api = FakeApi()
+        api.launched["ci.yml"] = run("ci.yml", rid=9)
+        api.hidden["ci.yml"] = 2
+        sleeps = []
+        self.assertEqual(d.run_sha(api, REPO, 9, sleep=sleeps.append), SHA)
+        self.assertEqual((sleeps, len(self.lookups(api))), ([5, 5], 3))
+        for status in (None, 403, 500):
+            api = FakeApi()
 
-        def get(path):
-            if "event=workflow_dispatch" in path:
-                return {"workflow_runs": []} if not api.posts else {"unexpected": 1}
-            return orig(path)
-        api.get = get
+            def get(path, status=status):
+                raise d.SelectorError("boom", status=status)
+            api.get = get
+            sleeps = []
+            with self.assertRaises(d.SelectorError, msg=repr(status)):
+                d.run_sha(api, REPO, 9, sleep=sleeps.append)
+            self.assertEqual(sleeps, [])
+
+    def test_github_api_exposes_http_status_on_error(self):
+        def urlopen(req, timeout):
+            raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+        with mock.patch("urllib.request.urlopen", urlopen):
+            with self.assertRaises(d.SelectorError) as cm:
+                d.GitHubApi("t").get(f"/repos/{REPO}/actions/runs/1")
+        self.assertEqual(cm.exception.status, 404)
+
+    def test_run_once_fails_visibly_on_malformed_dispatch_response(self):
+        api = FakeApi(runs={"ci.yml": [], "tb-sim.yml": [run("tb-sim.yml", rid=5)]},
+                      jobs={5: good_jobs("tb-sim.yml")}, post_response={"unexpected": 1})
+        api.launched["ci.yml"] = run("ci.yml", rid=9)
         with self.assertRaises(d.SelectorError):
             d.run_once(api, REPO, "main", False, sleep=lambda s: None)
+        self.assertEqual(len(api.posts), 1)
+        self.assertEqual(self.lookups(api), [])
+
+    def test_run_once_fails_visibly_on_malformed_run_record(self):
+        api = FakeApi(runs={"ci.yml": [], "tb-sim.yml": [run("tb-sim.yml", rid=5)]},
+                      jobs={5: good_jobs("tb-sim.yml")})
+        api.launched["ci.yml"] = {"id": 9, "html_url": "https://example/runs/9"}  # no head_sha
+        with self.assertRaises(d.SelectorError):
+            d.run_once(api, REPO, "main", False, sleep=lambda s: None)
+        self.assertEqual(len(api.posts), 1)
 
 
 def read(name):
