@@ -90,7 +90,8 @@ later, and Loom's per-commit main-health gate reads commits between batches as
 
 Merging the implementation did not satisfy the live-verification and
 measurement criteria.  Both are recorded below, from read-only `gh api` and
-`git log` on 2026-11-26.  What was not seen is labelled **not observed** or
+`git log`: on 2026-11-26, and on 2026-12-27 for the substitute window
+2026-12-14 to 2026-12-20.  What was not seen is labelled **not observed** or
 **not measured**; nothing is inferred from a green dispatcher run.
 
 ### What the forge still holds (2026-11-26)
@@ -207,16 +208,88 @@ executed SHA different from the selected one, or re-selected after
   on `main`; only Dependabot's runs overlapped each other.  The four cancelled
   runs in that period are pull-request runs (2026-11-19).
 
+**Substitute window, 2026-12-14 to 2026-12-20 (observed 2026-12-27).**  The
+decision recorded on the issue on 2026-12-21 (attended `/fleet:decide` round
+`20261220-r46`, `r46-v44`; auto-selected, not an operator ruling) accepts the
+seven complete UTC days 2026-12-14 to 2026-12-20 in place of the rollout week,
+whose records are gone.  Sources as above: `gh api --paginate
+'repos/2AMLogic/gf180-torchsynth/actions/runs?per_page=100&created=2026-12-13..2026-12-22'`
+filtered to `created_at` in [2026-12-14T00:00:00Z, 2026-12-21T00:00:00Z) gives
+84 runs (54 on `main`, 30 pull-request); jobs from
+`actions/runs/<id>/jobs?filter=all`; dispatcher logs from
+`actions/runs/<id>/logs`.
+
+*Scheduled dispatch: observed twice.*  Each dispatcher run dispatched both
+suites, and each suite run's own `head_sha` is the selected SHA:
+
+| Dispatcher run | Selected and executed SHA | CI run (jobs) | TB sim run (jobs) |
+|---|---|---|---|
+| [49371019396](https://github.com/2AMLogic/gf180-torchsynth/actions/runs/49371019396) (`schedule`, 2026-12-14 19:19:02Z) | `5d0754f` | [49371065555](https://github.com/2AMLogic/gf180-torchsynth/actions/runs/49371065555), 19:19:50Z to 19:33:59Z: contract 3.11/3.12/3.13 success | [49371114060](https://github.com/2AMLogic/gf180-torchsynth/actions/runs/49371114060), 19:19:50Z to 19:35:12Z: oneshot-whole-voice, oneshot-tail-chain, rtl-module-qualification, sim-lanes-engines, sim-lanes-vco, sim-lanes-mix, sim-lanes-noise, sim-selftest 3.11/3.12/3.13 all success |
+| [49953629722](https://github.com/2AMLogic/gf180-torchsynth/actions/runs/49953629722) (`schedule`, 2026-12-17 01:47:03Z) | `18c471c` | [49953660805](https://github.com/2AMLogic/gf180-torchsynth/actions/runs/49953660805), 01:47:19Z to 02:01:27Z: contract 3.11/3.12/3.13 success | [49953681033](https://github.com/2AMLogic/gf180-torchsynth/actions/runs/49953681033), 01:47:28Z to 01:59:37Z: same 10 jobs, all success |
+
+`TB sim` has had ten jobs since `33d7856` (2026-12-07) added `sim-lanes-mix`
+and `sim-lanes-noise`.  Both one-shot producers ran, and
+`rtl-module-qualification` started two seconds (19:32:33Z) and three seconds
+(01:56:57Z) after `oneshot-whole-voice` finished.  `5d0754f` was the tip from
+2026-12-14T16:50:01Z to 2026-12-16T20:06:08Z and `18c471c` from then to
+2026-12-22T07:57:28Z; `actions/runs?head_sha=<sha>` lists exactly one `CI` and
+one `TB sim` run at each, both `workflow_dispatch` by `github-actions[bot]`,
+attempt 1, success.  All four are the dispatcher's runs; none was a manual
+dispatch.  The suites started 2 h 30 min and 5 h 41 min after their merges;
+the 2026-12-16 21:17Z slot in between produced no dispatcher run.
+
+*Unchanged-tip no-op: observed 18 times.*  Every other dispatcher run in the
+window reused both suites and named the earlier run at the same SHA.  The
+first ([49188245507](https://github.com/2AMLogic/gf180-torchsynth/actions/runs/49188245507),
+2026-12-14 00:55:48Z, tip `a8335ed`) named
+[48920138391](https://github.com/2AMLogic/gf180-torchsynth/actions/runs/48920138391)
+and [48920152827](https://github.com/2AMLogic/gf180-torchsynth/actions/runs/48920152827)
+(2026-12-12).  The last,
+[50668786666](https://github.com/2AMLogic/gf180-torchsynth/actions/runs/50668786666)
+(2026-12-20 19:20:03Z), logged (SHAs shortened):
+
+```
+selected main @ 18c471c4957c…
+ci.yml: reuse @ 18c471c4957c… (exact-SHA successful run) evidence/run: https://github.com/2AMLogic/gf180-torchsynth/actions/runs/49953660805 sha 18c471c4957c…
+tb-sim.yml: reuse @ 18c471c4957c… (exact-SHA successful run) evidence/run: https://github.com/2AMLogic/gf180-torchsynth/actions/runs/49953681033 sha 18c471c4957c…
+```
+
+Of the 20 dispatcher runs in the window, 18 reused both suites and 2 dispatched
+both; none chose `active`, mixed a reuse with a dispatch, re-selected after
+`main advanced`, or failed.  Each of the 36 `reuse` decisions names an earlier,
+successful run of the same workflow on `main` at the same SHA, and no other
+`CI` or `TB sim` run exists at those SHAs.
+
+*Main advancement in the window.*
+
+- *A new tip selected and dispatched: observed twice.*  `5d0754f` merged at
+  2026-12-14T16:50:01Z; the next dispatcher run, 19:19:02Z, selected it and
+  dispatched both suites.  `18c471c` merged at 2026-12-16T20:06:08Z; the next
+  dispatcher run, 2026-12-17T01:47:03Z, did the same.  The three dispatcher
+  runs in between reused the runs at `5d0754f`; none was relabelled as
+  evidence for `18c471c`.
+- *A started suite run outliving a newer tip: not observed.*  No merge landed
+  while a `CI` or `TB sim` run was in progress in this window.  The 14 cases
+  above stand.
+- *A newer main run waiting behind a started one: not observed.*  Of the 54
+  runs on `main`, none was cancelled, and none was created while an earlier
+  run of the same workflow on `main` was in progress; only Dependabot's
+  `dependabot-updates` runs overlapped each other (2026-12-14).  None of the
+  30 pull-request runs was cancelled either.
+
 ### Seven-day measurement
 
 Rollout: PR #293 merged as `1d7aba1` at 2026-10-13T16:23:27Z, and the forge
 registered the dispatcher at 16:23:29Z.  That is the effective rollout start,
 not the 2026-10-07 merge of the file (`9d2aa7a`).  The planned window, the
 seven complete UTC days 2026-10-14 to 2026-10-20, is **not measured**: its run
-records are gone.  Two later seven-day windows are measured with one method:
+records are gone.  Three later seven-day windows are measured with one method:
 
 - **A**, 2026-10-23 to 2026-10-29: the first seven complete days with records.
-- **B**, 2026-11-19 to 2026-11-25: the latest seven complete days.
+- **B**, 2026-11-19 to 2026-11-25: the latest seven complete days at the
+  2026-11-26 record.
+- **C**, 2026-12-14 to 2026-12-20: the substitute window accepted on 2026-12-21
+  (see the live-verification record above); measured 2026-12-27.
 
 Method.  The source is the GitHub REST API, not SigNoz.  A window is half-open
 on `created_at`, in UTC.  A job-minute is `completed_at − started_at`, summed
@@ -227,19 +300,19 @@ rounded up per job.  Main job-minutes cover the 13 small suites, the dispatched
 commits on `main` (`git log origin/main --first-parent`), which equal the
 distinct pushed SHAs.  Columns are rounded; totals are computed first.
 
-| Per day unless stated | Baseline (issue: SigNoz, 7 days to 2026-10-06) | Before rollout, same method (2026-09-28 to 09-30, 3 days) | A (2026-10-23 to 10-29) | B (2026-11-19 to 11-25) |
-|---|---|---|---|---|
-| Merges to `main` | 16 | 41 (13.7) | 18 (2.6) | 23 (3.3) |
-| `CI` runs on `main` | 16, on push | 41, on push | 13, dispatched | 9, dispatched |
-| `CI` job-min | 609 | 407 | 147 | 104 |
-| `TB sim` runs on `main` | 16, on push | 41, on push | 14, dispatched | 9, dispatched |
-| `TB sim` job-min | 913 | 402 | 157 | 105 |
-| 13 small suites, job-min | about 210 | 175 | 46 | 60 |
-| Dispatcher and Dependabot, job-min | not stated | 0 | 1.7 | 1.3 |
-| **Main job-min** | **1,721** | **984** | **351** | **270** |
-| PR job-min | about 830 | 649 | 598 | 666 |
-| Job-min per `CI` run, per `TB sim` run | 38, 57 | 30, 29 | 79, 78 | 81, 82 |
-| Dispatcher runs, of 8 cron slots a day | not stated | not scheduled | 27 of 56 | 19 of 56 |
+| Per day unless stated | Baseline (issue: SigNoz, 7 days to 2026-10-06) | Before rollout, same method (2026-09-28 to 09-30, 3 days) | A (2026-10-23 to 10-29) | B (2026-11-19 to 11-25) | C (2026-12-14 to 12-20) |
+|---|---|---|---|---|---|
+| Merges to `main` | 16 | 41 (13.7) | 18 (2.6) | 23 (3.3) | 2 (0.3) |
+| `CI` runs on `main` | 16, on push | 41, on push | 13, dispatched | 9, dispatched | 2, dispatched |
+| `CI` job-min | 609 | 407 | 147 | 104 | 9 |
+| `TB sim` runs on `main` | 16, on push | 41, on push | 14, dispatched | 9, dispatched | 2, dispatched |
+| `TB sim` job-min | 913 | 402 | 157 | 105 | 18 |
+| 13 small suites, job-min | about 210 | 175 | 46 | 60 | 5 |
+| Dispatcher and Dependabot, job-min | not stated | 0 | 1.7 | 1.3 | 1.2 |
+| **Main job-min** | **1,721** | **984** | **351** | **270** | **33** |
+| PR job-min | about 830 | 649 | 598 | 666 | 34 |
+| Job-min per `CI` run, per `TB sim` run | 38, 57 | 30, 29 | 79, 78 | 81, 82 | 33, 62 |
+| Dispatcher runs, of 8 cron slots a day | not stated | not scheduled | 27 of 56 | 19 of 56 | 20 of 56 |
 
 The before-rollout column includes 2026-09-29 and 09-30, the baseline window's
 days that still have records, plus 09-28 for sample size.
@@ -248,8 +321,9 @@ Outcomes on `main`.  A: 291 runs, 288 success, 3 failure, 0 cancelled.  The
 failures are the two `TB sim` runs at `9db7231` above and dispatcher run
 [40931255953](https://github.com/2AMLogic/gf180-torchsynth/actions/runs/40931255953)
 (2026-10-29T18:29:14Z), whose job failed after one second; its log has expired,
-so the cause is not recorded.  B: 339 runs, all success.  Pull-request runs:
-A, 352 success and 8 failure; B, 415 success, 1 failure and 4 cancelled.
+so the cause is not recorded.  B: 339 runs, all success.  C: 54 runs, all
+success.  Pull-request runs: A, 352 success and 8 failure; B, 415 success, 1
+failure and 4 cancelled; C, 28 success and 2 failure.
 
 Comparison with the baseline.
 
@@ -278,6 +352,40 @@ Comparison with the baseline.
   change pull-request runs.
 - Rounded up per job instead, main is 404 (A), 331 (B) and 1,268 (before the
   rollout) job-min/day.
+
+Window C, the substitute window:
+
+- Two merges landed in the week, both Loom resyncs (`5d0754f`, `18c471c`),
+  against 16 a day in the baseline.  Main job-min/day is 33, 98% below 1,721,
+  for that reason; the −48% forecast assumed 16 merges a day and has nothing
+  to measure against here.
+- Like for like: at the old push trigger the two merges would have run two
+  `CI` and two `TB sim` runs, 189.6 job-min at the measured cost, or 229
+  job-min with the small suites and Dependabot, 32.8 a day.  33.5 a day was
+  measured.  The difference, 4.9 job-min in the week, is the dispatcher's own
+  job-minutes, so the policy saved nothing in this window: no merge landed
+  between two dispatcher runs, so there was nothing to batch.
+- What the reuse rule did avoid is suite runs at unchanged tips.  Without it,
+  20 dispatcher runs would have meant 20 pairs at this window's cost, about 95
+  job-min a pair; the 18 no-ops avoided about 1,700 job-min.  That is
+  arithmetic, not a measurement.
+- A pair cost 95 job-min (33 and 62), against 157 (A) and 162 (B).  The suites
+  changed in between: `33d7856` (2026-12-07) parallelised the contract tests,
+  the engine sim lanes and the whole-voice runner, and `TB sim` went from 8 to
+  10 jobs.  How much of the fall is that commit and how much runner speed was
+  not measured.
+- The cron produced 20 dispatcher runs in 56 slots, 3 to 178 minutes after the
+  most recent preceding slot (median 67).  The longest stretches without a
+  run were 20 h 07 min (2026-12-14 19:19Z to 2026-12-15 15:26Z), 18 h 23 min
+  (2026-12-14 00:55Z to 19:19Z) and 17 h 09 min (2026-12-15 15:26Z to
+  2026-12-16 08:35Z).
+- Main job-min per merge is 117, but with two merges that number says little.
+- PR job-min/day is 34: only two Dependabot pull requests ran, 30 runs.  Two
+  failed, both on Dependabot head `be1e2b2`: `CI`
+  [49306118874](https://github.com/2AMLogic/gf180-torchsynth/actions/runs/49306118874)
+  (`contract (3.11)`) and `Reference scalar sentinel`
+  [49306118750](https://github.com/2AMLogic/gf180-torchsynth/actions/runs/49306118750).
+- Rounded up per job instead, main is 42 job-min/day.
 
 The forecast is therefore neither confirmed nor refuted at its own
 assumptions, and the drop against the baseline is mostly a change in workload.
