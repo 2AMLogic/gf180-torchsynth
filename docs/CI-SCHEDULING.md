@@ -235,8 +235,11 @@ and `sim-lanes-noise`.  Both one-shot producers ran, and
 2026-12-22T07:57:28Z; `actions/runs?head_sha=<sha>` lists exactly one `CI` and
 one `TB sim` run at each, both `workflow_dispatch` by `github-actions[bot]`,
 attempt 1, success.  All four are the dispatcher's runs; none was a manual
-dispatch.  The suites started 2 h 30 min and 5 h 41 min after their merges;
-the 2026-12-16 21:17Z slot in between produced no dispatcher run.
+dispatch.  The suites started 2 h 30 min and 5 h 41 min after their merges.
+The last dispatcher run before the second merge was at
+[2026-12-16 19:27:41Z](https://github.com/2AMLogic/gf180-torchsynth/actions/runs/49884624344).
+Both the 21:17Z and 00:17Z cron times passed before the next recorded run at
+2026-12-17 01:47:03Z.  Its trigger slot is unknown.
 
 *Unchanged-tip no-op: observed 18 times.*  Every other dispatcher run in the
 window reused both suites and named the earlier run at the same SHA.  The
@@ -362,9 +365,10 @@ Window C, the substitute window:
 - Like for like: at the old push trigger the two merges would have run two
   `CI` and two `TB sim` runs, 189.6 job-min at the measured cost, or 229
   job-min with the small suites and Dependabot, 32.8 a day.  33.5 a day was
-  measured.  The difference, 4.9 job-min in the week, is the dispatcher's own
-  job-minutes, so the policy saved nothing in this window: no merge landed
-  between two dispatcher runs, so there was nothing to batch.
+  measured.  Each merge landed in a separate interval between dispatcher
+  runs (Dec 14 00:55Z to 19:19Z, and Dec 16 19:27Z to Dec 17 01:47Z).
+  Both suites ran once per merge, so batching saved no suite runs and the
+  dispatcher added 4.87 job-min for the week.
 - What the reuse rule did avoid is suite runs at unchanged tips.  Without it,
   20 dispatcher runs would have meant 20 pairs at this window's cost, about 95
   job-min a pair; the 18 no-ops avoided about 1,700 job-min.  That is
