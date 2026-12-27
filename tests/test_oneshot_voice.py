@@ -124,6 +124,52 @@ def clean_capture(expected):
     return capture
 
 
+class MidiSumKillNeedsAMidiSumMismatch(unittest.TestCase):
+    """#263: the trace-level kill must come from the MIDI word itself."""
+
+    AUX_COL = 3 + len(rv.VOICE_AUDIO_TRACES)
+    OTHER_COL = 3
+
+    def rows_for(self, midi_word=None):
+        """Comparator rows for a parsed capture with a clamp-count
+        difference and an x in one unrelated audio column."""
+
+        expected = synthetic_expected()
+        expected["ops"][("V1", 1)][5] = 3  # a measured clamp count
+        capture = clean_capture(expected)
+        capture["ops"][("V1", 1)][5] += 1
+        capture["audio1"][0][self.OTHER_COL] = "x"
+        if midi_word is not None:
+            capture["audio1"][1][self.AUX_COL] = midi_word
+        with tempfile.TemporaryDirectory(prefix="voice-kill-") as tmp:
+            path = Path(tmp) / "run0_audiocap.txt"
+            path.write_text("".join(
+                " ".join(str(v) for v in row) + "\n"
+                for row in capture["audio1"]), encoding="utf-8")
+            capture["audio1"] = rv.voice_capture_rows(
+                path, "audiocap", self.AUX_COL + 1)
+        return expected, rv.voice_rows(capture, expected)
+
+    def test_unrelated_x_field_is_not_a_midi_sum_kill(self):
+        _, rows = self.rows_for()
+        self.assertEqual(
+            rv.voice_missing_kills(rows, rv.VOICE_PITCH_WIRE_KILLS),
+            ["vco_1.midi_sum[pass1]"])
+
+    def test_wrong_midi_word_is_a_localized_kill(self):
+        _, rows = self.rows_for(midi_word=-12345)
+        self.assertEqual(
+            rv.voice_missing_kills(rows, rv.VOICE_PITCH_WIRE_KILLS), [])
+        row = next(r for r in rows if r[0] == "vco_1.midi_sum[pass1]")
+        self.assertEqual((row[1], row[2], row[4]), (10_001, 1, -12345))
+
+    def test_a_short_trace_is_not_a_localized_kill(self):
+        rows = [("vco_1.midi_sum[pass1]", None, 0, 21, None)]
+        self.assertEqual(
+            rv.voice_missing_kills(rows, ("vco_1.midi_sum[pass1]",)),
+            ["vco_1.midi_sum[pass1]"])
+
+
 class ComparatorLocalizesFirstMismatch(unittest.TestCase):
     def test_clean_capture_has_no_rows(self):
         expected = synthetic_expected(full=True)
@@ -916,7 +962,9 @@ class CorruptCaptureIsInconclusiveNotAVerdict(unittest.TestCase):
         xrow = "1017239 2 2 0 0 0 0 0 x -39083 502598 0 0 0 0\n"
         rows = rv.voice_capture_rows(self._write(self.GOOD + xrow),
                                      "audiocap", 15)
-        self.assertEqual(rows[1], None)
+        self.assertIsNone(rows[1][8])
+        self.assertEqual(rows[1][:2], [1017239, 2])
+        self.assertEqual(rows[1][9], -39083)
 
     def test_blank_lines_are_skipped_rather_than_called_corrupt(self):
         rows = rv.voice_capture_rows(self._write("\n" + self.GOOD + "\n"),

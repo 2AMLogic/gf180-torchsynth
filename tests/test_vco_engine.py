@@ -595,6 +595,20 @@ class VcoCaptureIntegrityTest(unittest.TestCase):
         self.assertIsNone(cap["ops"][4])
         self.rt.vco_check_sim_log("TB-DONE 1\n", 1, self.dir)  # no raise
 
+    def test_x_midi_word_does_not_shift_or_blame_other_streams(self):
+        self.write_run("100 10 x\n200 20 8\n", walked=2)
+        cap = self.rt.vco_read_captures(self.dir, 1, 2)[0]
+        self.assertEqual(cap["vco"], [100, 200])
+        self.assertEqual(cap["phase"], [10, 20])
+        self.assertEqual(cap["midi"], [None, 8])
+        case = {"mirror": {"vco": [100, 200], "phase": [10, 20],
+                           "midi": [7, 8]}}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertFalse(
+                sys.modules["lane_vco"].vco_check_case(cap, case, "x-midi"))
+        self.assertIn("vco_1.midi_sum[0]", out.getvalue())
+
     def test_readmemh_failure_in_log_is_integrity_error(self):
         # Issue #277's x-state rows came WITH this line: the lut never
         # loaded, so the x rows are a harness fault, not an RTL verdict.

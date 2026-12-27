@@ -636,15 +636,14 @@ def vco_read_captures(workdir: Path, runs: int, expected_walk: int) -> list:
             if len(fields) != VCO_CAPTURE_FIELDS:
                 raise corrupt(cap_path, number, line, VCO_CAPTURE_FIELDS,
                               text)
-            v_word, p_word, m_word = fields
-            try:
-                vco_words.append(int(v_word))
-                phase_words.append(int(p_word))
-                midi_words.append(int(m_word))
-            except ValueError:
-                vco_words.append(None)  # an x-state emission: a mismatch
-                phase_words.append(None)
-                midi_words.append(None)
+            # One sample per stream per row, each field on its own: an
+            # x-state word is a mismatch of that stream only.
+            for words, field in zip((vco_words, phase_words, midi_words),
+                                    fields):
+                try:
+                    words.append(int(field))
+                except ValueError:
+                    words.append(None)  # an x-state emission: a mismatch
         cycles_path = workdir / ("run%d_cycles.txt" % run)
         cycles_text = read(cycles_path).strip()
         try:

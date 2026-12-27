@@ -329,17 +329,19 @@ Re-qualification for this change:
   `vco_1.midi_sum` and requires `vco-pitch-wire-swap` to be killed by both
   that trace and the op counter.
 
-**No committed record yet establishes the changed engine.** A local
-`python3 tb/run_tb.py vco` (Icarus) run on the PR branch reported
-`SINE-VCO RUN PASSED`, with the lane's mutations DETECTED and
-`dropped-tuning-term` additionally localized on `vco_1.midi_sum[0]`. That run
-is reproducible from the command shown, but it is a local claim, not a
-committed record. The aggregate record this document describes (`--record`)
-is a generated CI artifact and is not committed. The committed whole-voice
-records (`sim/evidence/oneshot-whole-voice-*-v1.json`) predate this change and
-are stale against it. They must be regenerated on a landed commit that
-contains it before #73's qualification counts as re-established with committed
-evidence (`spec/ONESHOT-E2E.md`, "What is still open"). The aggregate lint
+**Standalone lane run.** The CI job `sim-lanes-vco` (`python3 tb/run_tb.py vco`,
+Icarus) on PR #275 at head `ac91576f2bc74950511864e76f8a6089fd46282d`
+reported `SINE-VCO RUN PASSED` with all mutations detected
+([job 161277529571](https://github.com/2AMLogic/gf180-torchsynth/actions/runs/52155944669/job/161277529571)).
+That is a CI log, not a committed record; the aggregate record this document
+describes (`--record`) is a generated CI artifact and is not committed.
+
+**Integrated evidence.** The three committed whole-voice records
+(`sim/evidence/oneshot-whole-voice-{regression,directed,full}-v1.json`) were
+regenerated at `cd678460b7954b3c9ef7211236cdb219d2f9ae27`, which contains this
+engine change, and each passes `tools/verify_oneshot_evidence.py
+--expect-head cd678460b7954b3c9ef7211236cdb219d2f9ae27 --require-reachable
+--default-branch-ref HEAD` (see `spec/ONESHOT-E2E.md`). The aggregate lint
 ledger was not re-baselined here (the ledger is pinned to CI's linter
 versions, see above).
 

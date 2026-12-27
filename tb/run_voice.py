@@ -962,11 +962,20 @@ class VoiceCaptureIntegrityError(Exception):
     """
 
 
+def _voice_capture_word(field: str):
+    try:
+        return int(field)
+    except ValueError:
+        return None   # an x-state emission: a mismatch in this column only
+
+
 def voice_capture_rows(path: Path, name: str, width: int) -> list:
     """Parse one capture file into fixed-width integer rows.
 
-    ``None`` stands for a row carrying an ``x``-state emission -- a genuine
-    mismatch, handled by the comparator. A row with the wrong *number* of
+    ``None`` stands for a *field* carrying an ``x``-state emission -- a
+    genuine mismatch, handled by the comparator against that column alone.
+    The row's other columns (cycle number included) are kept, so an ``x`` in
+    one trace is never credited as a mismatch of another. A row with the wrong *number* of
     fields is not a mismatch at all and raises
     :class:`VoiceCaptureIntegrityError`.
     """
@@ -991,10 +1000,7 @@ def voice_capture_rows(path: Path, name: str, width: int) -> list:
                    len(text.encode("utf-8")),
                    sum(1 for row in text.splitlines() if row.strip()))
             )
-        try:
-            out.append([int(f) for f in fields])
-        except ValueError:
-            out.append(None)   # an x-state emission: a mismatch
+        out.append([_voice_capture_word(f) for f in fields])
     return out
 
 
@@ -1048,11 +1054,12 @@ def voice_simulate(workdir: Path, runs: int, sources: dict = None) -> list:
             # the controller's pass boundary, so its pass_index stays 1.
             # The controller's own pass_index travels in column 2 and is
             # checked against the host's on full-length walks.
-            "audio1": [r for r in audio if r is None or r[1] == 1],
-            "audio2": [r for r in audio if r is not None and r[1] == 2],
-            "link1": [r for r in link if r is None or r[1] == 1],
-            "link2": [r for r in link if r is not None and r[1] == 2],
-            "out": [tuple(r) if r else (None, None) for r in rows("outcap", 2)],
+            # An x-state pass number stays in pass 1, where it is reported.
+            "audio1": [r for r in audio if r[1] in (1, None)],
+            "audio2": [r for r in audio if r[1] == 2],
+            "link1": [r for r in link if r[1] in (1, None)],
+            "link2": [r for r in link if r[1] == 2],
+            "out": [tuple(r) for r in rows("outcap", 2)],
         }
         status = (workdir / ("run%d_status.txt" % run)).read_text(
             encoding="utf-8").split()
@@ -1588,6 +1595,25 @@ def voice_run_replay_unit(ctx: dict, workdir: Path) -> dict:
     return {"ok": replay_ok}
 
 
+def voice_missing_kills(rows: list, required: tuple) -> list:
+    """The required kills that did NOT fire among ``voice_rows`` output.
+
+    Each entry of ``required`` is a trace-name prefix. An ``ops.*`` counter
+    row carries no position. A sample-trace row only counts when it is
+    localized to a captured cycle: a trace that merely ran short is not a
+    kill on that trace.
+    """
+
+    return [
+        needed for needed in required
+        if not any(
+            row[0].startswith(needed)
+            and (needed.startswith("ops.") or row[1] is not None)
+            for row in rows
+        )
+    ]
+
+
 def voice_run_mutant_unit(spec: dict, ctx: dict, workdir: Path,
                           expect_cache: dict) -> dict:
     """Stage 4 for one negative control: the planted RTL fault MUST be
@@ -1615,11 +1641,9 @@ def voice_run_mutant_unit(spec: dict, ctx: dict, workdir: Path,
     first_row = rows[0] if rows else None
     # ``require``: independent kills that must ALL fire (each a trace name
     # prefix among the mismatch rows), not merely the first one.
-    for needed in spec.get("require", ()):
-        if not any(row[0].startswith(needed) for row in rows):
-            print("VOICE FAILED: mutation %s not killed by %s"
-                  % (label, needed))
-            detected = False
+    for needed in voice_missing_kills(rows, spec.get("require", ())):
+        print("VOICE FAILED: mutation %s not killed by %s" % (label, needed))
+        detected = False
     if spec["localize"] is not None and detected:
         located = (first_row[0], first_row[2]) == spec["localize"]
         if not located:
