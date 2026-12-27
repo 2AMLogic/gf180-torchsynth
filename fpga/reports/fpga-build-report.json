@@ -4,7 +4,7 @@
       "decision_record": "DR-0013",
       "git_head": "feature/issue-80@4d650c122f4148112b7dad5b314545014923d17e-dirty"
     },
-    "baseline_report": "fpga/reports/fpga-build-report.json as committed by #80 (PR #375), read before this rebuild overwrote it",
+    "baseline_report": "db787c6e33f17d04978be090a5b3351254c8c684:fpga/reports/fpga-build-report.json",
     "drift": [],
     "fields_compared": [
       "synthesis_flat.raw_cell_types",
@@ -12,10 +12,19 @@
       "synthesis_per_engine_standalone",
       "engines_failed",
       "device",
+      "device_capacity",
       "yosys",
       "nextpnr_banner",
       "python_packages_in_build_venv",
-      "place_and_route.nextpnr_exit"
+      "clock_constraint_mhz",
+      "warnings",
+      "place_and_route.nextpnr_exit",
+      "place_and_route.utilisation_lines",
+      "place_and_route.timing",
+      "place_and_route.warning_count",
+      "hashes_sha256.netlist_json",
+      "cycles",
+      "sim_cycle_check"
     ],
     "flat_cell_counts": {
       "CCU2C": {
@@ -59,7 +68,7 @@
         "rebuild": 212953
       }
     },
-    "nondeterminism_sources": "none observed: every compared field is byte-equal; toolchain pinned by fpga/requirements.txt and installed by build.sh env",
+    "nondeterminism_sources": "none observed across the compared measurements. Toolchain pinned by fpga/requirements.txt and installed by build.sh env",
     "rebuild": {
       "decision_record": "DR-0017",
       "git_head": "HEAD@6a2825c403c97abe98011b35b429b02fc29d4519-dirty"

@@ -93,8 +93,8 @@ published negative result, not a pass.
 
 **Outcome: the exact-sentinel simulation of the synthesized netlist is
 REFUSED with a measured reason — the pinned open flow ships no simulation
-model for the DSP primitive — and the clean-checkout rebuild reproduced
-every #80 number with zero drift.** Details and commands:
+model for the DSP primitive — and the clean-checkout rebuild matched the
+#80 resource counts, cycle results and shim netlist digest.** Details and commands:
 `reports/post-synth-sim.json` (the refusal record) and
 `reports/fpga-build-report.json` (`clean_checkout_rebuild`).
 
@@ -118,7 +118,7 @@ every #80 number with zero drift.** Details and commands:
   3.0 GB peak RSS**, then failed elaboration with `Unknown module type:
   MULT18X18D` at every one of the 378 DSP instances (rc 123).
 - **Verilator 5.050**: same failure independently —
-  `Cannot find file containing module: 'MULT18X18D'` (rc 1, **81.7 s /
+  `Cannot find file containing module: 'MULT18X18D'` (rc 1, **82.5 s /
   9.2 GB peak RSS**, error limit 50).
 - The gap is the toolchain's, not a missing file: the pinned
   yowasp-yosys 0.70 `share/ecp5` simulation library provides behavioral
@@ -138,28 +138,35 @@ every #80 number with zero drift.** Details and commands:
 
 ### Clean-checkout rebuild (reproducibility)
 
-A clean detached checkout of the rebinding commit (no working-tree
-changes) ran `fpga/build.sh env stage synth engines pnr synth_voice`,
-the RTL cycle check, `vsim` and `report`:
+The rebuild started in a clean detached checkout of
+`6a2825c403c97abe98011b35b429b02fc29d4519`. It ran
+`fpga/build.sh env stage synth engines pnr synth_voice`, the RTL cycle
+check, `vsim` and `report`. The reporter sampled
+Git status after `vsim` had written `fpga/reports/post-synth-sim.json`.
+That untracked output is the only entry in the rebuild's `git.porcelain`.
 
 - Every compared field is **identical** to the #80 report (verdict
   `identical`, zero drift): all flat cell counts, all per-engine counts,
-  `engines_failed`, device, yosys/nextpnr banners, venv package list, and
-  the pnr exit (`nextpnr exit code: 1`, same wasm abort at TRELLIS_COMB
-  400%). The **synthesized netlist JSON is byte-identical** to #80's
-  despite the three rebound files' comment edits, as is
-  `reports/cycle_check.txt`. Nondeterminism sources: none observed in any
-  reported number (the toolchain is pinned by `fpga/requirements.txt`);
-  the only run-to-run textual variance found is two cosmetic lines in
-  nextpnr's stderr (banner placement and one zero-count `DTR` row),
-  recorded by the differing `pnr_stderr_excerpt.txt`.
-- `fpga/scripts/rebuild_compare.py --check` re-runs the same comparison
-  between two committed reports and fails on any drift; the DR-0013 ->
-  DR-0017 rebind regenerated the report's hash bindings in the same
-  change (`build.sh`, `requirements.txt`, wrapper hashes moved; the
-  netlist and all staged `tb/sv` sources did not).
+  failed-engine list, device and clock settings, tool packages and warning
+  counts. Both runs produced the same packed utilization table (including
+  335,198 of 83,640 TRELLIS_COMB), nextpnr exit code 1 and empty timing
+  results. Both reports identify nextpnr by package version and record
+  a null version banner. The shim netlist SHA-256, the cycle schedule and
+  the RTL cycle-check output match exactly. The bounded stderr excerpts
+  differ by two lines. A preparation banner appears at the start of the
+  rebuild excerpt and pushes the zero-count `DTR` row past its cutoff.
+- The report generator reads the #80 baseline from commit
+  `db787c6e33f17d04978be090a5b3351254c8c684`. The `--check` command
+  below repeats the comparison using that commit and the rebuilt report.
+  The DR-0013 to DR-0017 rebind changed the hashes of `build.sh`,
+  `requirements.txt` and the wrapper. The netlist and all staged `tb/sv`
+  source hashes match across the rebind.
 - `reports/stat_voice_top.txt` / the report's `synthesis_voice_top` block
   carry the new netlist's own stat.
+
+Each new sentinel attempt writes its inputs, timing logs and captures to
+a fresh directory under `fpga/build/out/vsim/`. A successful `vvp` exit
+and a complete capture set from that attempt are required for comparison.
 
 ### DR-0010 assumptions vs the inferred mapping
 
@@ -194,7 +201,7 @@ the RTL cycle check, `vsim` and `report`:
   evidence. The ADSR loop-rewrite synthesized-netlist equivalence caveat
   (DR-0017 D3.4) is **still open**.
 - The #80 build ran once in a dirty working tree; #374's clean-checkout
-  rebuild (see above) reproduced every reported number with zero drift
+  rebuild (see above) reproduced the compared measurements with zero drift
   and is bound into the regenerated `reports/fpga-build-report.json`
   (`clean_checkout_rebuild`).
 - The report's `git.head` fields describe the tree each build actually ran
@@ -218,7 +225,7 @@ the RTL cycle check, `vsim` and `report`:
 | `scripts/yowasp_bigstack.py` | Runs YoWASP tools with a bigger wasm stack (workaround, see friction) |
 | `scripts/make_report.py` | Parses build outputs into `reports/` |
 | `scripts/run_postsynth_sentinel.py` | #374: netlist/model inventories + the named exact-sentinel attempt; writes `reports/post-synth-sim.json` (verdict or committed refusal) |
-| `scripts/rebuild_compare.py` | #374: report-vs-report comparison; `--check` fails on any resource-count drift |
+| `scripts/rebuild_compare.py` | Checks the rebuild against #80 across synthesis, packing, cycles and the shim netlist digest |
 | `build.sh` | `env stage synth engines pnr synth_voice vsim report` stages |
 | `requirements.txt` | Pinned throwaway toolchain (installed only into `build/venv`) |
 | `tb/tb_fpga_cycles.sv` | Shim schedule / cycle-count check (RTL level) |
@@ -231,9 +238,16 @@ the RTL cycle check, `vsim` and `report`:
 fpga/build.sh            # all stages; needs uv and network for the first `env`
 fpga/build.sh synth      # flat synthesis only (~15 min, single job; host-dependent)
 fpga/build.sh synth_voice  # whole-voice post-synthesis netlist (#374)
+```
+
+To verify the committed rebuild without running the FPGA tools, use a Git
+checkout containing the original #80 report commit.
+
+```sh
+mkdir -p fpga/build
+git show db787c6e33f17d04978be090a5b3351254c8c684:fpga/reports/fpga-build-report.json > fpga/build/issue-80-report.json &&
 python3 fpga/scripts/rebuild_compare.py \
-  fpga/reports/fpga-build-report.json fpga/reports/fpga-build-report.json \
-  --check   # the drift gate (identical reports -> exit 0)
+  fpga/build/issue-80-report.json fpga/reports/fpga-build-report.json --check
 ```
 
 Single-threaded by design (one tool at a time). The pinned toolchain installs

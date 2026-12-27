@@ -48,6 +48,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -197,15 +198,8 @@ def sim_model_inventory(share_ecp5: Path) -> dict:
     return {"modules": dict(sorted(modules.items())), "files": scanned}
 
 
-def write_stimulus(root: Path, case_id: str, workdir: Path) -> dict:
-    """Derive + write the sentinel case exactly as the RTL lane does."""
-    sys.path.insert(0, str(root / "src"))
-    sys.path.insert(0, str(root / "tb"))
-    import run_voice as rv  # noqa: E402  (heavy; imported after path setup)
-
-    ctx = rv.voice_context("regression")
-    case = rv.voice_derive_case_cached(ctx, case_id)
-    workdir.mkdir(parents=True, exist_ok=True)
+def write_stimulus(rv, case: dict, case_id: str, workdir: Path) -> dict:
+    """Write the sentinel case exactly as the RTL lane does."""
     (workdir / "runs.txt").write_text("1\n", encoding="utf-8")
     rv.voice_write_case(workdir, 0, case)
     hashes = {p.name: sha(p) for p in sorted(workdir.glob("*.txt"))}
@@ -274,7 +268,11 @@ def main(argv=None) -> int:
     gaps = {c: inv["modules"].get(c, "absent from the simulation library")
             for c in instance_cells
             if inv["modules"].get(c, "absent") != "behavioral"}
-    workdir = out / "vsim"
+    # The bench opens fixed capture names in its cwd. Give each invocation
+    # its own directory, including retries after a timeout or failed launch.
+    attempts = out / "vsim"
+    attempts.mkdir(exist_ok=True)
+    workdir = Path(tempfile.mkdtemp(prefix="run-", dir=attempts))
     flat = write_flat_sim_library(share, workdir / "ecp5_cells_sim_flat.v")
     record["primitive_models"] = {
         "library": "yowasp-yosys (pinned) share/ecp5",
@@ -290,8 +288,12 @@ def main(argv=None) -> int:
         "gap": gaps,
     }
 
-    workdir = out / "vsim"
-    record["sentinel"] = write_stimulus(root, args.case, workdir)
+    sys.path.insert(0, str(root / "src"))
+    sys.path.insert(0, str(root / "tb"))
+    import run_voice as rv
+
+    case = rv.voice_derive_case_cached(rv.voice_context("regression"), args.case)
+    record["sentinel"] = write_stimulus(rv, case, args.case, workdir)
     record["sentinel"]["vector_files_sha256"] = {
         name: sha(root / rel) for name, rel in
         (("fixed_voice_golden", SENTINEL_VECTOR),
@@ -307,7 +309,7 @@ def main(argv=None) -> int:
     iv_cmd = ["iverilog", "-g2012", "-o", str(vvp)] + \
         [str(f) for f in files]
     iv = run_timed(iv_cmd, cwd=workdir, timeout=args.compile_timeout,
-                   log=out / "vsim_iverilog.time")
+                   log=workdir / "vsim_iverilog.time")
     iv_version = "not installed"
     if shutil.which("iverilog"):
         probe = subprocess.run(["iverilog", "-V"], capture_output=True,
@@ -332,46 +334,17 @@ def main(argv=None) -> int:
                "; ".join("%s: %s" % kv for kv in sorted(gaps.items())),
                ", ".join(sorted(unknown_iv)) or "nothing (see compile tail)"))
 
-    sim = None
     if iv["rc"] == 0 and not iv["timed_out"]:
         # Elaboration succeeded against the toolchain's own models: run the
         # sentinel under its own cap and compare sample-exactly.
         vvp_cmd = ["vvp", "-n", vvp.name]
         sim = run_timed(vvp_cmd, cwd=workdir, timeout=args.sim_timeout,
-                        log=out / "vsim_vvp.time")
+                        log=workdir / "vsim_vvp.time")
         record["simulators_considered"]["iverilog"]["simulate"] = dict(
             sim, command=" ".join(vvp_cmd))
-        sys.path.insert(0, str(root / "src"))
-        sys.path.insert(0, str(root / "tb"))
-        import run_voice as rv
-        ctx = rv.voice_context("regression")
-        case = rv.voice_derive_case_cached(ctx, args.case)
-        expected = rv.voice_expected(case, rv.AUDIO_SAMPLES)
-        capture = _captures(workdir, rv)
-        rows = rv.voice_rows(capture, expected)
-        counts = (len(capture["ctl"]), len(capture["audio1"]),
-                  len(capture["audio2"]), len(capture["out"]))
-        record["sentinel"]["observed_counts_ctl_a1_a2_out"] = list(counts)
-        record["sentinel"]["mismatches"] = [str(r) for r in rows[:20]]
-        record["sentinel"]["mismatch_count"] = len(rows)
-        if sim["timed_out"]:
-            cycles = _cycles_observed(workdir)
-            rate = cycles / sim["elapsed_s"] if sim["elapsed_s"] else None
-            reasons.append(
-                "simulation time: %d of ~%d clip cycles in %.1f s (%.1f "
-                "cycles/s) extrapolates to ~%.0f s (%.1f days) for one clip"
-                % (cycles, CLIP_CYCLES, sim["elapsed_s"], rate,
-                   CLIP_CYCLES / rate if rate else float("inf"),
-                   CLIP_CYCLES / rate / 86400 if rate else float("inf")))
-        elif counts == (rv.CONTROL_SAMPLES, rv.AUDIO_SAMPLES,
-                        rv.AUDIO_SAMPLES, rv.AUDIO_SAMPLES) and not rows:
-            record["verdict"] = "passed"
-            record["reason"] = ("named sentinel %s reproduced sample-exactly"
-                                " on the post-synthesis netlist" % args.case)
-        else:
-            record["verdict"] = "mismatch"
-            record["reason"] = ("netlist disagreed with the fixed model "
-                                "(see sentinel.mismatches)")
+        record["verdict"], record["reason"] = simulation_result(
+            sim, workdir, rv, case, record["sentinel"])
+        reasons.append(record["reason"])
     elif iv["timed_out"]:
         reasons.append(
             "compile time: iverilog did not elaborate the %d-cell netlist "
@@ -390,7 +363,7 @@ def main(argv=None) -> int:
                    "--top-module", "tb"] + [str(f) for f in files]
         ver = run_timed(ver_cmd, cwd=workdir,
                         timeout=args.verilator_timeout,
-                        log=out / "vsim_verilator.time")
+                        log=workdir / "vsim_verilator.time")
         record["simulators_considered"]["verilator"] = {
             "version": subprocess.run(["verilator", "--version"],
                                       capture_output=True,
@@ -435,27 +408,54 @@ def main(argv=None) -> int:
     return 0
 
 
+def simulation_result(sim, workdir, rv, case, sentinel):
+    """Compare this attempt's captures only after vvp finished successfully."""
+    if sim["timed_out"]:
+        cycles = _cycles_observed(workdir)
+        elapsed = sim["elapsed_s"]
+        reason = f"simulation timed out after {elapsed} s"
+        if cycles and elapsed:
+            reason += (f" at {cycles} observed cycles"
+                       f" (estimated {CLIP_CYCLES * elapsed / cycles:.0f} s per clip)")
+        return "refused", reason
+    if sim["rc"] != 0:
+        return "inconclusive", (f"vvp failed (rc={sim['rc']}). "
+                                "See simulators_considered.iverilog.simulate")
+
+    missing = [f"run0_{name}.txt" for name in rv.VOICE_ARTIFACTS
+               if not (workdir / f"run0_{name}.txt").is_file()]
+    if missing:
+        return "inconclusive", "vvp omitted capture files: " + ", ".join(missing)
+    try:
+        capture = _captures(workdir, rv)
+    except (OSError, ValueError, IndexError, rv.VoiceCaptureIntegrityError) as exc:
+        return "inconclusive", f"could not read vvp captures: {exc}"
+
+    expected = rv.voice_expected(case, rv.AUDIO_SAMPLES)
+    rows = rv.voice_rows(capture, expected)
+    counts = [len(capture[k]) for k in ("ctl", "audio1", "audio2", "out")]
+    sentinel.update(observed_counts_ctl_a1_a2_out=counts,
+                    mismatches=[str(r) for r in rows[:20]], mismatch_count=len(rows))
+    if counts != [rv.CONTROL_SAMPLES] + [rv.AUDIO_SAMPLES] * 3 or rows:
+        return "mismatch", "netlist disagreed with the fixed model (see sentinel)"
+    return "passed", (f"named sentinel {sentinel['case']} reproduced sample-exactly"
+                      " on the post-synthesis netlist")
+
+
 def _captures(workdir: Path, rv) -> dict:
     """Read one run's captures from workdir via the lane's own readers."""
+    audio = rv.voice_capture_rows(workdir / "run0_audiocap.txt", "audiocap", 15)
+    link = rv.voice_capture_rows(workdir / "run0_linkcap.txt", "linkcap", 3)
     return {
         "ctl": rv.voice_capture_rows(workdir / "run0_ctlcap.txt", "ctlcap", 16),
-        "audio1": [r for r in rv.voice_capture_rows(
-            workdir / "run0_audiocap.txt", "audiocap", 15)
-            if r is None or r[1] == 1],
-        "audio2": [r for r in rv.voice_capture_rows(
-            workdir / "run0_audiocap.txt", "audiocap", 15)
-            if r is not None and r[1] == 2],
-        "link1": [r for r in rv.voice_capture_rows(
-            workdir / "run0_linkcap.txt", "linkcap", 3)
-            if r is None or r[1] == 1],
-        "link2": [r for r in rv.voice_capture_rows(
-            workdir / "run0_linkcap.txt", "linkcap", 3)
-            if r is not None and r[1] == 2],
+        "audio1": [r for r in audio if r is None or r[1] == 1],
+        "audio2": [r for r in audio if r is not None and r[1] == 2],
+        "link1": [r for r in link if r is None or r[1] == 1],
+        "link2": [r for r in link if r is not None and r[1] == 2],
         "out": [tuple(r) if r else (None, None) for r in
                 rv.voice_capture_rows(workdir / "run0_outcap.txt", "outcap", 2)],
         "status": [int(v) if v.lstrip("-").isdigit() else None for v in
-                   (workdir / "run0_status.txt").read_text().split()]
-        if (workdir / "run0_status.txt").is_file() else [],
+                   (workdir / "run0_status.txt").read_text().split()],
         "ops": _ops(workdir / "run0_ops.txt"),
     }
 
@@ -464,8 +464,6 @@ def _ops(path: Path) -> dict:
     """The bench's labeled op counters, parsed exactly as voice_simulate."""
 
     ops = {}
-    if not path.is_file():
-        return ops
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
@@ -484,9 +482,10 @@ def _ops(path: Path) -> dict:
 
 
 def _cycles_observed(workdir: Path) -> int:
+    # Column zero of ctlcap is a control tick. Only the audio, link and
+    # output captures carry the bench's cycle counter.
     cycles = 0
-    for name, col in (("run0_ctlcap.txt", 0), ("run0_audiocap.txt", 0),
-                      ("run0_outcap.txt", 0)):
+    for name in ("run0_audiocap.txt", "run0_linkcap.txt", "run0_outcap.txt"):
         p = workdir / name
         if not p.is_file():
             continue
@@ -494,7 +493,7 @@ def _cycles_observed(workdir: Path) -> int:
             fields = line.split()
             if fields:
                 try:
-                    cycles = max(cycles, int(fields[col]))
+                    cycles = max(cycles, int(fields[0]))
                 except ValueError:
                     pass
     return cycles

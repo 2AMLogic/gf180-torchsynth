@@ -4,12 +4,9 @@ rebuild check (DR-0017).
 
     rebuild_compare.py BASELINE_REPORT NEW_REPORT [--out JSON] [--check]
 
-Compares exactly what the rebuild acceptance criterion names: the flat
-synthesis resource counts (every raw cell type plus the summary table), the
-per-engine standalone counts, the failed-engine list, the pinned tool
-identity (yosys/nextpnr banners and the build-venv package list), the device
-string and the pnr exit code. Anything absent in the new report is drift,
-not "not run" -- a rebuild that did not reach a stage did not reproduce it.
+Checks the #80 synthesis and packing measurements, tool and device settings,
+shim netlist digest, cycle schedule and RTL cycle-check output. Missing
+measurements count as drift.
 
 ``--check`` is the check-only drift gate: exit ``0`` only when every compared
 field is identical, ``1`` on any drift, ``2`` on a usage/parse error. It
@@ -23,24 +20,33 @@ absorbed.
 """
 import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 
+ISSUE_80_REPORT = ("db787c6e33f17d04978be090a5b3351254c8c684:"
+                   "fpga/reports/fpga-build-report.json")
 
-def _cells(report: dict) -> dict:
-    return dict(report.get("synthesis_flat", {}).get("raw_cell_types", {}))
+COUNT_TABLES = {
+    "synthesis_flat.raw_cell_types": "flat_cell",
+    "synthesis_flat.cells": "summary",
+    "synthesis_per_engine_standalone": "engine",
+}
+FIELDS_COMPARED = (
+    *COUNT_TABLES, "engines_failed", "device", "device_capacity", "yosys",
+    "nextpnr_banner", "python_packages_in_build_venv", "clock_constraint_mhz",
+    "warnings", "place_and_route.nextpnr_exit", "place_and_route.utilisation_lines",
+    "place_and_route.timing", "place_and_route.warning_count",
+    "hashes_sha256.netlist_json", "cycles", "sim_cycle_check",
+)
 
 
-def _summary(report: dict) -> dict:
-    return dict(report.get("synthesis_flat", {}).get("cells", {}))
-
-
-def _engines(report: dict) -> dict:
-    return {
-        name: {k: v for k, v in tab.items() if k != "total_for_instances"}
-        for name, tab in report.get("synthesis_per_engine_standalone",
-                                    {}).items()
-    }
+def _field(value, path, default=None):
+    for key in path.split("."):
+        if not isinstance(value, dict) or key not in value:
+            return default
+        value = value[key]
+    return value
 
 
 def _head(report: dict) -> str:
@@ -64,43 +70,49 @@ def compare_reports(baseline: dict, new: dict) -> dict:
             elif b != c:
                 drift.append("%s:%s" % (kind, key))
 
-    num_block("flat_cell", _cells(baseline), _cells(new))
-    num_block("summary", _summary(baseline), _summary(new))
-    num_block("engine", _engines(baseline), _engines(new))
-    for field in ("engines_failed", "device", "yosys", "nextpnr_banner",
-                  "python_packages_in_build_venv"):
-        if baseline.get(field) != new.get(field):
+    missing = object()
+    for field in FIELDS_COMPARED:
+        old = _field(baseline, field, missing)
+        current = _field(new, field, missing)
+        if old is missing or current is missing:
             drift.append(field)
-    b_pnr = baseline.get("place_and_route", {}).get("nextpnr_exit")
-    n_pnr = new.get("place_and_route", {}).get("nextpnr_exit")
-    if b_pnr != n_pnr:
-        drift.append("place_and_route.nextpnr_exit")
+        elif field in COUNT_TABLES:
+            if isinstance(old, dict) and isinstance(current, dict):
+                num_block(COUNT_TABLES[field], old, current)
+            else:
+                drift.append(field)
+        # Neither historical log contains a nextpnr version banner. Both
+        # reports record null there and identify nextpnr in the package list.
+        elif old != current or (field != "nextpnr_banner" and old in (None, "not run")):
+            drift.append(field)
 
+    old_cells = _field(baseline, "synthesis_flat.raw_cell_types") or {}
+    new_cells = _field(new, "synthesis_flat.raw_cell_types") or {}
     return {
         "baseline": {"git_head": _head(baseline),
                      "decision_record": baseline.get("decision_record")},
         "rebuild": {"git_head": _head(new),
                     "decision_record": new.get("decision_record")},
         "flat_cell_counts": {
-            key: {"baseline": _cells(baseline).get(key),
-                  "rebuild": _cells(new).get(key)}
-            for key in sorted(set(_cells(baseline)) | set(_cells(new)))
-        },
-        "fields_compared": ["synthesis_flat.raw_cell_types",
-                            "synthesis_flat.cells",
-                            "synthesis_per_engine_standalone",
-                            "engines_failed", "device", "yosys",
-                            "nextpnr_banner",
-                            "python_packages_in_build_venv",
-                            "place_and_route.nextpnr_exit"],
+            key: {"baseline": old_cells.get(key), "rebuild": new_cells.get(key)}
+            for key in sorted(set(old_cells) | set(new_cells))
+        } if isinstance(old_cells, dict) and isinstance(new_cells, dict) else {},
+        "fields_compared": list(FIELDS_COMPARED),
         "drift": drift,
         "verdict": "identical" if not drift else "drift",
         "nondeterminism_sources": (
-            "none observed: every compared field is byte-equal; toolchain "
+            "none observed across the compared measurements. Toolchain "
             "pinned by fpga/requirements.txt and installed by build.sh env"
             if not drift else
             "see drift list; quantify before reusing any #80 number"),
     }
+
+
+def compare_issue80_rebuild(root: Path, report: dict) -> dict:
+    """Read the original #80 report from git, independently of the output tree."""
+    baseline = subprocess.check_output(["git", "show", ISSUE_80_REPORT], cwd=root)
+    return dict(compare_reports(json.loads(baseline), report),
+                baseline_report=ISSUE_80_REPORT, rebuild_issue=374)
 
 
 def main(argv=None) -> int:

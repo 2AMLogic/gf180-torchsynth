@@ -3,7 +3,8 @@
 
 Usage: make_report.py ROOT OUT_DIR SRC_DIR REPORT_DIR FREQ_MHZ
 
-Reads only files the build produced. Anything absent is recorded as
+Reads build outputs and compares them with the #80 report pinned in git.
+Anything absent from the build is recorded as
 ``null`` / "not run"; nothing is inferred. Writes
 ``fpga-build-report.json`` (machine readable) and copies small logs.
 """
@@ -16,7 +17,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from rebuild_compare import compare_reports  # noqa: E402
+from rebuild_compare import compare_issue80_rebuild  # noqa: E402
 
 ROOT, OUT, SRC, REP = (Path(a).resolve() for a in sys.argv[1:5])
 FREQ = float(sys.argv[5])
@@ -88,16 +89,6 @@ def main():
     report = {"issue": 80, "decision_record": "DR-0017",
               "clock_constraint_mhz": FREQ,
               "device": "LFE5U-85F CABGA381 speed 6 (nextpnr --85k)"}
-    # #374: when this run is the clean-checkout rebuild, the previously
-    # committed report is still on disk here -- read it BEFORE this script
-    # overwrites it, and embed what reproduced and what drifted.
-    baseline_path = REP / "fpga-build-report.json"
-    baseline = None
-    if baseline_path.is_file():
-        try:
-            baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
-        except ValueError:
-            baseline = None
     report["git"] = provenance()
     report["python_packages_in_build_venv"] = dist_versions()
     yl = read(OUT / "synth_flat.log")
@@ -211,13 +202,7 @@ def main():
     else:
         report["post_synth_sim"] = "not run"
 
-    if baseline is not None:
-        report["clean_checkout_rebuild"] = dict(
-            compare_reports(baseline, report),
-            baseline_report="fpga/reports/fpga-build-report.json as committed "
-                            "by #80 (PR #375), read before this rebuild "
-                            "overwrote it",
-            rebuild_issue=374)
+    report["clean_checkout_rebuild"] = compare_issue80_rebuild(ROOT, report)
 
     REP.mkdir(parents=True, exist_ok=True)
     (REP / "fpga-build-report.json").write_text(

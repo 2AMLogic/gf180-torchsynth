@@ -29,9 +29,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "fpga" / "scripts"))
 
-from rebuild_compare import compare_reports  # noqa: E402
+from rebuild_compare import (  # noqa: E402
+    ISSUE_80_REPORT,
+    compare_issue80_rebuild,
+    compare_reports,
+)
 from run_postsynth_sentinel import (  # noqa: E402
-    netlist_cells, sim_model_inventory,
+    netlist_cells,
+    sim_model_inventory,
 )
 
 REPORT = ROOT / "fpga/reports/fpga-build-report.json"
@@ -46,13 +51,20 @@ def _report(cells=None, head="a" * 40, engines=None):
         "git": {"branch": "b", "head": head, "dirty": False},
         "decision_record": "DR-0017",
         "device": "LFE5U-85F CABGA381 speed 6 (nextpnr --85k)",
+        "device_capacity": {"LUT4": 83640}, "clock_constraint_mhz": 25,
         "yosys": "Yosys 0.70", "nextpnr_banner": "nextpnr-ecp5 0.11",
         "python_packages_in_build_venv": ["yowasp-yosys==0.70.0.0.post1259"],
         "engines_failed": [],
         "synthesis_flat": {"raw_cell_types": cells or {"LUT4": 10},
                            "cells": {"LUT4": 10, "TRELLIS_FF": 2}},
         "synthesis_per_engine_standalone": engines or {},
-        "place_and_route": {"nextpnr_exit": "nextpnr exit code: 1"},
+        "place_and_route": {"nextpnr_exit": "nextpnr exit code: 1",
+                            "utilisation_lines": [{"resource": "LUT4", "used": 10}],
+                            "timing": [], "warning_count": 0},
+        "warnings": {"yosys_warning_lines_in_log": 1},
+        "hashes_sha256": {"netlist_json": "a" * 64},
+        "cycles": {"clip_cycles_start_to_done": 1418281},
+        "sim_cycle_check": "done=1 error=0",
     }
 
 
@@ -113,22 +125,53 @@ class TestCompareCLI(unittest.TestCase):
             self.assertIn("drift", self._run(base, drift).stdout)
 
     def test_check_mode_gates_the_committed_rebuild_report(self):
-        """Drifting the committed rebuild's own counts must fail --check."""
-        committed = json.loads(REPORT.read_text(encoding="utf-8"))
-        self.assertIn("clean_checkout_rebuild", committed,
-                      "committed report must be the #374 rebuild")
+        """Each lost measurement independently trips the gate against #80."""
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            same = tmp / "same.json"
-            drift = tmp / "drift.json"
-            same.write_text(json.dumps(committed))
-            committed["synthesis_flat"]["raw_cell_types"]["LUT4"] = (
-                committed["synthesis_flat"]["raw_cell_types"].get("LUT4", 0) + 1)
-            drift.write_text(json.dumps(committed))
-            self.assertEqual(
-                self._run(REPORT, same, "--check").returncode, 0)
-            self.assertEqual(
-                self._run(REPORT, drift, "--check").returncode, 1)
+            baseline = tmp / "issue-80.json"
+            baseline.write_bytes(subprocess.check_output(
+                ["git", "show", ISSUE_80_REPORT], cwd=ROOT))
+            result = self._run(baseline, REPORT, "--check")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            for path, value, field in (
+                (("cycles", "clip_cycles_start_to_done"), 0, "cycles"),
+                (("sim_cycle_check",), "not run", "sim_cycle_check"),
+                (("hashes_sha256", "netlist_json"), None, "hashes_sha256.netlist_json"),
+                (("place_and_route", "utilisation_lines", 0, "used"), 0,
+                 "place_and_route.utilisation_lines"),
+            ):
+                with self.subTest(path=path):
+                    report = json.loads(REPORT.read_bytes())
+                    block = report
+                    for key in path[:-1]:
+                        block = block[key]
+                    block[path[-1]] = value
+                    altered = tmp / "altered.json"
+                    altered.write_text(json.dumps(report))
+                    result = self._run(baseline, altered, "--check")
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertIn(field, result.stdout)
+
+    def test_report_stage_always_uses_issue_80_even_on_a_repeat(self):
+        # Exercise the actual reporter twice on missing build measurements.
+        # The second output would match the first if used as its own baseline.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "checkout"
+            subprocess.run(["git", "clone", "--quiet", "--shared", "--sparse",
+                            str(ROOT), str(root)], check=True)
+            build = root / "fpga/build"
+            (build / "venv/lib/python3/site-packages").mkdir(parents=True)
+            (root / "fpga/build.sh").write_bytes(BUILD_SH.read_bytes())
+            reports = root / "fpga/reports"
+            for _ in range(2):
+                subprocess.run([sys.executable, str(ROOT / "fpga/scripts/make_report.py"),
+                                str(root), str(build / "out"), str(build / "src"),
+                                str(reports), "25"], check=True, capture_output=True)
+                comparison = json.loads((reports / REPORT.name).read_bytes())[
+                    "clean_checkout_rebuild"]
+                self.assertEqual(comparison["baseline_report"], ISSUE_80_REPORT)
+                self.assertEqual(comparison["verdict"], "drift")
+                self.assertIn("sim_cycle_check", comparison["drift"])
 
 
 class TestSimModelInventory(unittest.TestCase):
@@ -212,6 +255,16 @@ class TestCommittedEvidence(unittest.TestCase):
         if record["verdict"] == "refused":
             self.assertTrue(record["not_attempted"])
 
+    def test_documented_verilator_duration_matches_the_elaboration_record(self):
+        record = json.loads(PSIM.read_bytes())
+        elapsed = record["simulators_considered"]["verilator"]["lint_elaborate"]["elapsed_s"]
+        for path in (ROOT / "fpga/README.md",
+                     ROOT / "spec/decision-records/0017-fpga-measurement-target.md"):
+            with self.subTest(path=path):
+                paragraphs = path.read_text(encoding="utf-8").split("\n\n")
+                self.assertTrue(any("Verilator" in p and f"{elapsed} s" in p
+                                    for p in paragraphs))
+
     def test_rebuilt_report_reproduces_and_records_the_baseline(self):
         report = json.loads(REPORT.read_text(encoding="utf-8"))
         rebuild = report.get("clean_checkout_rebuild")
@@ -224,6 +277,7 @@ class TestCommittedEvidence(unittest.TestCase):
                          "drift must be quantified in the record before "
                          "committing: %s" % rebuild["drift"])
         self.assertEqual(rebuild["rebuild_issue"], 374)
+        self.assertEqual(rebuild, compare_issue80_rebuild(ROOT, report))
         self.assertTrue(rebuild["baseline"]["git_head"].startswith(
             "feature/issue-80@"))
         self.assertEqual(report["post_synth_sim"]["verdict"],
