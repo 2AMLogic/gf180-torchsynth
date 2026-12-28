@@ -198,6 +198,19 @@ class LaneRegistryTest(unittest.TestCase):
                             self.assertNotEqual(before, after)
                     self.assertEqual(run_lanes.lane_identity("lfo"), identities["lfo"])
 
+    def test_editing_the_directed_fixture_invalidates_the_mix_record(self):
+        fixture = ROOT / "spec/reference/directed-voice-v1.json"
+        original_hash = run_lanes.sha256_file
+        edited_hash = hashlib.sha256(fixture.read_bytes() + b"\n").hexdigest()
+
+        def hash_with_edit(path):
+            return edited_hash if path == fixture else original_hash(path)
+
+        with mock.patch.object(run_lanes, "sha256_file", side_effect=hash_with_edit):
+            self.assertEqual(run_lanes.check_record(RECORD), [
+                "mix: vector_sha256 is stale against the tree",
+            ])
+
     def test_every_request_defines_the_cocotb_switch_and_a_toplevel(self):
         for lane in run_lanes.lanes_available():
             with self.subTest(lane=lane):
@@ -341,6 +354,20 @@ class LaneSelectionTest(unittest.TestCase):
                             require_tools.assert_not_called()
                         self.assertEqual(previous.read_text("utf-8"), "prior evidence")
 
+    def test_scoped_control_merge_preserves_the_full_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "report.json"
+            original = RECORD.read_bytes()
+            path.write_bytes(original)
+            with mock.patch.object(run_lanes, "require_tools"), mock.patch.object(
+                run_lanes, "run_klt"
+            ) as simulate, contextlib.redirect_stdout(io.StringIO()):
+                status = run_lanes.main(["negative-controls", "--lanes", "adsr",
+                                         "--out", tmp, "--merge", str(path)])
+            self.assertNotEqual(status, 0)
+            simulate.assert_not_called()
+            self.assertEqual(path.read_bytes(), original)
+
     def test_cleanup_refuses_unregistered_names_even_without_cli(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "runs"
@@ -425,6 +452,28 @@ class CommittedRecordTest(unittest.TestCase):
             self.assertEqual(run_lanes.check_record(path), [
                 "%s: missing native klt report" % lane["lane"],
             ])
+
+    def test_check_refuses_incomplete_duplicate_and_mismatched_controls(self):
+        record = json.loads(RECORD.read_text("utf-8"))
+        first, *others = record["negative_controls"]
+        invalid_lists = {
+            "missing": others,
+            "duplicate": [first, first, *others],
+            "undetected": [dict(first, detected=False), *others],
+            "passing": [dict(first, observed="pass"), *others],
+            "wrong mutation": [dict(first, mutation=others[0]["mutation"]), *others],
+            "wrong source": [dict(first, mutated_source=others[0]["mutated_source"]), *others],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "report.json"
+            for case, controls in invalid_lists.items():
+                with self.subTest(case=case):
+                    path.write_text(json.dumps(dict(record, negative_controls=controls)), "utf-8")
+                    with mock.patch.object(run_lanes, "grade_record") as grade:
+                        with contextlib.redirect_stdout(io.StringIO()):
+                            status = run_lanes.main(["check", str(path), "--grade"])
+                        self.assertEqual(status, 1)
+                        grade.assert_not_called()
 
     def test_record_declares_gaps_and_makes_no_synthesis_claim(self):
         record = json.loads(RECORD.read_text(encoding="utf-8"))
