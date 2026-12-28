@@ -27,12 +27,14 @@ Evidence rules (all must hold; anything else is *not* evidence):
   every matrix leg) with conclusion ``success`` -- a skipped required job or a
   missing producer is not a pass, and no other job may be non-successful.
 
-API, authentication and parse failures (including malformed run-list
-responses while observing a dispatch) raise ``SelectorError``; they are never
-inferred to be a cache hit or a "not yet visible" run.  The dispatcher itself is never evidence: it is a
-different workflow.  After dispatching, the resulting run's own ``head_sha`` is
-reported as authoritative for what executed; it is never relabelled as the
-selected SHA.
+API, authentication and parse failures (including a malformed dispatch
+response or a malformed record for a dispatched run) raise ``SelectorError``;
+they are never inferred to be a cache hit or a "not yet visible" run.  The
+dispatcher itself is never evidence: it is a different workflow.  Each dispatch
+is identified by the run ID GitHub returns for that POST (issue #616); the
+dispatcher never infers its run from the shared run list, where a concurrent
+manual dispatch could appear first.  That run's own ``head_sha`` is reported as
+authoritative for what executed; it is never relabelled as the selected SHA.
 
 Standard library only (runs on the stock runner python and in ci.yml).
 """
@@ -42,6 +44,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -84,7 +87,14 @@ SUITES: dict[str, dict[str, Any]] = {
 
 
 class SelectorError(RuntimeError):
-    """API/auth/parse failure: must surface as a failed step, never a hit."""
+    """API/auth/parse failure: must surface as a failed step, never a hit.
+
+    ``status`` is the HTTP status code when the failure was an HTTP error.
+    """
+
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
 
 
 class GitHubApi:
@@ -111,7 +121,7 @@ class GitHubApi:
             with urllib.request.urlopen(req, timeout=30) as resp:
                 raw = resp.read()
         except urllib.error.HTTPError as exc:
-            raise SelectorError(f"{method} {path}: HTTP {exc.code}") from exc
+            raise SelectorError(f"{method} {path}: HTTP {exc.code}", status=exc.code) from exc
         except (urllib.error.URLError, OSError) as exc:
             raise SelectorError(f"{method} {path}: {exc}") from exc
         if not raw:
@@ -233,54 +243,52 @@ def select_all(api: Any, repo: str, branch: str, workflows: list[str]) -> tuple[
     raise SelectorError(f"{branch} kept advancing during selection; retry next window")
 
 
-def dispatch(api: Any, repo: str, branch: str, workflow: str) -> None:
-    api.post(f"/repos/{repo}/actions/workflows/{workflow}/dispatches", {"ref": branch})
+def dispatch(api: Any, repo: str, branch: str, workflow: str) -> dict:
+    """POST one dispatch; return the created run's ``id`` and ``html_url``.
 
-
-def _run_list(data: Any, path: str) -> list[dict]:
-    """Validate a workflow-runs list response; malformed shapes are errors.
-
-    A well-formed empty list is legitimate (the run is not visible yet); a
-    non-dict, a missing/non-list ``workflow_runs`` or an entry without an
-    integer ``id`` is a parse failure and must never read as "nothing there".
+    ``return_run_details`` makes GitHub answer 200 with the run that POST
+    created.  Anything other than that documented shape is a parse failure,
+    never a guess.
     """
-    if not isinstance(data, dict) or not isinstance(data.get("workflow_runs"), list):
-        raise SelectorError(f"{path}: response lacks list 'workflow_runs'")
-    runs = data["workflow_runs"]
-    for run in runs:
-        if not isinstance(run, dict) or not isinstance(run.get("id"), int) \
-                or isinstance(run.get("id"), bool):
-            raise SelectorError(f"{path}: malformed workflow run entry {run!r:.80}")
-    return runs
+    path = f"/repos/{repo}/actions/workflows/{workflow}/dispatches"
+    data = api.post(path, {"ref": branch, "return_run_details": True})
+    rid = data.get("workflow_run_id") if isinstance(data, dict) else None
+    if type(rid) is not int or rid <= 0:
+        raise SelectorError(f"{path}: response lacks a positive integer 'workflow_run_id'")
+    # The scheme, host and repository accept case variants. The Actions route is literal.
+    url = data.get("html_url")
+    repo_url = f"https://github.com/{repo}"
+    run_path = f"/actions/runs/{rid}"
+    if not isinstance(url, str) or not re.fullmatch(f"(?ai:{re.escape(repo_url)}){run_path}", url):
+        raise SelectorError(f"{path}: 'html_url' for run {rid} is {url!r}, expected {repo_url}{run_path}")
+    return {"id": rid, "html_url": url}
 
 
-def _dispatch_runs_path(repo: str, branch: str, workflow: str) -> str:
-    return (f"/repos/{repo}/actions/workflows/{workflow}/runs"
-            f"?branch={branch}&event=workflow_dispatch&per_page=10")
+def run_sha(api: Any, repo: str, run_id: int, sleep: Callable[[float], None] = time.sleep,
+            tries: int = 6) -> str | None:
+    """The dispatched run's own ``head_sha``, read by its ID.
 
-
-def observe_run(api: Any, repo: str, branch: str, workflow: str, known_ids: set,
-                sleep: Callable[[float], None] = time.sleep, tries: int = 6) -> dict | None:
-    """Find the run our dispatch created; its head_sha is authoritative.
-
-    ``None`` only means a well-formed response did not list a new run yet;
-    malformed responses raise ``SelectorError``.
+    ``None`` only means the run record was still not visible (HTTP 404) after
+    ``tries`` bounded attempts; every other failure raises ``SelectorError``.
     """
-    path = _dispatch_runs_path(repo, branch, workflow)
-    for _ in range(tries):
-        sleep(5)
-        for run in _run_list(api.get(path), path):
-            if run["id"] not in known_ids:
-                sha = run.get("head_sha")
-                if not isinstance(sha, str) or len(sha) != 40:
-                    raise SelectorError(f"{path}: run {run['id']} lacks a valid head_sha")
-                return run
+    path = f"/repos/{repo}/actions/runs/{run_id}"
+    for attempt in range(tries):
+        if attempt:
+            sleep(5)
+        try:
+            data = api.get(path)
+        except SelectorError as exc:
+            if exc.status != 404:
+                raise
+            continue
+        rid = data.get("id") if isinstance(data, dict) else None
+        if type(rid) is not int or rid != run_id:
+            raise SelectorError(f"{path}: expected run ID {run_id}, got {rid!r}")
+        sha = data.get("head_sha")
+        if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", sha):
+            raise SelectorError(f"{path}: run {run_id} lacks a valid head_sha")
+        return sha
     return None
-
-
-def known_run_ids(api: Any, repo: str, branch: str, workflow: str) -> set:
-    path = _dispatch_runs_path(repo, branch, workflow)
-    return {r["id"] for r in _run_list(api.get(path), path)}
 
 
 def _describe(d: dict) -> str:
@@ -296,8 +304,8 @@ def run_once(api: Any, repo: str, branch: str, dry_run: bool,
              sleep: Callable[[float], None] = time.sleep) -> tuple[str, list[str]]:
     """Act on each suite, re-checking the tip before every decision.
 
-    Main can advance between selection and action (notably while a dispatch is
-    being observed).  Immediately before each suite's decision is acted on --
+    Main can advance between selection and action (notably while a dispatched
+    run is being looked up).  Immediately before each suite's decision is acted on --
     and again immediately before a dispatch POST -- the tip is re-read; if it
     moved, every suite not yet acted on is re-selected at the new tip.  The
     number of re-selections is bounded by ``MAX_SELECTION_ROUNDS``.
@@ -331,18 +339,17 @@ def run_once(api: Any, repo: str, branch: str, dry_run: bool,
                 break
             line = _describe(d)
             if d["action"] == "dispatch" and not dry_run:
-                before = known_run_ids(api, repo, branch, d["workflow"])
                 if advanced(sha):
                     stale = True
                     break
-                dispatch(api, repo, branch, d["workflow"])
-                run = observe_run(api, repo, branch, d["workflow"], before, sleep)
-                if run is None:
-                    line += " -> dispatched; resulting run not yet visible"
+                launched = dispatch(api, repo, branch, d["workflow"])
+                line += f" -> dispatched run {launched['html_url']}"
+                executed = run_sha(api, repo, launched["id"], sleep)
+                if executed is None:
+                    line += " executed sha unknown (run not yet visible)"
                 else:
-                    note = "" if run["head_sha"] == sha else f" (differs from selected {sha})"
-                    line += (f" -> dispatched run {run.get('html_url')}"
-                             f" executed sha {run['head_sha']}{note}")
+                    note = "" if executed == sha else f" (differs from selected {sha})"
+                    line += f" executed sha {executed}{note}"
             lines.append(line)
             pending.remove(d["workflow"])
         if not stale:

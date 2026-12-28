@@ -455,39 +455,28 @@ from lane_vco import (  # noqa: E402
 )
 
 
-# The normreplay lane uses the patch frame builders, model and scheduler.
-# Retain the protocol helpers referenced elsewhere in the repository. The
-# tb/klt cocotb lanes (issue #388) read the shared scenario plan, the
-# output parser and the simulate seam they replace off this module.
+# main's dispatch table resolves ``patch`` off run_tb. The normreplay lane
+# imports the patch frame builders, model and scheduler straight from
+# lane_patch (#597). Retain the protocol helpers referenced elsewhere in the
+# repository. The tb/klt cocotb lanes (issue #388) read the shared scenario
+# plan, the output parser and the scheduler off this module.
 import lane_patch  # noqa: E402
 
 lane_patch.bind_core(sys.modules[__name__])
 from lane_patch import (  # noqa: E402
-    CAPS_WITH_RENDER,
-    CORE_IDENTITY,
     NOISE_CLIP_BYTES,  # noqa: F401
-    PATCH_DUT_SV,
-    RENDER_DIGEST_A,
-    RENDER_DIGEST_B,
+    PATCH_DUT_SV,  # noqa: F401
     RENDER_SMALL_CLIP_BYTES,  # noqa: F401
-    SeqCounter,
     compare_run,  # noqa: F401
     crc16_ccitt_false,  # noqa: F401
     frame,  # noqa: F401
-    noise_pass_frames,
     paced,  # noqa: F401
-    paced_render,
     patch,
-    patch_anchor_words,
-    patch_build_model,
+    patch_anchor_words,  # noqa: F401
+    patch_build_model,  # noqa: F401
     patch_plan,  # noqa: F401
     patch_read_outputs,  # noqa: F401
-    patch_simulate,  # noqa: F401
-    render_full_tx,
-    render_hello,
-    render_trigger_frame,
-    schedule_of,
-    write_schedule,
+    write_schedule,  # noqa: F401
 )
 
 

@@ -8,8 +8,8 @@ needs (``CONSTANTS_PKG_SV``), so the lane reads them from the one live
 copying them or importing a second copy.
 
 The render-receiver half (issue #211) rides along: the ``normreplay`` lane's
-``render_binding_frames`` / ``render_binding_integration`` resolve the
-frame builders off ``run_tb``, which re-exports them from here.
+``render_binding_frames`` / ``render_binding_integration`` take the frame
+builders, model and scheduler straight from this module (#597).
 """
 
 from __future__ import annotations
