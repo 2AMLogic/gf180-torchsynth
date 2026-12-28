@@ -255,12 +255,12 @@ def dispatch(api: Any, repo: str, branch: str, workflow: str) -> dict:
     rid = data.get("workflow_run_id") if isinstance(data, dict) else None
     if type(rid) is not int or rid <= 0:
         raise SelectorError(f"{path}: response lacks a positive integer 'workflow_run_id'")
-    # The link is printed as the dispatched run, so it must name that very run.
-    # GitHub treats owner/repo case-insensitively.
+    # The scheme, host and repository accept case variants. The Actions route is literal.
     url = data.get("html_url")
-    expected = f"https://github.com/{repo}/actions/runs/{rid}"
-    if not isinstance(url, str) or url.lower() != expected.lower():
-        raise SelectorError(f"{path}: 'html_url' for run {rid} is {url!r}, expected {expected}")
+    repo_url = f"https://github.com/{repo}"
+    run_path = f"/actions/runs/{rid}"
+    if not isinstance(url, str) or not re.fullmatch(f"(?ai:{re.escape(repo_url)}){run_path}", url):
+        raise SelectorError(f"{path}: 'html_url' for run {rid} is {url!r}, expected {repo_url}{run_path}")
     return {"id": rid, "html_url": url}
 
 

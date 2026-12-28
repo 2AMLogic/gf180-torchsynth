@@ -369,6 +369,8 @@ class SelectorTests(unittest.TestCase):
             None, 9, "", " \t ", f"{RUNS}/11", f"{RUNS}/90", f"{RUNS}/9/", f"{RUNS}/9 ",
             f"{RUNS}/9?x=1", f"{RUNS}/9#x", "https://github.com/other/repo/actions/runs/9",
             f"https://example/{REPO}/actions/runs/9", f"http://github.com/{REPO}/actions/runs/9",
+            f"https://github.com/{REPO}/ACTIONS/RUNS/9",
+            f"https://github.com/{REPO}/Actions/runs/9", f"https://github.com/{REPO}/actions/Runs/9",
         )
         malformed = [
             [], None, "x", {}, {"html_url": receipt["html_url"]}, {"workflow_run_id": 9},
@@ -384,7 +386,7 @@ class SelectorTests(unittest.TestCase):
                 self.assertEqual(self.lookups(api), [])
 
     def test_dispatch_link_repo_match_ignores_case(self):
-        url = f"{RUNS}/9".replace("2AMLogic", "2amlogic")
+        url = "https://github.com/2amlogic/GF180-TORCHSYNTH/actions/runs/9"
         api = FakeApi(post_response={"workflow_run_id": 9, "html_url": url})
         self.assertEqual(d.dispatch(api, REPO, "main", "ci.yml"), {"id": 9, "html_url": url})
 
