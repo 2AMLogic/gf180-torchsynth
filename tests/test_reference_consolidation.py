@@ -32,6 +32,7 @@ import json
 import shutil
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -51,6 +52,18 @@ from torchsynth_voice.artifact_renderer import (  # noqa: E402
 class ConsolidationTests(unittest.TestCase):
     def test_committed_artifacts_are_mutually_consistent(self) -> None:
         self.assertEqual(consolidation.check(), [])
+
+    def test_locked_torch_matches_current_repeatability_plan(self) -> None:
+        matrix = consolidation.read_json(consolidation.MATRIX)
+        current = matrix["runtime_definitions"]["current"]
+        with (ROOT / current["lock"]).open("rb") as stream:
+            packages = tomllib.load(stream)["package"]
+        versions = {pkg["version"] for pkg in packages if pkg["name"] == "torch"}
+        self.assertEqual(
+            versions,
+            {current["torch"]},
+            "A Torch update needs a current-runtime repeatability comparison under DR-0006.",
+        )
 
     def test_every_check_is_registered_in_the_suite(self) -> None:
         registered = {function for _, function in consolidation.CHECKS}
