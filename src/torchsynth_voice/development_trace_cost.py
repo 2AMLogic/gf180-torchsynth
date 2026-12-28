@@ -35,7 +35,6 @@ from .artifact_renderer import (
     PROFILE,
     QUALIFICATION_SHA256,
     digest,
-    json_bytes,
     qualification,
     require,
     runtime_descriptor,
