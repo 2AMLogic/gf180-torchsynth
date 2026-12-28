@@ -778,6 +778,74 @@ buffer (`spec/decision-records/0010-one-shot-rtl-microarchitecture.md:
   Nothing here claims synthesis, layout, signoff, hardware playback, or
   sound fidelity.
 
+## Functional verification through `klt` (issue #388)
+
+`tb/klt/` re-runs ten of the lanes above (anchor, vco, vco2, adsr, patch,
+lfo, modmatrix, noise, mix, normreplay) under cocotb through
+`klt functional-verification`, so the sample-exact RTL-vs-golden verdict is
+readable by `klt` tooling (T1 item 5, functional half). It adds a second
+harness around the *same* benches and the *same* comparison code; it does not
+replace `tb/run_tb.py`, whose verdicts are unchanged.
+
+How a lane works: `tb/klt/<lane>.request.json` compiles the bench with
+`KLT_COCOTB=1`; `tb/klt/test_<lane>.py` writes the stimulus files into the
+simulator's working directory at import time, waits for the bench's
+`klt_done` flag (raised only after every capture file is closed), then
+compares the captures with `tb/run_tb.py`'s own helpers. Without the define,
+every bench still ends in `$finish` exactly as before. Every `TB-ERROR` path
+still calls `$finish`, which leaves the cocotb test unfinished and is reported
+as a failure.
+
+The four lanes whose DUT reads a ROM (`anchor`, `vco`, `vco2`, `lfo`) pass
+`testbench.plusargs` (`+lut=<name>`, a bare file name the test module stages
+in the simulator's working directory, exactly as `tb/run_tb.py` does; the
+DUT's plusarg buffer is 128 characters, so never an absolute path). That
+field reached the cocotb path in `klayout-tools` 0.10.0 (klayout-tools#6906),
+which is why these lanes need that release or later: the DUT modules under
+`tb/sv/` are byte-identical to `main`, so the RTL hashed by the whole-voice
+and synthesis-feasibility records is untouched; only the `tb_*.sv` benches
+carry the opt-in `klt_done` flag. `lfo_vca_engine.sv` prefers `+ctl_lut=`
+and falls back to `+lut=`; the lane keeps the `+lut=` the Icarus lane passes.
+
+Cold start (no host tool is modified; klt and cocotb live in a throwaway venv):
+
+```bash
+uv venv .venv-klt -p 3.12 && uv pip install --python .venv-klt/bin/python "klayout-tools[functional-verification]==0.10.13"
+source .venv-klt/bin/activate
+klt functional-verification tb/klt/adsr.request.json -o out/klt-adsr --format json
+python3 tb/klt/run_lanes.py run --out out/klt-fv --write sim/evidence/functional-verification-modules-v1.json
+python3 tb/klt/run_lanes.py negative-controls --out out/klt-fv --merge sim/evidence/functional-verification-modules-v1.json
+python3 tb/klt/run_lanes.py check --grade   # Check hashes and klt citations without simulating
+```
+
+`klt` needs `iverilog` on `PATH`; missing cocotb, `klt` or `iverilog` refuses
+(non-zero) and never reads as a pass. The driver also refuses a report with zero
+tests, any skipped test, a missing/empty `results.xml`, or one whose
+`results.xml` digest differs from the report's own (the 0.10 report envelope).
+
+Use the same `--lanes` selection and lane inputs for a positive report and
+its controls. Each control records the positive inputs' digest and the
+expected test's RTL mismatch diagnostic from the digest-verified klt
+result. An incomplete capture or harness error fails the control run.
+The full-record check requires one detected registered mutation per lane.
+Use distinct files for `--write` and `--compare` so the reference stays intact.
+
+The committed record is `sim/evidence/functional-verification-modules-v1.json`.
+Each lane retains its native klt envelope at `/lanes/<index>/klt_report` for
+JSON Pointer citations in `klt signoff`. The normalization replay lane binds its
+ordered generated cases, including the directed stimulus and expected
+output and the frozen full-voice trace digests. The record also carries per-lane RTL
+source and include, vector, request and test-module hashes, the
+harness hashes (`tb/run_tb.py`, `tb/tb_harness.py`, the `tb/klt/` helpers,
+and only the `tb/lane_*.py` modules that lane reaches, traced from its test
+module by `run_lanes.harness_files`), the plusargs, the
+tool versions (klt, cocotb, Icarus), the git identity of the run, the negative
+controls (one deliberate RTL fault per lane that must make its cocotb test
+fail), and the declared gaps: the whole-voice one-shot top, the one-shot tail
+chain and the render-binding bench are not covered here, nor are the mutation,
+replay and budget stages of `tb/run_tb.py`. It makes **no** synthesis, SDF,
+post-route, hardware or sound-fidelity claim; that is #82/#83's evidence.
+
 ## Gated, not in this increment
 
 Both audio-rate lanes DR-0010's module-ownership table splits

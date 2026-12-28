@@ -8,6 +8,8 @@ This document explains the gates and says what can move. It is not a claim sourc
 
 *Changed 2026-12-21:* refreshed from the tree and tracker after 38 days. From the 2026-11-13 Now list, #465, #466, #467, #468, #461 and the FPGA record (#80) have landed and are removed; the CI-scheduling record (#284) is still outstanding and stays; the FPGA, T1 and blocked sections are rewritten; the design order and milestone exits are unchanged.
 
+*Updated 2026-12-27:* the functional half of T1 item 5 is in `klt functional-verification` form: eleven cocotb lanes over the module benches, with a negative control each (`sim/evidence/functional-verification-modules-v1.json`, #388, PR #392). The lanes pass their LUT table through `testbench.plusargs` (`klayout-tools` 0.10.0+, #525), so the hashed RTL and the whole-voice and synthesis-feasibility records are untouched. The item stays unmet: there is still no whole-voice STA, and the one-shot top, tail chain and render-binding benches are outside this record.
+
 ## Where it stands
 
 - **Capability graph:** 1 READY (`contract`), 1 NOT RUN (`apparatus`), 16 BLOCKED, 0 PASS ([`docs/capabilities.json`](capabilities.json)). Unchanged since November: most nodes have only a planned, unregistered check, so the work recorded below has not been turned into graph evidence.
@@ -23,7 +25,7 @@ This document explains the gates and says what can move. It is not a claim sourc
 | 1 Design sources | unmet: no whole-voice gate-level netlist | #82 |
 | 2 Layout | unmet: no routed stream | #83 |
 | 3 DRC, 4 LVS, 11 Power delivery | unmet, need item 2 | #413, #414, #415 |
-| 5 Corner verification vs spec | unmet: functional half not in `klt functional-verification` form; no whole-voice STA | #388 (PR #392), #82 |
+| 5 Corner verification vs spec | unmet: functional half met for the module lanes (`sim/evidence/functional-verification-modules-v1.json`, #388 / PR #392); the one-shot benches are outside that record and there is no whole-voice STA | #82 |
 | 6 Monte Carlo | not applicable, recorded against the ratified spec | done, #524 |
 | 7 Post-layout, 8 Characterization | unmet: need items 2 and 5 | none yet |
 | 9 Testbenches shipped | met (`evidence/item9-attestation.json`) | done, #389 |
@@ -33,7 +35,7 @@ This document explains the gates and says what can move. It is not a claim sourc
 
 1. **Measure the sharded whole-voice regeneration and regenerate the three whole-voice evidence records** (#454, `loom:very-important`). The operator ruled the execution route on 2026-11-18, the shard and merge modes landed in PR #521, and the launch prerequisites cleared on 2026-12-07. First resolve the base conflict on PR #275, so that its branch carries both the shard runner and the trace changes; records made on another commit do not establish that source identity. Done when the shard timings are recorded and the three records are regenerated from one clean commit of that branch and verified.
 2. **Trace-level kill for `vco-pitch-wire-swap`** (#263, PR #275, `loom:important`). Uses the records from item 1.
-3. **`klt functional-verification` report for the bit-exact RTL suite** (#388, PR #392; T1 item 5, functional half). PR #392 edits hashed RTL. #525 removes that need: restore those files and pass `+lut=` through `klt` (supported in the `klayout-tools` 0.10.0 release of 2026-12-05), so #454 is not an unconditional gate. Still needed under #525: the eleven lane runs, the negative controls, the contract checks and a regenerated `functional-verification-modules-v1.json`. The batch-runner image rebuild (klayout-tools#6897) was still open.
+3. **Landed in PR #392: `klt functional-verification` report for the bit-exact RTL suite** (#388, #525; T1 item 5, functional half). The lanes take their LUT table from `testbench.plusargs` (`klayout-tools` 0.10.0+, #525), so no hashed RTL changed and #454 was not needed: the four ROM-reading DUTs are byte-identical to `main` and the whole-voice and synthesis-feasibility records are untouched. Eleven lanes pass with every negative control detected (`sim/evidence/functional-verification-modules-v1.json`). Still open under T1 item 5: a whole-voice STA, and the one-shot top, tail chain and render-binding benches, which the record declares as gaps. Item 5 is not yet cited in the signoff manifest.
 4. **Finish the testbench-runner split:** the audio-mix lane (#583, PR #584), the noise lane (#604), then the import sweep (#601) and the decision on the 15 consumerless `lane_patch` re-exports (#598).
 5. **FPGA post-synthesis sentinel and clean-checkout rebuild** (#374, PR #542, changes requested; record-fidelity follow-up #544).
 6. **Finish the CI-scheduling record** (#284). The cost measurements are in [`CI-SCHEDULING.md`](CI-SCHEDULING.md). Outstanding: the dated record for the substitute window 2026-12-14 to 2026-12-21, then human verification.

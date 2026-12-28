@@ -766,6 +766,8 @@ class TestWorkflowBudgetsFitTheHostedLimit(unittest.TestCase):
         "oneshot-tail-chain",
         "oneshot-whole-voice",
         "rtl-module-qualification",
+        # Issue #388: the cocotb/klt re-run of the lanes plus negative controls.
+        "klt-functional-verification",
     }
 
     @classmethod
@@ -783,6 +785,7 @@ class TestWorkflowBudgetsFitTheHostedLimit(unittest.TestCase):
         self.assertEqual(len(jobs["sim-lanes-engines"]["steps"]), 3 + 4)
         self.assertEqual(len(jobs["sim-lanes-noise"]["steps"]), 3 + 1)
         self.assertEqual(len(jobs["sim-lanes-mix"]["steps"]), 3 + 2)
+        self.assertEqual(len(jobs["klt-functional-verification"]["steps"]), 3 + 5)
 
     def test_every_job_and_step_budget_fits(self):
         self.assertEqual(_budget_violations(self.text), [])
