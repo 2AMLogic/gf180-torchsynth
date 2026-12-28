@@ -1,11 +1,11 @@
 {
   "batch_1_oracle": "diagnostic",
-  "build_log_sha256": "d942ae4c254c9565b7dae222b3a70c0f7672b2e4781ca6bb5f1cde14803a6f02",
+  "build_log_sha256": "aafd2e6cb740fda6907fa7bd7f418e5bbdd0e37cd494264e5058947517cb9b76",
   "build_warnings": [
     "\u001b[91mWARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv"
   ],
   "byte_equivalence": "PASS",
-  "campaign_id": "715b866b-92c0-4c8b-83a2-030b68226539",
+  "campaign_id": "a4a8c3f2-8699-4c24-b700-c743537309af",
   "capture_manifest": [
     {
       "name": "input.normalized",
@@ -17664,70 +17664,70 @@
   "docker_server": "linux/amd64 29.9.2",
   "execution_records": [
     {
-      "campaign_id": "715b866b-92c0-4c8b-83a2-030b68226539",
+      "campaign_id": "a4a8c3f2-8699-4c24-b700-c743537309af",
       "path": "run-1/canonical",
       "pid": 1,
       "repeat": 1,
       "side": "canonical",
-      "started_utc": "2026-12-27T16:30:02.655753+00:00",
-      "uuid": "a21f7557-27c5-494a-bac4-e250b5157f04"
+      "started_utc": "2026-12-28T14:32:29.326115+00:00",
+      "uuid": "0293d351-d7e0-4aa5-a61f-bf81fedd8811"
     },
     {
-      "campaign_id": "715b866b-92c0-4c8b-83a2-030b68226539",
+      "campaign_id": "a4a8c3f2-8699-4c24-b700-c743537309af",
       "path": "run-1/scalar",
       "pid": 1,
       "repeat": 1,
       "side": "scalar",
-      "started_utc": "2026-12-27T16:30:19.595081+00:00",
-      "uuid": "f45947e8-8dbc-4c23-b747-fca58e9e176c"
+      "started_utc": "2026-12-28T14:32:48.872868+00:00",
+      "uuid": "b6b736c7-ebce-445d-a342-3b68eaa834b9"
     },
     {
-      "campaign_id": "715b866b-92c0-4c8b-83a2-030b68226539",
+      "campaign_id": "a4a8c3f2-8699-4c24-b700-c743537309af",
       "path": "run-2/canonical",
       "pid": 1,
       "repeat": 2,
       "side": "canonical",
-      "started_utc": "2026-12-27T16:30:27.695723+00:00",
-      "uuid": "d71f016c-9eb7-452a-83cb-076387473d2b"
+      "started_utc": "2026-12-28T14:32:56.905703+00:00",
+      "uuid": "bc413836-c832-4e4c-8fdf-bcc5555cd620"
     },
     {
-      "campaign_id": "715b866b-92c0-4c8b-83a2-030b68226539",
+      "campaign_id": "a4a8c3f2-8699-4c24-b700-c743537309af",
       "path": "run-2/scalar",
       "pid": 1,
       "repeat": 2,
       "side": "scalar",
-      "started_utc": "2026-12-27T16:30:47.193736+00:00",
-      "uuid": "7d442f1f-456f-4891-bd3c-721fff576ae1"
+      "started_utc": "2026-12-28T14:33:16.435407+00:00",
+      "uuid": "bfc6b329-6ca7-498e-90d1-e775964b70b9"
     },
     {
-      "campaign_id": "715b866b-92c0-4c8b-83a2-030b68226539",
+      "campaign_id": "a4a8c3f2-8699-4c24-b700-c743537309af",
       "mutation": "wrong-parameter",
       "path": "controls/wrong-parameter",
       "pid": 1,
       "repeat": 1,
       "side": "scalar",
-      "started_utc": "2026-12-27T16:30:56.329910+00:00",
-      "uuid": "5f0b523f-f915-49e1-9ae3-bbbfdea989b8"
+      "started_utc": "2026-12-28T14:33:24.251667+00:00",
+      "uuid": "140b93d6-a0d2-446e-a83c-c500ab6f012a"
     },
     {
-      "campaign_id": "715b866b-92c0-4c8b-83a2-030b68226539",
+      "campaign_id": "a4a8c3f2-8699-4c24-b700-c743537309af",
       "mutation": "wrong-noise",
       "path": "controls/wrong-noise",
       "pid": 1,
       "repeat": 1,
       "side": "scalar",
-      "started_utc": "2026-12-27T16:31:02.910558+00:00",
-      "uuid": "db0a574a-efc9-4645-8b4f-cc24a18048f4"
+      "started_utc": "2026-12-28T14:33:30.792991+00:00",
+      "uuid": "1dfb1730-2bd7-438c-983e-a4b0a9f8889f"
     },
     {
-      "campaign_id": "715b866b-92c0-4c8b-83a2-030b68226539",
+      "campaign_id": "a4a8c3f2-8699-4c24-b700-c743537309af",
       "mutation": "fresh-randomization",
       "path": "controls/fresh-randomization",
       "pid": 1,
       "repeat": 1,
       "side": "scalar",
-      "started_utc": "2026-12-27T16:31:09.149065+00:00",
-      "uuid": "5b13000d-b9a7-4705-97b0-734f7a4f0c53"
+      "started_utc": "2026-12-28T14:33:37.345224+00:00",
+      "uuid": "5e996795-cbd5-416c-a440-dfcdc8a9e4ed"
     }
   ],
   "fresh_process_repeats_equal": true,
@@ -17736,7 +17736,7 @@
     "machine": "x86_64",
     "system": "Linux"
   },
-  "image_id": "sha256:59279c6d0905f7ca831a03f6a8bd789d77663199b473ae6c0e81029f237880f2",
+  "image_id": "sha256:96799b955a5c34791a33d97c581aad308f86285f0906fef9b2c2c2cc9743b498",
   "limitations": [
     "Development probes only. Directed variants retain corpus noise coordinates but are not unmodified corpus sounds. No holdout access. Runtime selection belongs to issue 12.",
     "Derived diagnostic 1/peak if peak>1, else 1. Upstream divides by peak; this is not a captured reciprocal multiplier.",
@@ -17750,8 +17750,8 @@
       "expected_exit_code": 1,
       "expected_seam": "input.normalized",
       "observed": {
-        "canonical_execution_uuid": "a21f7557-27c5-494a-bac4-e250b5157f04",
-        "canonical_report_sha256": "c40c867148e9ecbe45ea0ceb49f90dc0d2f70abcf45f7aed9cb6dcf123d77e70",
+        "canonical_execution_uuid": "0293d351-d7e0-4aa5-a61f-bf81fedd8811",
+        "canonical_report_sha256": "708b516fd8a847bcbfc1464c978d81dd10d4ef6b226c97db7578ae01178443e6",
         "control_observation": {
           "actual_noise": {
             "file": "actual-noise.f32le",
@@ -17938,7 +17938,7 @@
               "spec/reference/parameter-inventory-v1.json": "b360bbab2860e672a6d709296c4d88a900861fbaa30b2099d4dbd39f3399a3e6",
               "spec/reference/scalar-envelope-v1.json": "c5933c7a5218cb11e7f8383e21536025359eed8efed27192c8d61fe36dd06718",
               "spec/reference/upstream.json": "565236e22ad8b1dcd620783024a114b0960e5534b1cb26e8dcf8dafc9c96c0af",
-              "uv.lock": "ae0243c41686f3128b7eefbfdfc5b8108d079af73d066d927515e8b5d58419ea"
+              "uv.lock": "420ceddf80e87f5af92230da485fa5020974e77da19279797e1e5cdecde1a2e7"
             },
             "package_sha256": {
               "torchsynth/__info__.py": "25eac58711630ac32d52e2f9f67a8656a12daf317240136d6b59b22a248a89cd",
@@ -18065,11 +18065,11 @@
         },
         "error": "ValueError: input.normalized: changed value adsr_1.alpha",
         "execution": {
-          "campaign_id": "715b866b-92c0-4c8b-83a2-030b68226539",
+          "campaign_id": "a4a8c3f2-8699-4c24-b700-c743537309af",
           "pid": 1,
           "repeat": 1,
-          "started_utc": "2026-12-27T16:31:09.149065+00:00",
-          "uuid": "5b13000d-b9a7-4705-97b0-734f7a4f0c53"
+          "started_utc": "2026-12-28T14:33:37.345224+00:00",
+          "uuid": "5e996795-cbd5-416c-a440-dfcdc8a9e4ed"
         },
         "mutation": "fresh-randomization",
         "side": "scalar",
@@ -18093,8 +18093,8 @@
       "expected_exit_code": 1,
       "expected_seam": "input.noise",
       "observed": {
-        "canonical_execution_uuid": "a21f7557-27c5-494a-bac4-e250b5157f04",
-        "canonical_report_sha256": "c40c867148e9ecbe45ea0ceb49f90dc0d2f70abcf45f7aed9cb6dcf123d77e70",
+        "canonical_execution_uuid": "0293d351-d7e0-4aa5-a61f-bf81fedd8811",
+        "canonical_report_sha256": "708b516fd8a847bcbfc1464c978d81dd10d4ef6b226c97db7578ae01178443e6",
         "control_observation": {
           "actual_noise": {
             "file": "actual-noise.f32le",
@@ -18281,7 +18281,7 @@
               "spec/reference/parameter-inventory-v1.json": "b360bbab2860e672a6d709296c4d88a900861fbaa30b2099d4dbd39f3399a3e6",
               "spec/reference/scalar-envelope-v1.json": "c5933c7a5218cb11e7f8383e21536025359eed8efed27192c8d61fe36dd06718",
               "spec/reference/upstream.json": "565236e22ad8b1dcd620783024a114b0960e5534b1cb26e8dcf8dafc9c96c0af",
-              "uv.lock": "ae0243c41686f3128b7eefbfdfc5b8108d079af73d066d927515e8b5d58419ea"
+              "uv.lock": "420ceddf80e87f5af92230da485fa5020974e77da19279797e1e5cdecde1a2e7"
             },
             "package_sha256": {
               "torchsynth/__info__.py": "25eac58711630ac32d52e2f9f67a8656a12daf317240136d6b59b22a248a89cd",
@@ -18408,11 +18408,11 @@
         },
         "error": "ValueError: input.noise: selected slot, bytes or sample count mismatch",
         "execution": {
-          "campaign_id": "715b866b-92c0-4c8b-83a2-030b68226539",
+          "campaign_id": "a4a8c3f2-8699-4c24-b700-c743537309af",
           "pid": 1,
           "repeat": 1,
-          "started_utc": "2026-12-27T16:31:02.910558+00:00",
-          "uuid": "db0a574a-efc9-4645-8b4f-cc24a18048f4"
+          "started_utc": "2026-12-28T14:33:30.792991+00:00",
+          "uuid": "1dfb1730-2bd7-438c-983e-a4b0a9f8889f"
         },
         "mutation": "wrong-noise",
         "side": "scalar",
@@ -18436,8 +18436,8 @@
       "expected_exit_code": 1,
       "expected_seam": "input.normalized",
       "observed": {
-        "canonical_execution_uuid": "a21f7557-27c5-494a-bac4-e250b5157f04",
-        "canonical_report_sha256": "c40c867148e9ecbe45ea0ceb49f90dc0d2f70abcf45f7aed9cb6dcf123d77e70",
+        "canonical_execution_uuid": "0293d351-d7e0-4aa5-a61f-bf81fedd8811",
+        "canonical_report_sha256": "708b516fd8a847bcbfc1464c978d81dd10d4ef6b226c97db7578ae01178443e6",
         "control_observation": {
           "actual_noise": {
             "file": "actual-noise.f32le",
@@ -18624,7 +18624,7 @@
               "spec/reference/parameter-inventory-v1.json": "b360bbab2860e672a6d709296c4d88a900861fbaa30b2099d4dbd39f3399a3e6",
               "spec/reference/scalar-envelope-v1.json": "c5933c7a5218cb11e7f8383e21536025359eed8efed27192c8d61fe36dd06718",
               "spec/reference/upstream.json": "565236e22ad8b1dcd620783024a114b0960e5534b1cb26e8dcf8dafc9c96c0af",
-              "uv.lock": "ae0243c41686f3128b7eefbfdfc5b8108d079af73d066d927515e8b5d58419ea"
+              "uv.lock": "420ceddf80e87f5af92230da485fa5020974e77da19279797e1e5cdecde1a2e7"
             },
             "package_sha256": {
               "torchsynth/__info__.py": "25eac58711630ac32d52e2f9f67a8656a12daf317240136d6b59b22a248a89cd",
@@ -18751,11 +18751,11 @@
         },
         "error": "ValueError: input.normalized: changed value keyboard.midi_f0",
         "execution": {
-          "campaign_id": "715b866b-92c0-4c8b-83a2-030b68226539",
+          "campaign_id": "a4a8c3f2-8699-4c24-b700-c743537309af",
           "pid": 1,
           "repeat": 1,
-          "started_utc": "2026-12-27T16:30:56.329910+00:00",
-          "uuid": "5f0b523f-f915-49e1-9ae3-bbbfdea989b8"
+          "started_utc": "2026-12-28T14:33:24.251667+00:00",
+          "uuid": "140b93d6-a0d2-446e-a83c-c500ab6f012a"
         },
         "mutation": "wrong-parameter",
         "side": "scalar",
@@ -18818,7 +18818,7 @@
       "spec/reference/parameter-inventory-v1.json": "b360bbab2860e672a6d709296c4d88a900861fbaa30b2099d4dbd39f3399a3e6",
       "spec/reference/scalar-envelope-v1.json": "c5933c7a5218cb11e7f8383e21536025359eed8efed27192c8d61fe36dd06718",
       "spec/reference/upstream.json": "565236e22ad8b1dcd620783024a114b0960e5534b1cb26e8dcf8dafc9c96c0af",
-      "uv.lock": "ae0243c41686f3128b7eefbfdfc5b8108d079af73d066d927515e8b5d58419ea"
+      "uv.lock": "420ceddf80e87f5af92230da485fa5020974e77da19279797e1e5cdecde1a2e7"
     },
     "package_sha256": {
       "torchsynth/__info__.py": "25eac58711630ac32d52e2f9f67a8656a12daf317240136d6b59b22a248a89cd",
@@ -18845,16 +18845,16 @@
     }
   },
   "recapture": {
-    "commit": "24637e34e1e85c8fc2ad7a0cc82d71d86c819a3a",
-    "decision_record": "DR-0009 amendment A1 fix step 2 (recapture practice per amendment A2, note: recapture practice): full-preregistered-cases recapture from the issue #612 tree after the uv.lock dependency refresh (aiohttp 3.14.3 -> 3.14.5, filelock 4.0.0 -> 4.7.0, multidict 6.9.0 -> 6.9.1, setuptools 83.0.0 -> 84.2.1 with the reference extra's cap raised to <85; lock revision 5 unchanged, torch and numpy unmoved). The receipt's provenance.definition_sha256 binds uv.lock bytes, so the lockfile-only change re-binds provenance; the release-era scalar runtime is untouched (it installs from env/release-era/requirements.lock inside the digest-pinned linux/amd64 image), and the compared runtime fields, all 12 case comparisons and the rendered sentinel seams are byte-identical to the replaced receipt. Only the non-compared runtime.platform kernel string moved (Linux-7.0.0-1014-aws -> Linux-7.0.0-1021-aws) and build_warnings now carries the stock pip root-user line because the pip layer was rebuilt instead of cache-hit. Supersedes the #363 recapture (replaced receipt identified by the sha256 below, captured from the tree that landed it).",
-    "sha256": "1c7737f0297f37eec6791dbc58677fec8f4037058943694228f9de84168f7c14"
+    "commit": "8cfa7cf9f8a65845c5bec8d1d104f2b8a2b08dab",
+    "decision_record": "DR-0009 amendment A1 fix step 2 (recapture practice per amendment A2, note: recapture practice): full-preregistered-cases recapture from the PR #624 tree after the uv.lock dependency bump (torch 2.14.0 -> 2.15.0 and triton 3.8.0 -> 3.9.0 with their CUDA package set; nvidia-cuda-cccl added, nvidia-curand removed). The receipt's provenance.definition_sha256 binds uv.lock bytes, so the lockfile change re-binds provenance; the release-era scalar runtime is untouched (it installs from env/release-era/requirements.lock inside the digest-pinned linux/amd64 image), and the compared runtime fields and all case comparisons are identical to the replaced receipt. Supersedes the #612 recapture (replaced receipt identified by the sha256 below).",
+    "sha256": "944c6e24fc02f9a3b4e758df96df1561869ee39b6a50b951a32a398349dc2a1b"
   },
-  "recorded_utc": "2026-12-27T16:31:23.203917+00:00",
+  "recorded_utc": "2026-12-28T14:33:52.891834+00:00",
   "run_report_sha256": {
-    "run-1/canonical/report.json": "c40c867148e9ecbe45ea0ceb49f90dc0d2f70abcf45f7aed9cb6dcf123d77e70",
-    "run-1/scalar/report.json": "bf3ecded3d30be110dc7a4a7736dd046871957ad6c617c41f16f77b3267cd905",
-    "run-2/canonical/report.json": "8a5e250f6d04bba7f145e1dc47f535784421de6f258b6ad939c8e2f420a83478",
-    "run-2/scalar/report.json": "041aa67cac1922ba1e907ad5c209b7d6b79015f678785fb6d1b958e2ba42668e"
+    "run-1/canonical/report.json": "708b516fd8a847bcbfc1464c978d81dd10d4ef6b226c97db7578ae01178443e6",
+    "run-1/scalar/report.json": "07859dd7c48ed190616e813d644b8a5bfd79b93ab9bbfde11e27b27b4dae7b3e",
+    "run-2/canonical/report.json": "5cfe9457b778ce875983832e5ca37db99151b06c0a8b639a3649f5c4452de5aa",
+    "run-2/scalar/report.json": "bd851c2fda4a6c988131f0d92f269d7c3e285d16d24f5bb2606c9d344a6a367d"
   },
   "runtime": {
     "device": "cpu",
