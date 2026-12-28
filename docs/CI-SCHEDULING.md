@@ -54,16 +54,22 @@ suite, it chooses:
   cancelled, skipped or timed out (an older green attempt never hides it).
 
 PR runs, other workflows, other SHAs and dispatcher runs are never evidence.
-API, authentication or parse failures (including a malformed run list while
-looking for a dispatched run, and a run whose `status` is missing or not a
-recognised GitHub status, which is never treated as an active execution) fail the dispatcher step; they are never treated
+API, authentication or parse failures (including a malformed dispatch
+response, a malformed record for a dispatched run, and a run whose `status` is
+missing or not a recognised GitHub status, which is never treated as an active
+execution) fail the dispatcher step; they are never treated
 as a cache hit or as "run not yet visible".  The tip is re-read after selection,
 again immediately before each suite's decision is acted on, and again
 immediately before each dispatch; if main advanced, every suite not yet acted on
 is re-selected at the new tip (bounded to three re-selections, then the step
-fails).  After dispatch the selector
-polls for the resulting run and reports that run's own `head_sha` as what
-actually executed; a dispatch executes whatever main is when it starts.
+fails).  Each dispatch is one POST with `return_run_details`, so GitHub's
+response names the run it created (#616); the dispatcher then reads that run
+by its ID.  It never infers its run from the shared run list, where a
+concurrent manual dispatch can appear first.  That run's own `head_sha` is
+reported as what actually executed; a dispatch executes whatever main is when
+it starts.  If the run record stays unavailable (HTTP 404) through the bounded
+visibility window, the report names the known run URL and leaves the executed
+SHA unknown; it never POSTs again.
 
 A green `CI main schedule` run only means selection ran.  It is never a CI or
 TB sim result; the dispatched suite runs are.  A manually dispatched suite
@@ -80,8 +86,10 @@ later, and Loom's per-commit main-health gate reads commits between batches as
   selector fixtures (no history, exact-SHA success, mismatched SHA / workflow /
   branch / PR / repo, every non-success conclusion, skipped required job,
   active run, later failed attempt, pagination, API failure, advancing main
-  during selection and before/while dispatching, malformed run-list responses) and
-  workflow-inventory checks with negative fixtures.
+  during selection and before/while dispatching, the dispatched run identified
+  by the ID GitHub returned against a concurrent manual run, delayed run
+  visibility without a second POST, malformed dispatch responses and run
+  records) and workflow-inventory checks with negative fixtures.
 - `python3 -m unittest discover -s tests -p 'test_ci_lane_wiring.py' -v`
   continues to guard the RTL lanes, budgets and failure propagation of
   `tb-sim.yml`; the dispatcher never replaces those jobs.
