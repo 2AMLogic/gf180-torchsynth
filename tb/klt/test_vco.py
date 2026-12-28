@@ -16,7 +16,7 @@ from pathlib import Path
 import cocotb
 
 from klt_lane import run_tb as rt
-from klt_lane import wait_for_bench
+from klt_lane import RtlMismatch, wait_for_bench
 
 WORKDIR = Path.cwd()
 
@@ -68,5 +68,6 @@ async def test_vco_sample_exact(dut):
                 "%s: counters %r != %r"
                 % (expected["id"], capture["ops"], expected["ops"])
             )
-    assert not failures, "%d/%d cases failed:\n%s" % (
-        len(failures), len(RUNS), "\n".join(failures))
+    if failures:
+        raise RtlMismatch("%d/%d cases failed:\n%s" % (
+            len(failures), len(RUNS), "\n".join(failures)))

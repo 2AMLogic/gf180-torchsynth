@@ -14,7 +14,7 @@ import cocotb
 
 from klt_lane import lane_modmatrix
 from klt_lane import run_tb as rt
-from klt_lane import wait_for_bench
+from klt_lane import RtlMismatch, wait_for_bench
 
 WORKDIR = Path.cwd()
 
@@ -54,4 +54,5 @@ async def test_modmatrix_sample_exact(dut):
             ok = rt.mm_check_case(captures[run], CASES[case_id], VECTORS[case_id], case_id)
         if not ok:
             failed.append(case_id)
-    assert not failed, "RTL disagrees with golden vectors %s:\n%s" % (failed, log.getvalue())
+    if failed:
+        raise RtlMismatch("RTL disagrees with golden vectors %s:\n%s" % (failed, log.getvalue()))

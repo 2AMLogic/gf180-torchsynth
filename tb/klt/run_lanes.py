@@ -44,6 +44,7 @@ TB_ROOT = KLT_DIR.parent
 ROOT = TB_ROOT.parent
 DEFAULT_REPORT = ROOT / "sim/evidence/functional-verification-modules-v1.json"
 SCHEMA = "gf180-torchsynth/functional-verification-modules-v1"
+sys.path[:0] = [str(KLT_DIR), str(TB_ROOT)]
 
 #: Files whose uncommitted state invalidates the record (same scope as
 #: ``run_tb.EVIDENCE_TREE_SCOPE``; ``sim/reference`` holds the frozen vectors).
@@ -66,7 +67,7 @@ VECTOR_INPUTS = {
     "mix": [*_RECEIPT, "spec/reference/directed-voice-v1.json",
             "spec/reference/parameter-inventory-v1.json", "spec/reference/upstream.json",
             "spec/schemas/parameter-inventory-v1.schema.json"],
-    "normreplay": _RECEIPT,
+    "normreplay": [*_RECEIPT, "spec/reference/directed-voice-v1.json"],
     "patch": _PATCH_VECTORS,
     "patch_small": _PATCH_VECTORS,
 }
@@ -299,13 +300,18 @@ def harness_files(lane: str) -> list:
 
 def lane_identity(lane: str) -> dict:
     """Hashes of everything that determines the lane's verdict."""
-    return {
+    identity = {
         "request_sha256": sha256_file(KLT_DIR / ("%s.request.json" % lane)),
         "test_module_sha256": sha256_file(KLT_DIR / ("test_%s.py" % lane)),
         "harness_sha256": {rel(p): sha256_file(p) for p in harness_files(lane)},
         "rtl_sha256": {rel(p): sha256_file(p) for p in rtl_files(lane)},
         "vector_sha256": {rel(p): sha256_file(p) for p in vector_files(lane)},
     }
+    if lane == "normreplay":
+        import normreplay_plan
+
+        identity["case_plan_sha256"] = normreplay_plan.plan_sha256()
+    return identity
 
 
 def check_pass(report: dict) -> None:
@@ -350,7 +356,7 @@ def results_xml_file(report: dict, outdir: Path) -> tuple:
     path = outdir / ("results_%s.xml" % engine)
     digest = sha256_file(path) if path.is_file() else None
     want = (envelope.get("sha256") or "").removeprefix("sha256:")
-    if want and digest != want:
+    if not re.fullmatch(r"[a-f0-9]{64}", want) or digest != want:
         raise LaneRefused(
             "results.xml digest %s differs from the report's %s" % (digest, want)
         )
@@ -425,6 +431,7 @@ def fresh_lane_dir(out: Path, lane: str, prefix: str = "") -> Path:
 
 def run_lane(lane: str, out: Path) -> dict:
     outdir = fresh_lane_dir(out, lane)
+    inputs = lane_identity(lane)
     report = run_klt(KLT_DIR / ("%s.request.json" % lane), outdir)
     env = report.get("environment") or {}
     results_xml, digest = results_xml_file(report, outdir)
@@ -444,8 +451,9 @@ def run_lane(lane: str, out: Path) -> dict:
         "results_xml_sha256": digest,
         "klt_report": report,
     }
-    record.update(lane_identity(lane))
-    return record
+    if lane_identity(lane) != inputs:
+        raise LaneRefused("lane inputs changed during simulation")
+    return {**record, **inputs}
 
 
 def assemble(lane_records: list, negative_controls: list) -> dict:
@@ -475,7 +483,10 @@ def stable_view(record: dict) -> dict:
             k: lane[k]
             for k in ("status", "test_count", "request_sha256", "test_module_sha256",
                       "harness_sha256", "rtl_sha256", "vector_sha256")
-        } | {"tests": [(t["name"], t["status"]) for t in lane["tests"]]}
+        } | {
+            "case_plan_sha256": lane.get("case_plan_sha256"),
+            "tests": [(t["name"], t["status"]) for t in lane["tests"]],
+        }
         for lane in record["lanes"]
     }
 
@@ -486,7 +497,36 @@ def control_definition(lane: str) -> dict:
             "expected": "fail"}
 
 
-def check_controls(controls, lanes: list) -> list:
+def expected_test(lane: str) -> str:
+    suffix = "mirror_exact" if lane in ("patch", "patch_small") else "sample_exact"
+    return "test_%s_%s" % (lane, suffix)
+
+
+def control_failure(lane: str, report: dict, outdir: Path) -> dict:
+    """Read the expected comparison failure from the digest-bound klt report."""
+    tests = report.get("tests") or []
+    if (report.get("error") or report.get("status") != "fail"
+            or report.get("testbench") != "test_" + lane
+            or report.get("test_count") != 1 or len(tests) != 1
+            or report.get("failed_count") != 1 or report.get("passed_count") != 0
+            or report.get("skipped_count") != 0):
+        raise LaneRefused("expected one failing comparison, got status %r (%s)"
+                          % (report.get("status"), report.get("error") or tests))
+    test = tests[0]
+    message = test.get("error_message")
+    if (test.get("name") != expected_test(lane) or test.get("status") != "failed"
+            or test.get("error_type") != "RtlMismatch"
+            or not isinstance(message, str) or not message.strip()):
+        raise LaneRefused("unexpected failure from %s (%s): %s"
+                          % (test.get("name"), test.get("error_type"), message))
+    path, digest = results_xml_file(report, outdir)
+    if path.stat().st_size == 0:
+        raise LaneRefused("results.xml is empty")
+    return {"test": test["name"], "type": test["error_type"],
+            "message": message[:2000], "results_xml_sha256": digest}
+
+
+def check_controls(controls, lanes: list, input_digests: dict) -> list:
     if not isinstance(controls, list) or not all(isinstance(c, dict) for c in controls):
         return ["negative_controls must be a list of control results"]
     by_lane = {c["lane"]: c for c in controls if isinstance(c.get("lane"), str)}
@@ -495,10 +535,18 @@ def check_controls(controls, lanes: list) -> list:
     problems = []
     for name in lanes:
         control = by_lane[name]
+        failure = control.get("failure") or {}
         if (name not in NEGATIVE_CONTROLS or control.get("detected") is not True
                 or control.get("observed") != "fail"
                 or any(control.get(k) != v for k, v in control_definition(name).items())):
             problems.append("%s: missing detection of the registered mutation" % name)
+        elif (not input_digests.get(name) or control.get("input_sha256") != input_digests[name]):
+            problems.append("%s: control inputs differ from the positive lane" % name)
+        elif (not isinstance(failure, dict) or failure.get("test") != expected_test(name)
+              or failure.get("type") != "RtlMismatch"
+              or not isinstance(failure.get("message"), str) or not failure["message"].strip()
+              or not re.fullmatch(r"[a-f0-9]{64}", failure.get("results_xml_sha256") or "")):
+            problems.append("%s: missing verified RTL comparison diagnostic" % name)
     return problems
 
 
@@ -511,7 +559,7 @@ def check_record(path: Path) -> list:
     lanes = record.get("lanes", [])
     names = sorted(lane["lane"] for lane in lanes)
     available = lanes_available()
-    problems.extend(check_controls(record.get("negative_controls"), available))
+    input_digests = {}
     if names != available:
         problems.append("record lanes %s != requests on disk %s" % (names, available))
     for lane in lanes:
@@ -538,9 +586,11 @@ def check_record(path: Path) -> list:
                 problems.append("%s: %s" % (name, error))
         if name in available:
             now = lane_identity(name)
+            input_digests[name] = identity_sha256({key: lane.get(key) for key in now})
             for key, value in now.items():
                 if lane.get(key) != value:
                     problems.append("%s: %s is stale against the tree" % (name, key))
+    problems.extend(check_controls(record.get("negative_controls"), available, input_digests))
     if record.get("identity", {}).get("git_tree_dirty"):
         problems.append("record was produced from a dirty tree")
     return problems
@@ -584,9 +634,45 @@ def grade_record(path: Path) -> None:
     print("klt accepted all %d functional citations. Item 5 still requires STA." % len(lanes))
 
 
+def identity_sha256(inputs: dict) -> str:
+    encoded = json.dumps(inputs, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def write_record(path: Path, record: dict) -> None:
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+                                     delete=False) as temporary:
+        staging = Path(temporary.name)
+        try:
+            json.dump(record, temporary, indent=2)
+            temporary.write("\n")
+            temporary.close()
+            staging.replace(path)
+        finally:
+            staging.unlink(missing_ok=True)
+
+
+def output_contains_report(out: Path, lanes: list, prefix: str, *paths: Path | None) -> bool:
+    return any(
+        path is not None and path.is_relative_to(out / (prefix + lane))
+        for path in paths for lane in lanes
+    )
+
+
 def cmd_run(args) -> int:
-    require_tools()
     out = Path(args.out).resolve()
+    write = Path(args.write).resolve() if args.write else None
+    compare = Path(args.compare).resolve() if args.compare else None
+    if write is not None and compare is not None and (
+        write == compare or (write.exists() and compare.exists() and write.samefile(compare))
+    ):
+        print("--write and --compare must use different files")
+        return 1
+    if output_contains_report(out, args.lanes, "", compare):
+        print("--compare must be outside the lane directories that a fresh run clears")
+        return 1
+    want = stable_view(json.loads(compare.read_text("utf-8"))) if compare else None
+    require_tools()
     records, failed = [], []
     for lane in args.lanes:
         try:
@@ -595,78 +681,105 @@ def cmd_run(args) -> int:
         except LaneRefused as error:
             print("LANE %s: FAILED -- %s" % (lane, error), flush=True)
             failed.append(lane)
-    record = assemble(records, [])
     if failed:
-        record["result"] = "fail"
-        record["failed_lanes"] = failed
-    if args.write and not failed:
-        Path(args.write).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-    if args.compare and not failed:
-        want = stable_view(json.loads(Path(args.compare).read_text("utf-8")))
+        return 1
+
+    record = assemble(records, [])
+    if want is not None:
         got = stable_view(record)
         if want != got:
             for lane in sorted(set(want) | set(got)):
                 if want.get(lane) != got.get(lane):
-                    print("COMPARE: lane %s differs from %s" % (lane, args.compare))
+                    print("COMPARE: lane %s differs from %s" % (lane, compare))
             return 1
-        print("COMPARE: fresh run matches %s" % args.compare)
-    return 1 if failed else 0
+        print("COMPARE: fresh run matches %s" % compare)
+    if write is not None:
+        write_record(write, record)
+    return 0
+
+
+def control_inputs(record: dict, inputs: dict) -> None:
+    positive = {entry["lane"]: entry for entry in record["lanes"]}
+    if len(positive) != len(record["lanes"]) or set(positive) != set(inputs):
+        raise LaneRefused("--merge requires controls for exactly the lanes in the target report")
+    for lane, identity in inputs.items():
+        if positive[lane].get("status") != "pass":
+            raise LaneRefused("--merge requires a passing positive result for %s" % lane)
+        stale = [key for key, value in identity.items() if positive[lane].get(key) != value]
+        if stale:
+            raise LaneRefused("--merge input mismatch for %s: %s" % (lane, ", ".join(stale)))
+
+
+def run_control(lane: str, out: Path, inputs: dict) -> dict:
+    source, old, new = NEGATIVE_CONTROLS[lane]
+    text = (ROOT / source).read_text("utf-8")
+    if text.count(old) != 1:
+        raise LaneRefused("mutation site not found exactly once in %s" % source)
+    work = fresh_lane_dir(out, lane, prefix="negative-")
+    (work / "rtl").mkdir()
+    mutated = work / "rtl" / Path(source).name
+    mutated.write_text(text.replace(old, new), encoding="utf-8")
+
+    request = json.loads((KLT_DIR / ("%s.request.json" % lane)).read_text("utf-8"))
+    request["sources"] = [
+        str(mutated) if (KLT_DIR / s).resolve() == (ROOT / source).resolve()
+        else str((KLT_DIR / s).resolve())
+        for s in request["sources"]
+    ]
+    request["testbench"]["search_path"] = str(KLT_DIR)
+    if request.get("options", {}).get("includes"):
+        request["options"]["includes"] = [
+            str((KLT_DIR / i).resolve()) for i in request["options"]["includes"]
+        ]
+    request_path = work / "mutant.request.json"
+    request_path.write_text(json.dumps(request), encoding="utf-8")
+    report = run_klt(request_path, work / "out")
+    failure = control_failure(lane, report, work / "out")
+    if lane_identity(lane) != inputs:
+        raise LaneRefused("lane inputs changed during the negative control")
+    return {
+        **control_definition(lane),
+        "observed": report["status"],
+        "detected": True,
+        "input_sha256": identity_sha256(inputs),
+        "failure": failure,
+    }
 
 
 def cmd_negative(args) -> int:
-    require_tools()
     out = Path(args.out).resolve()
-    if args.merge:
-        path = Path(args.merge)
-        record = json.loads(path.read_text("utf-8"))
-        if sorted(args.lanes) != sorted(entry["lane"] for entry in record["lanes"]):
-            print("--merge requires controls for exactly the lanes in the target report")
+    path = Path(args.merge).resolve() if args.merge else None
+    if output_contains_report(out, args.lanes, "negative-", path):
+        print("--merge must be outside the control directories that a fresh run clears")
+        return 1
+    inputs = {lane: lane_identity(lane) for lane in args.lanes}
+    if path is not None:
+        original = path.read_bytes()
+        record = json.loads(original)
+        try:
+            control_inputs(record, inputs)
+        except LaneRefused as error:
+            print(error)
             return 1
+    require_tools()
+
     results, bad = [], []
     for lane in args.lanes:
-        source, old, new = NEGATIVE_CONTROLS[lane]
-        text = (ROOT / source).read_text("utf-8")
-        if text.count(old) != 1:
-            print("NEGATIVE %s: mutation site not found exactly once in %s" % (lane, source))
-            bad.append(lane)
-            continue
         try:
-            work = fresh_lane_dir(out, lane, prefix="negative-")
+            results.append(run_control(lane, out, inputs[lane]))
+            print("NEGATIVE %s: DETECTED (RTL comparison failed)" % lane, flush=True)
         except LaneRefused as error:
-            print("NEGATIVE %s: %s" % (lane, error))
+            print("NEGATIVE %s: NOT DETECTED -- %s" % (lane, error), flush=True)
             bad.append(lane)
-            continue
-        (work / "rtl").mkdir()
-        mutated = work / "rtl" / Path(source).name
-        mutated.write_text(text.replace(old, new), encoding="utf-8")
-        request = json.loads((KLT_DIR / ("%s.request.json" % lane)).read_text("utf-8"))
-        request["sources"] = [
-            str(mutated) if (KLT_DIR / s).resolve() == (ROOT / source).resolve()
-            else str((KLT_DIR / s).resolve())
-            for s in request["sources"]
-        ]
-        request["testbench"]["search_path"] = str(KLT_DIR)
-        if request.get("options", {}).get("includes"):
-            request["options"]["includes"] = [
-                str((KLT_DIR / i).resolve()) for i in request["options"]["includes"]
-            ]
-        request_path = work / "mutant.request.json"
-        request_path.write_text(json.dumps(request), encoding="utf-8")
-        try:
-            report = run_klt(request_path, work / "out")
-        except LaneRefused as error:
-            report = {"status": "error", "error": str(error)}
-        detected = report.get("status") == "fail" and report.get("failed_count", 0) >= 1
-        print("NEGATIVE %s: %s" % (lane, "DETECTED (test failed)" if detected else "NOT DETECTED"))
-        results.append({
-            **control_definition(lane), "observed": report.get("status"), "detected": detected,
-        })
-        if not detected:
-            bad.append(lane)
-    if args.merge and not bad:
+    if bad:
+        return 1
+    if path is not None:
+        if path.read_bytes() != original:
+            print("--merge target changed during the controls")
+            return 1
         record["negative_controls"] = results
-        path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-    return 1 if bad else 0
+        write_record(path, record)
+    return 0
 
 
 def cmd_check(args) -> int:

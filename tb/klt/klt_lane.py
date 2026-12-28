@@ -31,6 +31,10 @@ import lane_patch  # noqa: E402
 from cocotb.triggers import RisingEdge, Timer  # noqa: E402
 
 
+class RtlMismatch(AssertionError):
+    """A completed golden comparison found different RTL output."""
+
+
 async def wait_for_bench(dut, limit_ns: int = 10**12):
     """Return once the bench raised ``klt_done`` (or fail on a timeout)."""
     await Timer(1, unit="ns")

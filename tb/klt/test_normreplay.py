@@ -11,46 +11,29 @@ runs, and the RTL mutation demonstrations.
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import cocotb
 
 from klt_lane import run_tb as rt
-from klt_lane import wait_for_bench
+from klt_lane import RtlMismatch, wait_for_bench
+
+import normreplay_plan
 
 WORKDIR = Path.cwd()
 
 _formats = rt.AcceptedFormats()
-_cases = []
-_directed = rt.nr.directed_cases()
-for _label in sorted(_directed):
-    _cases.append((_label, _directed[_label]))
-_anchored = rt.nr.anchored_cases()
-for _label in sorted(_anchored):
-    _cases.append((_label, _anchored[_label][0]))
-
-_receipt = json.loads(rt.NOISE_RECEIPT_PATH.read_bytes())
-_receipt_cases = {c["id"]: c for c in _receipt["cases"]}
-FIXTURE_FAILURES = []
-for _case_id in rt.nrg.FULL_VOICE_CASES:
-    _fixed, _diag = rt.nrg.resolve_full_voice_case(_case_id, _formats)
-    for _trace in ("mixer.pre_normalization", "mixer.peak", "mixer.gain",
-                   "mixer.output"):
-        if (rt.nrg.digest_words(_fixed[_trace])
-                != _receipt_cases[_case_id]["traces"][_trace]):
-            FIXTURE_FAILURES.append("%s %s digest != frozen receipt"
-                                    % (_case_id, _trace))
-    _cases.append((_case_id, _fixed["mixer.pre_normalization"]))
-_replay_clip = _directed[rt.NORMREPLAY_REPLAY_CASE]
-_cases.append((rt.NORMREPLAY_REPLAY_CASE + "[replay-a]", _replay_clip))
-_cases.append((rt.NORMREPLAY_REPLAY_CASE + "[replay-b]", _replay_clip))
-
 EXPECTED = []
-for _index, (_label, _mix) in enumerate(_cases):
+for _index, (_label, _mix, _traces) in enumerate(normreplay_plan.case_plan()):
+    if _traces is not None:
+        _fixed, _diag = rt.nrg.resolve_full_voice_case(_label, _formats)
+        for _trace, _digest in _traces.items():
+            if rt.nrg.digest_words(_fixed[_trace]) != _digest:
+                raise ValueError("%s %s digest != frozen receipt" % (_label, _trace))
+        _mix = _fixed["mixer.pre_normalization"]
     EXPECTED.append((_label, *rt.nrg.mirror_normalize(_mix, _formats)))
     rt.normreplay_write_run(WORKDIR, _index, len(_mix), len(_mix), _mix, _mix)
-(WORKDIR / "runs.txt").write_text("%d\n" % len(_cases), encoding="utf-8")
+(WORKDIR / "runs.txt").write_text("%d\n" % len(EXPECTED), encoding="utf-8")
 
 
 def _ints(path: Path, split_lines: bool):
@@ -65,15 +48,13 @@ def _ints(path: Path, split_lines: bool):
 async def test_normreplay_sample_exact(dut):
     """Every committed case: capture == mirror output, clean status row."""
     await wait_for_bench(dut)
-    failures = list(FIXTURE_FAILURES)
+    failures = []
     captures = {}
     for index, (label, out, diag) in enumerate(EXPECTED):
-        try:
-            captured = _ints(WORKDIR / ("run%d_captured.txt" % index), True)
-            status = _ints(WORKDIR / ("run%d_status.txt" % index), False)
-        except (AssertionError, ValueError) as error:
-            failures.append("%s: %s" % (label, error))
-            continue
+        captured = _ints(WORKDIR / ("run%d_captured.txt" % index), True)
+        status = _ints(WORKDIR / ("run%d_status.txt" % index), False)
+        if len(captured) != len(out) or len(status) < 7:
+            raise ValueError("%s: incomplete capture or status row" % label)
         captures[label] = captured
         if captured != out:
             first = next((i for i, (a, b) in enumerate(zip(out, captured))
@@ -89,4 +70,5 @@ async def test_normreplay_sample_exact(dut):
     b = captures.get(rt.NORMREPLAY_REPLAY_CASE + "[replay-b]")
     if a is None or a != b:
         failures.append("replay pair captures differ (state leaked across triggers)")
-    assert not failures, "%d problem(s):\n%s" % (len(failures), "\n".join(failures))
+    if failures:
+        raise RtlMismatch("%d problem(s):\n%s" % (len(failures), "\n".join(failures)))

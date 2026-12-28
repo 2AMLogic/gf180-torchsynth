@@ -13,11 +13,13 @@ mutation demonstrations and the accepted-schedule clip-length bound check.
 """
 from __future__ import annotations
 
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 
 from klt_lane import lane_patch
 from klt_lane import run_tb as rt
-from klt_lane import wait_for_bench
+from klt_lane import RtlMismatch, wait_for_bench
 
 WORKDIR = Path.cwd()
 
@@ -57,13 +59,17 @@ async def check(dut, selected, clip_bytes):
 
     original = lane_patch.patch_simulate
     lane_patch.patch_simulate = recorded
+    log = StringIO()
     try:
-        failed = [
-            key
-            for label, key, run_model, schedule, checks in selected
-            if not rt.compare_run(label, schedule, WORKDIR / "compare" / key,
-                                  "iverilog", run_model, rt.PATCH_DUT_SV, checks)
-        ]
+        with redirect_stdout(log):
+            failed = [
+                key
+                for label, key, run_model, schedule, checks in selected
+                if not rt.compare_run(label, schedule, WORKDIR / "compare" / key,
+                                      "iverilog", run_model, rt.PATCH_DUT_SV, checks)
+            ]
     finally:
         lane_patch.patch_simulate = original
-    assert not failed, "RTL disagrees with the patch-control mirror: %s" % failed
+    if failed:
+        raise RtlMismatch("RTL disagrees with the patch-control mirror for %s:\n%s"
+                          % (failed, log.getvalue()))

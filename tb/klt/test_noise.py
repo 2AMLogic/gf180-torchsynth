@@ -16,7 +16,7 @@ from pathlib import Path
 import cocotb
 
 from klt_lane import run_tb as rt
-from klt_lane import wait_for_bench
+from klt_lane import RtlMismatch, wait_for_bench
 
 WORKDIR = Path.cwd()
 nsg = rt.nsg
@@ -80,4 +80,5 @@ async def test_noise_sample_exact(dut):
             failures.append("%s: status %r not clean" % (label, status))
     if captures[-1] != captures[-2]:
         failures.append("replay pair captures differ")
-    assert not failures, "\n".join(failures)
+    if failures:
+        raise RtlMismatch("\n".join(failures))

@@ -14,7 +14,7 @@ from pathlib import Path
 import cocotb
 
 from klt_lane import run_tb as rt
-from klt_lane import wait_for_bench
+from klt_lane import RtlMismatch, wait_for_bench
 
 WORKDIR = Path.cwd()
 
@@ -53,15 +53,10 @@ async def test_vco2_sample_exact(dut):
     failures = []
     for run, case_id in enumerate(CASE_IDS):
         case = CASES[case_id]
-        try:
-            rows = _read_rows(WORKDIR / ("run%d_out.txt" % run))
-        except (AssertionError, ValueError) as error:
-            failures.append("%s: %s" % (case_id, error))
-            continue
+        rows = _read_rows(WORKDIR / ("run%d_out.txt" % run))
         if len(rows) != rt.gv.CANONICAL_SAMPLE_COUNT:
-            failures.append("%s: %d rows, not %d"
-                            % (case_id, len(rows), rt.gv.CANONICAL_SAMPLE_COUNT))
-            continue
+            raise ValueError("%s: %d rows, expected %d"
+                             % (case_id, len(rows), rt.gv.CANONICAL_SAMPLE_COUNT))
         if not rt.vco2_check_case({"rows": rows}, case, case_id):
             failures.append("%s: sample mismatch" % case_id)
             continue
@@ -71,7 +66,10 @@ async def test_vco2_sample_exact(dut):
                     if line.strip()]
         expected = [str(x) for x in
                     rt.vco2_expected_ops(len(rows), case["sat_total"])]
-        if not ops_rows or ops_rows[0] != expected:
+        if len(ops_rows) != 1 or len(ops_rows[0]) != len(expected):
+            raise ValueError("%s: invalid counter capture: %r" % (case_id, ops_rows))
+        if ops_rows[0] != expected:
             failures.append("%s: counters %r != %r" % (case_id, ops_rows, expected))
-    assert not failures, "%d/%d cases failed:\n%s" % (
-        len(failures), len(CASE_IDS), "\n".join(failures))
+    if failures:
+        raise RtlMismatch("%d/%d cases failed:\n%s" % (
+            len(failures), len(CASE_IDS), "\n".join(failures)))

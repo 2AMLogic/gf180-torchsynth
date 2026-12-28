@@ -15,7 +15,7 @@ import cocotb
 
 from klt_lane import lane_mix
 from klt_lane import run_tb as rt
-from klt_lane import wait_for_bench
+from klt_lane import RtlMismatch, wait_for_bench
 
 WORKDIR = Path.cwd()
 
@@ -69,4 +69,5 @@ async def test_mix_sample_exact(dut):
                 )
             if not ok:
                 failed.append(case_id)
-    assert not failed, "RTL disagrees with the model for %s:\n%s" % (failed, log.getvalue())
+    if failed:
+        raise RtlMismatch("RTL disagrees with the model for %s:\n%s" % (failed, log.getvalue()))

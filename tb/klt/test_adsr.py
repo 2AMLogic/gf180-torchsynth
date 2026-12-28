@@ -6,7 +6,7 @@ from pathlib import Path
 import cocotb
 
 from klt_lane import run_tb as rt
-from klt_lane import wait_for_bench
+from klt_lane import RtlMismatch, wait_for_bench
 
 WORKDIR = Path.cwd()
 
@@ -40,4 +40,5 @@ async def test_adsr_sample_exact(dut):
         mismatch = rt.gv.first_mismatch(VECTORS[case_id], captured)
         if mismatch is not None:
             failures.append("%s: %s" % (case_id, rt.gv.format_mismatch(mismatch)))
-    assert not failures, "RTL disagrees with golden vectors:\n" + "\n".join(failures)
+    if failures:
+        raise RtlMismatch("RTL disagrees with golden vectors:\n" + "\n".join(failures))

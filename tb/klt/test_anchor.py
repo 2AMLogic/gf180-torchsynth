@@ -12,7 +12,7 @@ from pathlib import Path
 import cocotb
 
 from klt_lane import run_tb as rt
-from klt_lane import wait_for_bench
+from klt_lane import RtlMismatch, wait_for_bench
 
 WORKDIR = Path.cwd()
 
@@ -48,11 +48,13 @@ async def test_anchor_sample_exact(dut):
 
     focus = rt.focus_vector(VECTOR, rt.ANCHOR_TRACE)
     mismatch = rt.gv.first_mismatch(focus, {rt.ANCHOR_TRACE: vco})
-    assert mismatch is None, "RTL vs vector:\n" + rt.gv.format_mismatch(mismatch)
+    if mismatch is not None:
+        raise RtlMismatch("RTL vs vector:\n" + rt.gv.format_mismatch(mismatch))
 
     _, mirror_mix = rt.anchor_mirror(FORMATS, PHASE_STEP, LEVEL_WORD, SAMPLE_COUNT)
     for index, (expected, actual) in enumerate(zip(mirror_mix, mix)):
-        assert expected == actual, (
-            "derived mixer product diverges at sample %d: expected %d, got %d"
-            % (index, expected, actual)
-        )
+        if expected != actual:
+            raise RtlMismatch(
+                "derived mixer product diverges at sample %d: expected %d, got %d"
+                % (index, expected, actual)
+            )
