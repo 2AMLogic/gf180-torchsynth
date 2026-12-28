@@ -1,4 +1,4 @@
-"""The #374 FPGA post-synthesis sentinel and clean-checkout rebuild checks.
+"""The #374 FPGA post-synthesis sentinel and rebuild-comparison checks.
 
 Two kinds of gate live here, none of which runs a simulator or synthesis:
 
@@ -7,8 +7,8 @@ Two kinds of gate live here, none of which runs a simulator or synthesis:
    ``fpga/scripts/run_postsynth_sentinel.py``) -- on synthetic fixtures, so
    they run anywhere.
 2. **Committed-evidence checks** against ``fpga/reports/`` as committed:
-   the rebuilt ``fpga-build-report.json`` must carry a
-   ``clean_checkout_rebuild`` verdict of ``identical`` (any drift must be
+   the rebuilt ``fpga-build-report.json`` must carry an
+   ``issue_80_comparison`` verdict of ``identical`` (any drift must be
    quantified in the record before it may be committed), the
    ``post-synth-sim.json`` record must state a definitive verdict
    (``passed`` or a ``refused`` whose reason is measured, never a silent
@@ -177,8 +177,15 @@ class TestReportStage(unittest.TestCase):
 
     def test_report_stage_always_uses_issue_80_even_on_a_repeat(self):
         # A second report with missing measurements would match itself.
+        # The untracked file makes even the first run observably dirty.
+        (self.root / "untracked-sentinel").write_text("dirty\n")
         for _ in range(2):
-            comparison = self.report()["clean_checkout_rebuild"]
+            report = self.report()
+            self.assertIs(report["git"]["dirty"], True)
+            self.assertIn("?? untracked-sentinel", report["git"]["porcelain"])
+            self.assertNotIn("clean_checkout_rebuild", report)
+            comparison = report["issue_80_comparison"]
+            self.assertNotIn("rebuild_issue", comparison)
             self.assertEqual(comparison["baseline_report"], ISSUE_80_REPORT)
             self.assertEqual(comparison["verdict"], "drift")
             self.assertIn("sim_cycle_check", comparison["drift"])
@@ -314,14 +321,13 @@ class TestCommittedEvidence(unittest.TestCase):
 
     def test_rebuilt_report_reproduces_and_records_the_baseline(self):
         report = json.loads(REPORT.read_text(encoding="utf-8"))
-        rebuild = report.get("clean_checkout_rebuild")
+        rebuild = report.get("issue_80_comparison")
         self.assertIsNotNone(
             rebuild,
             "committed fpga-build-report.json must compare its measurements with #80")
         self.assertEqual(rebuild["verdict"], "identical",
                          "drift must be quantified in the record before "
                          "committing: %s" % rebuild["drift"])
-        self.assertEqual(rebuild["rebuild_issue"], 374)
         self.assertEqual(rebuild, compare_issue80_rebuild(ROOT, report))
         self.assertTrue(rebuild["baseline"]["git_head"].startswith(
             "feature/issue-80@"))

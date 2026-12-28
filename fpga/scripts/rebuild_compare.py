@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Compare two ``fpga-build-report.json`` files for the #374 clean-checkout
-rebuild check (DR-0017).
+"""Compare the measurements in two ``fpga-build-report.json`` files (DR-0017).
+
+A match says nothing about the checkout state of either run; each report's
+``git`` block records what was observed.
 
     rebuild_compare.py BASELINE_REPORT NEW_REPORT [--out JSON] [--check]
 
@@ -112,7 +114,7 @@ def compare_issue80_rebuild(root: Path, report: dict) -> dict:
     """Read the original #80 report from git, independently of the output tree."""
     baseline = subprocess.check_output(["git", "show", ISSUE_80_REPORT], cwd=root)
     return dict(compare_reports(json.loads(baseline), report),
-                baseline_report=ISSUE_80_REPORT, rebuild_issue=374)
+                baseline_report=ISSUE_80_REPORT)
 
 
 def main(argv=None) -> int:

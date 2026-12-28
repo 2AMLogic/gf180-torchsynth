@@ -1,81 +1,4 @@
 {
-  "clean_checkout_rebuild": {
-    "baseline": {
-      "decision_record": "DR-0013",
-      "git_head": "feature/issue-80@4d650c122f4148112b7dad5b314545014923d17e-dirty"
-    },
-    "baseline_report": "db787c6e33f17d04978be090a5b3351254c8c684:fpga/reports/fpga-build-report.json",
-    "drift": [],
-    "fields_compared": [
-      "synthesis_flat.raw_cell_types",
-      "synthesis_flat.cells",
-      "synthesis_per_engine_standalone",
-      "engines_failed",
-      "device",
-      "device_capacity",
-      "yosys",
-      "nextpnr_banner",
-      "python_packages_in_build_venv",
-      "clock_constraint_mhz",
-      "warnings",
-      "place_and_route.nextpnr_exit",
-      "place_and_route.utilisation_lines",
-      "place_and_route.timing",
-      "place_and_route.warning_count",
-      "hashes_sha256.netlist_json",
-      "cycles",
-      "sim_cycle_check"
-    ],
-    "flat_cell_counts": {
-      "CCU2C": {
-        "baseline": 54229,
-        "rebuild": 54229
-      },
-      "L6MUX21": {
-        "baseline": 27605,
-        "rebuild": 27605
-      },
-      "LUT4": {
-        "baseline": 196764,
-        "rebuild": 196764
-      },
-      "MULT18X18D": {
-        "baseline": 324,
-        "rebuild": 324
-      },
-      "PFUMX": {
-        "baseline": 50074,
-        "rebuild": 50074
-      },
-      "TRELLIS_DPR16X4": {
-        "baseline": 3996,
-        "rebuild": 3996
-      },
-      "TRELLIS_FF": {
-        "baseline": 4754,
-        "rebuild": 4754
-      },
-      "cells": {
-        "baseline": 337746,
-        "rebuild": 337746
-      },
-      "ports": {
-        "baseline": 8,
-        "rebuild": 8
-      },
-      "wires": {
-        "baseline": 212953,
-        "rebuild": 212953
-      }
-    },
-    "nondeterminism_sources": "none observed across the compared measurements. Toolchain pinned by fpga/requirements.txt and installed by build.sh env",
-    "rebuild": {
-      "decision_record": "DR-0017",
-      "git_head": "HEAD@6a2825c403c97abe98011b35b429b02fc29d4519-dirty"
-    },
-    "rebuild_issue": 374,
-    "verdict": "identical"
-  },
   "clock_constraint_mhz": 25.0,
   "commands": [
     "#!/usr/bin/env bash",
@@ -259,6 +182,82 @@
     "wrapper": "114dd957b942a007e5a2762db18312203640f7db258da065bac0800fd201be26"
   },
   "issue": 80,
+  "issue_80_comparison": {
+    "baseline": {
+      "decision_record": "DR-0013",
+      "git_head": "feature/issue-80@4d650c122f4148112b7dad5b314545014923d17e-dirty"
+    },
+    "baseline_report": "db787c6e33f17d04978be090a5b3351254c8c684:fpga/reports/fpga-build-report.json",
+    "drift": [],
+    "fields_compared": [
+      "synthesis_flat.raw_cell_types",
+      "synthesis_flat.cells",
+      "synthesis_per_engine_standalone",
+      "engines_failed",
+      "device",
+      "device_capacity",
+      "yosys",
+      "nextpnr_banner",
+      "python_packages_in_build_venv",
+      "clock_constraint_mhz",
+      "warnings",
+      "place_and_route.nextpnr_exit",
+      "place_and_route.utilisation_lines",
+      "place_and_route.timing",
+      "place_and_route.warning_count",
+      "hashes_sha256.netlist_json",
+      "cycles",
+      "sim_cycle_check"
+    ],
+    "flat_cell_counts": {
+      "CCU2C": {
+        "baseline": 54229,
+        "rebuild": 54229
+      },
+      "L6MUX21": {
+        "baseline": 27605,
+        "rebuild": 27605
+      },
+      "LUT4": {
+        "baseline": 196764,
+        "rebuild": 196764
+      },
+      "MULT18X18D": {
+        "baseline": 324,
+        "rebuild": 324
+      },
+      "PFUMX": {
+        "baseline": 50074,
+        "rebuild": 50074
+      },
+      "TRELLIS_DPR16X4": {
+        "baseline": 3996,
+        "rebuild": 3996
+      },
+      "TRELLIS_FF": {
+        "baseline": 4754,
+        "rebuild": 4754
+      },
+      "cells": {
+        "baseline": 337746,
+        "rebuild": 337746
+      },
+      "ports": {
+        "baseline": 8,
+        "rebuild": 8
+      },
+      "wires": {
+        "baseline": 212953,
+        "rebuild": 212953
+      }
+    },
+    "nondeterminism_sources": "none observed across the compared measurements. Toolchain pinned by fpga/requirements.txt and installed by build.sh env",
+    "rebuild": {
+      "decision_record": "DR-0017",
+      "git_head": "HEAD@6a2825c403c97abe98011b35b429b02fc29d4519-dirty"
+    },
+    "verdict": "identical"
+  },
   "lut_manifest": {
     "quarter_wave_audio.memh": {
       "entries": 4097,
