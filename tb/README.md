@@ -823,13 +823,18 @@ python3 tb/klt/run_lanes.py check --grade   # Check hashes and klt citations wit
 tests, any skipped test, a missing/empty `results.xml`, or one whose
 `results.xml` digest differs from the report's own (the 0.10 report envelope).
 
-For a scoped run, use the same `--lanes` selection for the positive report and
-the controls merged into it. The full-record check requires one detected
-registered mutation for each lane.
+Use the same `--lanes` selection and lane inputs for a positive report and
+its controls. Each control records the positive inputs' digest and the
+expected test's RTL mismatch diagnostic from the digest-verified klt
+result. An incomplete capture or harness error fails the control run.
+The full-record check requires one detected registered mutation per lane.
+Use distinct files for `--write` and `--compare` so the reference stays intact.
 
 The committed record is `sim/evidence/functional-verification-modules-v1.json`.
 Each lane retains its native klt envelope at `/lanes/<index>/klt_report` for
-JSON Pointer citations in `klt signoff`. The record also carries per-lane RTL
+JSON Pointer citations in `klt signoff`. The normalization replay lane binds its
+ordered generated cases, including the directed stimulus and expected
+output and the frozen full-voice trace digests. The record also carries per-lane RTL
 source and include, vector, request and test-module hashes, the
 harness hashes (`tb/run_tb.py`, `tb/tb_harness.py`, the `tb/klt/` helpers,
 and only the `tb/lane_*.py` modules that lane reaches, traced from its test

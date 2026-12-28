@@ -685,6 +685,8 @@ def cmd_run(args) -> int:
         return 1
 
     record = assemble(records, [])
+    if write is not None:
+        write_record(write, record)
     if want is not None:
         got = stable_view(record)
         if want != got:
@@ -693,8 +695,6 @@ def cmd_run(args) -> int:
                     print("COMPARE: lane %s differs from %s" % (lane, compare))
             return 1
         print("COMPARE: fresh run matches %s" % compare)
-    if write is not None:
-        write_record(write, record)
     return 0
 
 

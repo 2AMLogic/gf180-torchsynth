@@ -146,6 +146,64 @@ class ResultsXmlEnvelopeTest(unittest.TestCase):
             run_lanes.verdict(report, path)
 
 
+class NegativeControlEvidenceTest(unittest.TestCase):
+    def test_only_the_expected_comparison_failure_counts_as_a_detection(self):
+        lane = "adsr"
+        test = {
+            "name": "test_adsr_sample_exact",
+            "status": "failed",
+            "error_type": "RtlMismatch",
+            "error_message": "attack-sweep: first mismatch at sample 4",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            xml = out / "results_icarus.xml"
+            self.write_failure_xml(xml, test)
+            report = self.failure_report(xml, test)
+            self.assertEqual(run_lanes.control_failure(lane, report, out), {
+                "test": test["name"],
+                "type": test["error_type"],
+                "message": test["error_message"],
+                "results_xml_sha256": hashlib.sha256(xml.read_bytes()).hexdigest(),
+            })
+            for updates in (
+                {"error_type": "FileNotFoundError", "error_message": "capture.txt"},
+                {"error_type": "AssertionError", "error_message": "unrelated failure"},
+                {"name": "test_unrelated"},
+                {"error_message": ""},
+            ):
+                with self.subTest(updates=updates), self.assertRaises(run_lanes.LaneRefused):
+                    other_test = dict(test, **updates)
+                    self.write_failure_xml(xml, other_test)
+                    run_lanes.control_failure(lane, self.failure_report(xml, other_test), out)
+            with self.assertRaises(run_lanes.LaneRefused):
+                run_lanes.control_failure(lane, report, out)
+            xml.unlink()
+            with self.assertRaises(run_lanes.LaneRefused):
+                run_lanes.control_failure(lane, report, out)
+
+    @staticmethod
+    def write_failure_xml(path, test):
+        path.write_text(
+            '<testsuites><testsuite><testcase name="%s">'
+            '<failure type="%s" message="%s"/>'
+            '</testcase></testsuite></testsuites>'
+            % (test["name"], test["error_type"], test["error_message"]),
+            encoding="utf-8",
+        )
+
+    @staticmethod
+    def failure_report(path, test):
+        return _good_report(
+            status="fail", passed_count=0, failed_count=1, testbench="test_adsr",
+            tests=[test], environment={
+                "engine": "icarus", "results_xml": {
+                    "sha256": "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+                },
+            },
+        )
+
+
 class LaneRegistryTest(unittest.TestCase):
     def test_the_ten_named_lanes_are_present_or_declared(self):
         # `patch` is two lanes (one bench elaboration per NOISE_CLIP_BYTES).
@@ -198,7 +256,7 @@ class LaneRegistryTest(unittest.TestCase):
                             self.assertNotEqual(before, after)
                     self.assertEqual(run_lanes.lane_identity("lfo"), identities["lfo"])
 
-    def test_editing_the_directed_fixture_invalidates_the_mix_record(self):
+    def test_editing_the_directed_fixture_invalidates_mix_and_normreplay(self):
         fixture = ROOT / "spec/reference/directed-voice-v1.json"
         original_hash = run_lanes.sha256_file
         edited_hash = hashlib.sha256(fixture.read_bytes() + b"\n").hexdigest()
@@ -209,6 +267,7 @@ class LaneRegistryTest(unittest.TestCase):
         with mock.patch.object(run_lanes, "sha256_file", side_effect=hash_with_edit):
             self.assertEqual(run_lanes.check_record(RECORD), [
                 "mix: vector_sha256 is stale against the tree",
+                "normreplay: vector_sha256 is stale against the tree",
             ])
 
     def test_every_request_defines_the_cocotb_switch_and_a_toplevel(self):
@@ -368,6 +427,44 @@ class LaneSelectionTest(unittest.TestCase):
             simulate.assert_not_called()
             self.assertEqual(path.read_bytes(), original)
 
+    def test_control_merge_refuses_a_different_harness_without_updating_the_report(self):
+        lane = "adsr"
+        current = {"lane": lane, "status": "pass", **run_lanes.lane_identity(lane)}
+        stale = dict(current, test_module_sha256="0" * 64)
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "report.json"
+            original = json.dumps({"lanes": [stale], "negative_controls": []})
+            target.write_text(original, encoding="utf-8")
+            with mock.patch.object(run_lanes, "run_klt") as simulate:
+                with contextlib.redirect_stdout(io.StringIO()) as output:
+                    status = run_lanes.main(["negative-controls", "--lanes", lane,
+                                             "--out", tmp, "--merge", str(target)])
+                self.assertEqual(status, 1)
+                self.assertIn("input mismatch for adsr: test_module_sha256", output.getvalue())
+                simulate.assert_not_called()
+            self.assertEqual(target.read_text("utf-8"), original)
+
+    def test_comparison_rejects_aliases_before_running_or_writing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            reference = out / "reference.json"
+            original = RECORD.read_bytes()
+            reference.write_bytes(original)
+            symlink = out / "symlink.json"
+            symlink.symlink_to(reference)
+            hardlink = out / "hardlink.json"
+            hardlink.hardlink_to(reference)
+            for target in (reference, symlink, hardlink):
+                with self.subTest(target=target), mock.patch.object(
+                    run_lanes, "run_lane"
+                ) as simulate, contextlib.redirect_stdout(io.StringIO()):
+                    status = run_lanes.main(["run", "--lanes", "adsr", "--out", tmp,
+                                             "--compare", str(reference), "--write", str(target)])
+                    self.assertEqual(status, 1)
+                    simulate.assert_not_called()
+                    self.assertEqual(reference.read_bytes(), original)
+                    self.assertEqual(target.read_bytes(), original)
+
     def test_cleanup_refuses_unregistered_names_even_without_cli(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "runs"
@@ -461,6 +558,35 @@ class CommittedRecordTest(unittest.TestCase):
                     f"{lane}: harness_sha256 is stale against the tree" for lane in affected
                 ])
 
+    def test_removing_tied_max_breaks_freshness_and_comparison(self):
+        import normreplay_plan
+
+        reference = json.loads(RECORD.read_text("utf-8"))
+        lane = next(row for row in reference["lanes"] if row["lane"] == "normreplay")
+        without_tied_max = normreplay_plan.rt.nr.directed_cases()
+        del without_tied_max["fixed:tied-max"]
+        with mock.patch.object(normreplay_plan.rt.nr, "directed_cases",
+                               return_value=without_tied_max):
+            self.assertEqual(run_lanes.check_record(RECORD), [
+                "normreplay: case_plan_sha256 is stale against the tree",
+            ])
+            current = run_lanes.lane_identity("normreplay")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            baseline = Path(tmp) / "reference.json"
+            baseline.write_text(json.dumps(dict(reference, lanes=[lane])), encoding="utf-8")
+            output = Path(tmp) / "output.json"
+            saved_baseline = baseline.read_bytes()
+            with mock.patch.object(run_lanes, "require_tools"), mock.patch.object(
+                run_lanes, "run_lane", return_value={**lane, **current}
+            ), contextlib.redirect_stdout(io.StringIO()):
+                status = run_lanes.main(["run", "--lanes", "normreplay", "--out", tmp,
+                                         "--compare", str(baseline), "--write", str(output)])
+            self.assertEqual(status, 1)
+            self.assertEqual(baseline.read_bytes(), saved_baseline)
+            fresh = json.loads(output.read_text("utf-8"))
+            self.assertEqual(fresh["lanes"][0]["case_plan_sha256"], current["case_plan_sha256"])
+
     def test_record_refuses_a_lane_summary_without_its_native_envelope(self):
         record = json.loads(RECORD.read_text("utf-8"))
         lane = record["lanes"][0]
@@ -482,6 +608,8 @@ class CommittedRecordTest(unittest.TestCase):
             "passing": [dict(first, observed="pass"), *others],
             "wrong mutation": [dict(first, mutation=others[0]["mutation"]), *others],
             "wrong source": [dict(first, mutated_source=others[0]["mutated_source"]), *others],
+            "wrong inputs": [dict(first, input_sha256="0" * 64), *others],
+            "missing diagnostic": [dict(first, failure={}), *others],
         }
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "report.json"
