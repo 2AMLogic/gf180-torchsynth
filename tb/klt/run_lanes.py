@@ -63,7 +63,9 @@ VECTOR_INPUTS = {
     "vco": ["sim/reference/sine-vco-golden-v1", *_RECEIPT],
     "vco2": ["sim/reference/square-saw-vco-golden-v1", *_RECEIPT],
     "noise": _RECEIPT,
-    "mix": _RECEIPT,
+    "mix": [*_RECEIPT, "spec/reference/directed-voice-v1.json",
+            "spec/reference/parameter-inventory-v1.json", "spec/reference/upstream.json",
+            "spec/schemas/parameter-inventory-v1.schema.json"],
     "normreplay": _RECEIPT,
     "patch": _PATCH_VECTORS,
     "patch_small": _PATCH_VECTORS,
@@ -478,6 +480,28 @@ def stable_view(record: dict) -> dict:
     }
 
 
+def control_definition(lane: str) -> dict:
+    source, old, new = NEGATIVE_CONTROLS[lane]
+    return {"lane": lane, "mutated_source": source, "mutation": {"old": old, "new": new},
+            "expected": "fail"}
+
+
+def check_controls(controls, lanes: list) -> list:
+    if not isinstance(controls, list) or not all(isinstance(c, dict) for c in controls):
+        return ["negative_controls must be a list of control results"]
+    by_lane = {c["lane"]: c for c in controls if isinstance(c.get("lane"), str)}
+    if len(by_lane) != len(controls) or sorted(by_lane) != lanes:
+        return ["expected one negative control per registered lane"]
+    problems = []
+    for name in lanes:
+        control = by_lane[name]
+        if (name not in NEGATIVE_CONTROLS or control.get("detected") is not True
+                or control.get("observed") != "fail"
+                or any(control.get(k) != v for k, v in control_definition(name).items())):
+            problems.append("%s: missing detection of the registered mutation" % name)
+    return problems
+
+
 def check_record(path: Path) -> list:
     """Static freshness: committed hashes must equal the current tree. No sim."""
     record = json.loads(path.read_text("utf-8"))
@@ -487,6 +511,7 @@ def check_record(path: Path) -> list:
     lanes = record.get("lanes", [])
     names = sorted(lane["lane"] for lane in lanes)
     available = lanes_available()
+    problems.extend(check_controls(record.get("negative_controls"), available))
     if names != available:
         problems.append("record lanes %s != requests on disk %s" % (names, available))
     for lane in lanes:
@@ -591,6 +616,12 @@ def cmd_run(args) -> int:
 def cmd_negative(args) -> int:
     require_tools()
     out = Path(args.out).resolve()
+    if args.merge:
+        path = Path(args.merge)
+        record = json.loads(path.read_text("utf-8"))
+        if sorted(args.lanes) != sorted(entry["lane"] for entry in record["lanes"]):
+            print("--merge requires controls for exactly the lanes in the target report")
+            return 1
     results, bad = [], []
     for lane in args.lanes:
         source, old, new = NEGATIVE_CONTROLS[lane]
@@ -628,14 +659,11 @@ def cmd_negative(args) -> int:
         detected = report.get("status") == "fail" and report.get("failed_count", 0) >= 1
         print("NEGATIVE %s: %s" % (lane, "DETECTED (test failed)" if detected else "NOT DETECTED"))
         results.append({
-            "lane": lane, "mutated_source": source, "mutation": {"old": old, "new": new},
-            "expected": "fail", "observed": report.get("status"), "detected": detected,
+            **control_definition(lane), "observed": report.get("status"), "detected": detected,
         })
         if not detected:
             bad.append(lane)
     if args.merge and not bad:
-        path = Path(args.merge)
-        record = json.loads(path.read_text("utf-8"))
         record["negative_controls"] = results
         path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     return 1 if bad else 0
