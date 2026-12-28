@@ -59,7 +59,7 @@
         "role": "testbench",
         "path": "tb/lane_patch.py",
         "passed": true,
-        "content_hash": "sha256:700d10d37702fcf691182039c8ce9b3d787cdffe68556b97249495f433231111"
+        "content_hash": "sha256:972c94b37da1bddb76598168b9e37901c2aa2ee39d03ae1dbaa27e147f8dd4a5"
       },
       {
         "check": "present",
@@ -87,7 +87,7 @@
         "role": "testbench",
         "path": "tb/run_tb.py",
         "passed": true,
-        "content_hash": "sha256:eba2504aaa7cb62c59a3978efcb14a8237465539d251b172e5950b638caff746"
+        "content_hash": "sha256:681073ffff2c1bd48d8973e8946717d09fa6dfeaae2c11c2e5622ed9b12e0f88"
       },
       {
         "check": "present",
