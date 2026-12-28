@@ -442,6 +442,25 @@ class CommittedRecordTest(unittest.TestCase):
         self.assertTrue(RECORD.is_file(), "%s is missing" % RECORD)
         self.assertEqual(run_lanes.check_record(RECORD), [])
 
+    def test_harness_edits_invalidate_the_affected_lanes(self):
+        original_hash = run_lanes.sha256_file
+        for source, affected in (
+            ("run_tb.py", run_lanes.lanes_available()),
+            ("lane_patch.py", ["normreplay", "patch", "patch_small"]),
+        ):
+            harness = ROOT / "tb" / source
+            edited_hash = hashlib.sha256(harness.read_bytes() + b"\n").hexdigest()
+
+            def hash_with_edit(path):
+                return edited_hash if path == harness else original_hash(path)
+
+            with self.subTest(source=source), mock.patch.object(
+                run_lanes, "sha256_file", side_effect=hash_with_edit
+            ):
+                self.assertEqual(run_lanes.check_record(RECORD), [
+                    f"{lane}: harness_sha256 is stale against the tree" for lane in affected
+                ])
+
     def test_record_refuses_a_lane_summary_without_its_native_envelope(self):
         record = json.loads(RECORD.read_text("utf-8"))
         lane = record["lanes"][0]
