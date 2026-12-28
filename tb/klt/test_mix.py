@@ -59,9 +59,15 @@ async def test_mix_sample_exact(dut):
         for run, (case_id, _fz) in enumerate(PLAN):
             case = CASES[case_id]
             truth = {"streams": case["streams"], "aux": case["aux"]}
-            ok = rt.mix_check_case(captures[run], truth, case_id)
+            capture = captures[run]
+            for name, expected in lane_mix.mix_expected_streams(truth).items():
+                if len(capture[name]) != len(expected):
+                    raise ValueError("%s: invalid capture length for %s" % (case_id, name))
             expected_ops = rt.mix_expected_ops(case["samples"], truth)
-            if captures[run]["ops"] != expected_ops:
+            if capture["ops"] is None or len(capture["ops"]) != len(expected_ops):
+                raise ValueError("%s: invalid counter capture" % case_id)
+            ok = rt.mix_check_case(capture, truth, case_id)
+            if capture["ops"] != expected_ops:
                 ok = False
                 print(
                     "AUDIO-MIX FAILED: exported counters %r != expected %r (%s)"

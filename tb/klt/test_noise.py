@@ -69,6 +69,8 @@ async def test_noise_sample_exact(dut):
             int(v) for v in
             (WORKDIR / ("run%d_status.txt" % run)).read_text().split()
         ]
+        if len(captured) != len(mirror) or len(status) != 6:
+            raise ValueError("%s: invalid sample count or status capture" % label)
         captures.append(captured)
         if captured != mirror:
             where = next((i for i, (w, g) in enumerate(zip(mirror, captured))

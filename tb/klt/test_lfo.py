@@ -44,7 +44,12 @@ async def test_lfo_sample_exact(dut):
                     pairs.append((int(a), int(b)))
             raw[rt.lgo.raw_trace(side)] = [a for a, _ in pairs]
             post[rt.lgo.vca_trace(side)] = [b for _, b in pairs]
-        mismatch = rt.gv.first_mismatch(VECTORS[case_id], raw | post)
+        captured = raw | post
+        vector = VECTORS[case_id]
+        for trace in vector["traces"]:
+            if len(captured[trace["name"]]) != len(trace["values"]):
+                raise ValueError("%s: invalid capture length for %s" % (case_id, trace["name"]))
+        mismatch = rt.gv.first_mismatch(vector, captured)
         if mismatch is not None:
             failures.append("%s: %s" % (case_id, rt.gv.format_mismatch(mismatch)))
     if failures:

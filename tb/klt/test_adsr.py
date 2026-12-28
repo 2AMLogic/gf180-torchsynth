@@ -37,7 +37,11 @@ async def test_adsr_sample_exact(dut):
                 for line in path.read_text(encoding="utf-8").splitlines()
                 if line.strip()
             ]
-        mismatch = rt.gv.first_mismatch(VECTORS[case_id], captured)
+        vector = VECTORS[case_id]
+        for trace in vector["traces"]:
+            if len(captured[trace["name"]]) != len(trace["values"]):
+                raise ValueError("%s: invalid capture length for %s" % (case_id, trace["name"]))
+        mismatch = rt.gv.first_mismatch(vector, captured)
         if mismatch is not None:
             failures.append("%s: %s" % (case_id, rt.gv.format_mismatch(mismatch)))
     if failures:

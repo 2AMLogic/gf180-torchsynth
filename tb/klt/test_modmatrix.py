@@ -50,8 +50,16 @@ async def test_modmatrix_sample_exact(dut):
     failed = []
     log = io.StringIO()
     for run, case_id in enumerate(CASE_IDS):
+        capture, case = captures[run], CASES[case_id]
+        matrix = capture["matrix"]
+        if (len(matrix) != len(next(iter(case["matrix"].values())))
+                or any(len(row) != len(case["matrix"]) for row in matrix)):
+            raise ValueError("%s: invalid matrix capture shape" % case_id)
+        for route, expected in case["audio"].items():
+            if len(capture["audio"][route]) != len(expected):
+                raise ValueError("%s: invalid capture length for %s" % (case_id, route))
         with contextlib.redirect_stdout(log):
-            ok = rt.mm_check_case(captures[run], CASES[case_id], VECTORS[case_id], case_id)
+            ok = rt.mm_check_case(capture, case, VECTORS[case_id], case_id)
         if not ok:
             failed.append(case_id)
     if failed:
