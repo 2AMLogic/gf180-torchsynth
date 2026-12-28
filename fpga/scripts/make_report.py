@@ -3,7 +3,8 @@
 
 Usage: make_report.py ROOT OUT_DIR SRC_DIR REPORT_DIR FREQ_MHZ
 
-Reads only files the build produced. Anything absent is recorded as
+Reads build outputs and compares them with the #80 report pinned in git.
+Anything absent from the build is recorded as
 ``null`` / "not run"; nothing is inferred. Writes
 ``fpga-build-report.json`` (machine readable) and copies small logs.
 """
@@ -14,6 +15,9 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rebuild_compare import compare_issue80_rebuild  # noqa: E402
 
 ROOT, OUT, SRC, REP = (Path(a).resolve() for a in sys.argv[1:5])
 FREQ = float(sys.argv[5])
@@ -81,6 +85,28 @@ def stat_summary(cells: dict):
     }
 
 
+def read_sentinel(path, hashes):
+    """Return the summary and the exact bytes verified for publication."""
+    if not path.is_file():
+        return "not run (missing sentinel record)", None
+    data = path.read_bytes()
+    try:
+        record = json.loads(data)
+    except ValueError:
+        return "present but unparseable", None
+    netlist = record.get("netlist") if isinstance(record, dict) else None
+    if not isinstance(netlist, dict):
+        return "stale (missing sentinel netlist digests)", None
+    for fmt in ("json", "verilog"):
+        current = hashes[f"voice_netlist_{fmt}"]
+        if not current or netlist.get(f"{fmt}_sha256") != current:
+            return f"stale (no matching {fmt} netlist digest)", None
+    summary = {k: record.get(k) for k in ("verdict", "reason", "issue",
+                                           "claim_scope", "no_shrink_note")}
+    summary["netlist"] = netlist.get("cell_counts")
+    return summary, data
+
+
 def main():
     report = {"issue": 80, "decision_record": "DR-0017",
               "clock_constraint_mhz": FREQ,
@@ -103,6 +129,8 @@ def main():
         "requirements": sha(ROOT / "fpga/requirements.txt"),
         "golden_vector_fixed_voice": sha(ROOT / "sim/reference/fixed-voice-golden-v1.json"),
         "netlist_json": sha(OUT / "fpga_oneshot_top.json"),
+        "voice_netlist_json": sha(OUT / "one_shot_voice_top.json"),
+        "voice_netlist_verilog": sha(OUT / "one_shot_voice_top.v"),
     }
     report["staging_manifest"] = json.loads(read(OUT / "sources.json") or "[]")
     report["lut_manifest"] = json.loads(read(OUT / "luts.json") or "{}")
@@ -173,11 +201,33 @@ def main():
     cyc = read(OUT / "cycle_check.txt").strip()
     report["sim_cycle_check"] = cyc or "not run"
 
+    # #374: the whole-voice post-synthesis netlist's own stat, and the
+    # exact-sentinel attempt record (verdict or committed refusal).
+    voice_stat = parse_stat(read(OUT / "stat_voice_top.txt"))
+    if voice_stat:
+        report["synthesis_voice_top"] = {
+            "cells": stat_summary(voice_stat), "raw_cell_types": voice_stat,
+            "note": "unmodified one_shot_voice_top (no measurement shim), "
+                    "same staged sources and flow as the flat measurement "
+                    "synthesis; netlist for the #374 sentinel attempt"}
+    sentinel_name = "post-synth-sim.json"
+    report["post_synth_sim"], sentinel_bytes = read_sentinel(
+        OUT / sentinel_name, report["hashes_sha256"])
+
+    report["clean_checkout_rebuild"] = compare_issue80_rebuild(ROOT, report)
+
     REP.mkdir(parents=True, exist_ok=True)
     (REP / "fpga-build-report.json").write_text(
         json.dumps(report, indent=2, sort_keys=True) + "\n")
-    for name in ("stat_flat.txt", "stat_engines.txt", "pnr.rc", "luts.json",
-                 "sources.json", "cycle_check.txt"):
+    # A staged synth_voice/report retry can reuse both output directories.
+    # Retire any previously published sidecar if the attempt no longer binds.
+    published = REP / sentinel_name
+    if sentinel_bytes is None:
+        published.unlink(missing_ok=True)
+    else:
+        published.write_bytes(sentinel_bytes)
+    for name in ("stat_flat.txt", "stat_engines.txt", "stat_voice_top.txt",
+                 "pnr.rc", "luts.json", "sources.json", "cycle_check.txt"):
         if (OUT / name).is_file():
             shutil.copy(OUT / name, REP / name)
     err = read(OUT / "pnr.stderr").splitlines()
