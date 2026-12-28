@@ -30,13 +30,10 @@ claim is made by this runner.
 from __future__ import annotations
 
 import argparse
-import copy
-import hashlib
 import math
 import shutil
 import sys
 import tempfile
-from fractions import Fraction
 from pathlib import Path
 
 TB_ROOT = Path(__file__).resolve().parent
@@ -71,7 +68,6 @@ from torchsynth_voice.fixedpoint.ops import OverflowPolicy, mul, rescale  # noqa
 from torchsynth_voice.fixedpoint.rounding import (  # noqa: E402
     RoundingMode,
     div_round,
-    div_round_reported,
 )
 from torchsynth_voice.fixedpoint.schedule import ScheduleNotAccepted  # noqa: E402
 from torchsynth_voice.format_sweep import (  # noqa: E402
@@ -450,7 +446,7 @@ from lane_vco import (  # noqa: E402
     vco_check_sim_log,  # noqa: F401
     vco_derive_case,  # noqa: F401
     vco_expected_ops,  # noqa: F401
-    vco_load_receipt,
+    vco_load_receipt,  # noqa: F401  (lane_mix and tests/test_vco_engine.py read it off run_tb)
     vco_read_captures,  # noqa: F401
     vco_simulate,  # noqa: F401
     vco_verdict_text,  # noqa: F401

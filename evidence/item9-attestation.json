@@ -87,7 +87,7 @@
         "role": "testbench",
         "path": "tb/run_tb.py",
         "passed": true,
-        "content_hash": "sha256:b5ad7568a4d73cc032fdbe2bd12a7bd5c74fa9503d5ccb9f4f326d16061c6047"
+        "content_hash": "sha256:dc4a18aafd9b7565db9e48219d98f49ac0a7ff598e4cdcde203d263fad9b2a8d"
       },
       {
         "check": "present",

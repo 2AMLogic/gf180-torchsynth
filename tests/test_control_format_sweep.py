@@ -7,7 +7,6 @@ writes a self-consistent document.
 """
 
 import json
-import math
 import subprocess
 import sys
 import tempfile
@@ -20,11 +19,9 @@ import unittest
 
 from torchsynth_voice import control_path as float_cp
 from torchsynth_voice.format_sweep import (
-    SHAPE_FORMAT,
     SHAPE_ONE,
     CandidateSpec,
     FixedControlPath,
-    SweepError,
     UndefinedControlState,
     consumed_parameter_names,
     quantize_params,

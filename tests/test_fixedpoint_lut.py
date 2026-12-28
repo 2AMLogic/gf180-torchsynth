@@ -5,7 +5,6 @@ import math
 import subprocess
 import sys
 import unittest
-from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
