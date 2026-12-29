@@ -214,7 +214,7 @@ def main():
     report["post_synth_sim"], sentinel_bytes = read_sentinel(
         OUT / sentinel_name, report["hashes_sha256"])
 
-    report["clean_checkout_rebuild"] = compare_issue80_rebuild(ROOT, report)
+    report["issue_80_comparison"] = compare_issue80_rebuild(ROOT, report)
 
     REP.mkdir(parents=True, exist_ok=True)
     (REP / "fpga-build-report.json").write_text(

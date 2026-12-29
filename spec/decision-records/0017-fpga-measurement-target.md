@@ -135,8 +135,9 @@ report utilisation without optimizing).
   synthesis counts, packed utilization, place-and-route outcome, cycle
   schedule, RTL cycle-check output and shim netlist SHA-256. The regenerated
   report binds the inputs across the DR-0013 to DR-0017 rebind. Its
-  `clean_checkout_rebuild` section names the baseline and lists the fields
-  checked by `fpga/scripts/rebuild_compare.py --check`.
+  `issue_80_comparison` section names the baseline and lists the fields
+  checked by `fpga/scripts/rebuild_compare.py --check`; it does not assert a
+  clean start.
 - **Clean-start repeat (2026-12-27).** `fpga/reports/clean-start-rebuild.json`
   records detached HEAD `a7a53d1bb92e95696612460f6a4000752a7ba721`, empty
   Git status and the absence of `fpga/build/` before the first command.

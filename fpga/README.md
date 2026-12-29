@@ -96,7 +96,7 @@ REFUSED with a measured reason — the pinned open flow ships no simulation
 model for the DSP primitive — and the two reports agree on the
 #80 resource counts, cycle results and shim netlist digest.** Details and commands:
 `reports/post-synth-sim.json` (the refusal record) and
-`reports/fpga-build-report.json` (`clean_checkout_rebuild`).
+`reports/fpga-build-report.json` (`issue_80_comparison`).
 
 ### The refusal (primitive-model gap)
 
@@ -214,8 +214,9 @@ On a staged retry, see `post_synth_sim` for the missing or stale result.
   evidence. The ADSR loop-rewrite synthesized-netlist equivalence caveat
   (DR-0017 D3.4) is **still open**.
 - The #80 report records a dirty working tree at `4d650c1`. The
-  `clean_checkout_rebuild` field in #374 records the comparison of the
-  two reports. Their input hashes are in `reports/sources.json` and
+  `issue_80_comparison` field in the report from the #374 run records the
+  comparison of the two reports' measurements, not the state of either
+  checkout. Their input hashes are in `reports/sources.json` and
   `hashes_sha256`. See “Rebuild evidence” for the checkout observations.
 - Any board work, pin assignment (DR-0017 D1: none), programming, audio.
 - Any ABC9 result: `abc9` did not finish in 590 s, so `abc -lut 4:7` was used.
