@@ -2,6 +2,11 @@
 
 Sections moved byte-for-byte from [WORK_LOG.md](../WORK_LOG.md) by `loom-daemon work-docs archive`.
 
+### 2026-09-30
+
+- **PR #218**: ci: fork-gate every Blacksmith runner label — fork PRs to GitHub-hosted
+- **PR #251**: ci: move off Blacksmith to GitHub-hosted runners (operator decision 2026-09-30, D5)
+
 ### 2026-09-29
 
 - **Issue #247** (closed): Consolidate 31 duplicated sha256/digest helper functions across 28 files
