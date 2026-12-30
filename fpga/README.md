@@ -6,6 +6,8 @@ flow. It is evidence about that device, front end, tool version and stimulus
 only. It is **not** evidence of gf180mcu feasibility, hardware playback or
 sound fidelity, and it does not change the arithmetic profile.
 
+The [UART control and I2S simulation](UART-I2S.md) drives the source RTL from real serial pins and compares both core and I2S captures with a wire-quantized fixed-model sentinel.
+
 Decision record: [`spec/decision-records/0017-fpga-measurement-target.md`](../spec/decision-records/0017-fpga-measurement-target.md)
 (Proposed until a reviewed merge ratifies it).
 
