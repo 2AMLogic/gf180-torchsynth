@@ -17,63 +17,63 @@
         "role": "testbench",
         "path": "tb/lane_adsr.py",
         "passed": true,
-        "content_hash": "sha256:e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101"
+        "content_hash": "sha256:f0a54a23ea487e4d97dbf2be57604fe849a4e3335dd5522b4456c7e009390c36"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "tb/lane_lfo.py",
         "passed": true,
-        "content_hash": "sha256:e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c"
+        "content_hash": "sha256:248e54f9b38de6dfc6918dbe7fc067152239e4ed983ac513c4076ce3409fd990"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "tb/lane_mix.py",
         "passed": true,
-        "content_hash": "sha256:e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2"
+        "content_hash": "sha256:fd39f3aa45b2cdf116f18878321767bc3bdd18e2b4553a02d329ecfe61fefbc9"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "tb/lane_modmatrix.py",
         "passed": true,
-        "content_hash": "sha256:514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3"
+        "content_hash": "sha256:570329344d97996443250864878f693b341a2aa7c940cb7c38a7dc6013b27802"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "tb/lane_noise.py",
         "passed": true,
-        "content_hash": "sha256:05b34033e4d54059ed66e0d8674045a33f08bc8b8fe45f8dcddff9f7c2cccae1"
+        "content_hash": "sha256:47f29d4372a63bb255dfc174cf9b2a8d77aa7766b0ed50ba6f6e479cf8f6dd86"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "tb/lane_normreplay.py",
         "passed": true,
-        "content_hash": "sha256:a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132"
+        "content_hash": "sha256:7d07637a2474387168c6b53345f91a69d52c4d0549a2a602c2da880e2b086825"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "tb/lane_patch.py",
         "passed": true,
-        "content_hash": "sha256:d6513775fd387c913698b429188f16ae7e99e2bc590ac305194965ee9fb8c264"
+        "content_hash": "sha256:953cf14781e2544eeb4110bcfbca92426ff7950e9cc2b8f344b7152b315b7cc7"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "tb/lane_vco.py",
         "passed": true,
-        "content_hash": "sha256:e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36"
+        "content_hash": "sha256:7ff5a0ef7f18854a951686a02dd875d1d9082825289ee4b53f9ff6010dd91d65"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "tb/lane_vco2.py",
         "passed": true,
-        "content_hash": "sha256:ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2"
+        "content_hash": "sha256:ab875210db7c804feb08e987dc05da69b339fbb99ad8355af85576200326727a"
       },
       {
         "check": "present",
@@ -87,7 +87,7 @@
         "role": "testbench",
         "path": "tb/run_tb.py",
         "passed": true,
-        "content_hash": "sha256:45df3d6904f0e73dd926695de3e2543caf909ea3179bad9fcbaeb796371064a6"
+        "content_hash": "sha256:8920e66ed04adc2ac33e7bb5dfa989496925e639208edde5c09c6ea8aac92e03"
       },
       {
         "check": "present",
@@ -199,7 +199,7 @@
         "role": "testbench",
         "path": "tb/tb_harness.py",
         "passed": true,
-        "content_hash": "sha256:1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
+        "content_hash": "sha256:b96310d31f9a62ca3f3c65da0dbbdc887f22a8cba2c1614444fad99bdcd429fc"
       },
       {
         "check": "command",

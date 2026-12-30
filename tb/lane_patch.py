@@ -1,11 +1,9 @@
 """Patch-control lane of the gf180 testbench harness (issue #69, split out
 by #593).
 
-``tb/run_tb.py`` re-exports selected names such as ``patch`` and
-calls :func:`bind_core` right after defining the shared symbols this lane
-needs (``CONSTANTS_PKG_SV``), so the lane reads them from the one live
-``run_tb`` module (including when it runs as ``__main__``) instead of
-copying them or importing a second copy.
+``tb/run_tb.py`` re-exports selected names such as ``patch``.
+The constants package path comes from
+``tb/tb_harness.py``.
 
 The render-receiver half (issue #211) rides along: the ``normreplay`` lane's
 ``render_binding_frames`` / ``render_binding_integration`` take the frame
@@ -26,6 +24,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(TB_ROOT))
 
 from tb_harness import (  # noqa: E402
+    CONSTANTS_PKG_SV,
     _compile_iverilog,
     _run,
     mutate_sv,
@@ -66,16 +65,6 @@ from torchsynth_voice.fixedpoint.schedule import ScheduleNotAccepted  # noqa: E4
 from torchsynth_voice.patch_control_model import (  # noqa: E402
     decode_rsp_frames,
 )
-
-_core = None
-
-
-def bind_core(core) -> None:
-    """Bind the ``run_tb`` module that owns the shared core symbols."""
-
-    global _core
-    _core = core
-
 
 # ======================================================================
 # Patch-control flow (issue #69): the RTL patch loader/identity/reset/
@@ -193,7 +182,7 @@ def patch_simulate(workdir: Path, simulator: str, stim: Path,
     final = workdir / "final.txt"
     vvp = _compile_iverilog(
         workdir, simulator, "patch_control.vvp",
-        [_core.CONSTANTS_PKG_SV, dut_sv, PATCH_TB_SV],
+        [CONSTANTS_PKG_SV, dut_sv, PATCH_TB_SV],
         flags=[
             "-I", str(TB_ROOT / "sv"),
             "-Ptb_patch_control.NOISE_CLIP_BYTES=%d" % clip_bytes,

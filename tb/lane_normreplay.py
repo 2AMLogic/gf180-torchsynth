@@ -1,12 +1,10 @@
 """Normalization-replay lane of the gf180 testbench harness (issue #77,
 split out by #597).
 
-``tb/run_tb.py`` re-exports selected names such as ``normreplay`` and
-calls :func:`bind_core` right after defining the shared symbols this lane
-needs (``CONSTANTS_PKG_SV``, ``NOISE_RECEIPT_PATH`` and
-``_emitted_constants_match``), so the lane reads them from the one live
-``run_tb`` module (including when it runs as ``__main__``) instead of
-copying them or importing a second copy.
+``tb/run_tb.py`` re-exports selected names such as ``normreplay``.
+The noise receipt path comes from ``tb/lane_noise.py``; the constants
+package path and emission check come from
+``tb/tb_harness.py``.
 
 The render-receiver half (issue #211) rides along:
 ``render_binding_frames`` / ``render_binding_integration`` take the patch
@@ -45,8 +43,11 @@ from lane_patch import (  # noqa: E402
     schedule_of,
     write_schedule,
 )
+from lane_noise import NOISE_RECEIPT_PATH  # noqa: E402
 from tb_harness import (  # noqa: E402
+    CONSTANTS_PKG_SV,
     _compile_iverilog,
+    _emitted_constants_match,
     _run,
     mutate_sv,
     run_rtl_mutation,
@@ -65,16 +66,6 @@ from torchsynth_voice.fixedpoint.schedule import ScheduleNotAccepted  # noqa: E4
 from torchsynth_voice.patch_control_model import (  # noqa: E402
     decode_rsp_frames,
 )
-
-_core = None
-
-
-def bind_core(core) -> None:
-    """Bind the ``run_tb`` module that owns the shared core symbols."""
-
-    global _core
-    _core = core
-
 
 # ======================================================================
 # Normalization replay flow (issue #77): the replay controller + the
@@ -212,7 +203,7 @@ def normreplay_simulate(workdir: Path, simulator: str, runs: int, dut_sv: Path):
 
     return simulate_runs(
         workdir, simulator, runs, "normreplay.vvp",
-        [_core.CONSTANTS_PKG_SV, dut_sv, NORMREPLAY_TB_SV],
+        [CONSTANTS_PKG_SV, dut_sv, NORMREPLAY_TB_SV],
     )
 
 
@@ -456,7 +447,7 @@ def render_binding_integration(workdir: Path, simulator: str, formats,
 
     vvp = _compile_iverilog(
         workdir, simulator, "render_binding.vvp",
-        [_core.CONSTANTS_PKG_SV, PATCH_DUT_SV, NORMREPLAY_DUT_SV, top_sv,
+        [CONSTANTS_PKG_SV, PATCH_DUT_SV, NORMREPLAY_DUT_SV, top_sv,
          RENDER_BINDING_TB_SV],
         flags=[
             "-I", str(TB_ROOT / "sv"),
@@ -566,7 +557,7 @@ def normreplay(workdir: Path, simulator: str) -> int:
     #    frozen fixed-voice-golden-v1 receipt's own per-trace digests before
     #    use as this module's own declared RTL input interface
     #    (mixer.pre_normalization) — no dependency on issue #76's RTL.
-    receipt = json.loads(_core.NOISE_RECEIPT_PATH.read_bytes())
+    receipt = json.loads(NOISE_RECEIPT_PATH.read_bytes())
     receipt_cases = {c["id"]: c for c in receipt["cases"]}
     fixture_ok = True
     for case_id in nrg.FULL_VOICE_CASES:
@@ -746,7 +737,7 @@ def normreplay(workdir: Path, simulator: str) -> int:
         "schedule-conformance or PPA/fit claim)" % pass2_folded_cycles_max
     )
     try:
-        matches = _core._emitted_constants_match(schedule)
+        matches = _emitted_constants_match(schedule)
         owner_ok = owner_ok and matches
     except Exception as error:  # noqa: BLE001 - reported, never a silent pass
         print("  budget constants: emission failed -> %s" % error)

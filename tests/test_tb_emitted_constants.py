@@ -1,4 +1,4 @@
-"""Issue #354 / #580: the shared emitted-constants check in ``tb/run_tb.py``.
+"""Issue #354 / #580: the shared emitted-constants check in ``tb/tb_harness.py``.
 
 Exercises ``_emitted_constants_match`` with matching text, changed text,
 a missing schedule ID, emission refusal and unreadable package input, and
@@ -20,11 +20,11 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tb"))
 
-import run_tb  # noqa: E402
+import tb_harness  # noqa: E402
 
 
 def _emission(text="PKG", ids=None):
-    ids = [run_tb.sched.SCHEDULE_ID] if ids is None else ids
+    ids = [tb_harness.sched.SCHEDULE_ID] if ids is None else ids
     return SimpleNamespace(package_text=text, emitted_ids=ids)
 
 
@@ -35,12 +35,12 @@ class EmittedConstantsMatchTest(unittest.TestCase):
             pkg = Path(tmp) / "pkg.sv"
             if landed_text is not None:
                 pkg.write_text(landed_text, encoding="utf-8")
-            with mock.patch.object(run_tb, "CONSTANTS_PKG_SV", pkg), \
-                    mock.patch.object(run_tb.codegen, "emit", emit), \
+            with mock.patch.object(tb_harness, "CONSTANTS_PKG_SV", pkg), \
+                    mock.patch.object(tb_harness.codegen, "emit", emit), \
                     contextlib.redirect_stdout(out):
                 args = {} if prefix is None else {"prefix": prefix}
                 try:
-                    result = run_tb._emitted_constants_match({"s": 1}, **args)
+                    result = tb_harness._emitted_constants_match({"s": 1}, **args)
                 except Exception as error:  # noqa: BLE001
                     return error, out.getvalue()
         return result, out.getvalue()
@@ -95,6 +95,7 @@ class NoiseEmissionRefusalExitStatusTest(unittest.TestCase):
             sys.path.insert(0, str(root / "tb"))
             import run_tb
             import lane_noise
+            import tb_harness
 
             committed = json.loads(run_tb.NOISE_RECEIPT_PATH.read_bytes())
             sliced = {
@@ -139,7 +140,7 @@ class NoiseEmissionRefusalExitStatusTest(unittest.TestCase):
                 ), mock.patch.object(
                     lane_noise, "noise_simulate", fake_simulate
                 ), mock.patch.object(
-                    run_tb.codegen, "emit", refuse_emit
+                    tb_harness.codegen, "emit", refuse_emit
                 ):
                     rc = run_tb.main(["noise"])
             assert sim_dirs == ["committed"], sim_dirs

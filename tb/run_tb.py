@@ -42,8 +42,11 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(TB_ROOT))
 
 from tb_harness import (  # noqa: E402,F401  (re-exported for consumers)
+    CONSTANTS_PKG_SV,
     _compile_iverilog,
+    _emitted_constants_match,
     _run,
+    check_clip_budget,
     check_owner_row_budget,
     load_golden_vectors,
     mutate_sv,
@@ -60,8 +63,6 @@ from torchsynth_voice.fixed_voice import (  # noqa: E402
     entry_quantize,
     shadow_half_even,
 )
-from torchsynth_voice.fixedpoint import codegen  # noqa: E402
-from torchsynth_voice.fixedpoint import schedule as sched  # noqa: E402
 from torchsynth_voice.fixedpoint.choices import ChoiceNotAccepted  # noqa: E402
 from torchsynth_voice.fixedpoint.counters import StickyCounters  # noqa: E402
 from torchsynth_voice.fixedpoint.ops import OverflowPolicy, mul, rescale  # noqa: E402
@@ -69,7 +70,6 @@ from torchsynth_voice.fixedpoint.rounding import (  # noqa: E402
     RoundingMode,
     div_round,
 )
-from torchsynth_voice.fixedpoint.schedule import ScheduleNotAccepted  # noqa: E402
 from torchsynth_voice.format_sweep import (  # noqa: E402
     FixedControlPath,  # noqa: F401  (re-exported for the tb/klt lanes)
     quantize_params,  # noqa: F401  (re-exported for tb/run_voice.py)
@@ -79,7 +79,6 @@ DUT_SV = TB_ROOT / "sv/synth_dut.sv"
 TB_SV = TB_ROOT / "sv/tb_synth_dut.sv"
 ANCHOR_DUT_SV = TB_ROOT / "sv/lut_sine_dut.sv"
 ANCHOR_TB_SV = TB_ROOT / "sv/tb_lut_sine_dut.sv"
-CONSTANTS_PKG_SV = TB_ROOT / "sv/gf180_rtl_constants_pkg.sv"
 
 #: Repository paths whose uncommitted state invalidates an issue-#79 evidence
 #: record (``spec/ONESHOT-E2E.md`` -> "Evidence identity"). Such a record pairs
@@ -344,35 +343,11 @@ def simulate_anchor(workdir: Path, simulator: str, phase_step: int,
     return vco_words, mix_words, measured_cycles
 
 
-def _emitted_constants_match(
-    schedule: dict, prefix: str = "budget constants"
-) -> bool:
-    """Emit the accepted registers and compare against the landed package.
-
-    Requires the complete package text to equal the landed constants package
-    and the schedule ID to be among the emitted IDs. Prints the diagnostic and
-    returns the predicate; exceptions propagate to the caller's handler.
-    """
-    emitted = codegen.emit(schedule_payload=schedule)
-    landed = CONSTANTS_PKG_SV.read_text(encoding="utf-8")
-    matches = emitted.package_text == landed and (
-        sched.SCHEDULE_ID in emitted.emitted_ids
-    )
-    print(
-        "  %s: landed %s matches the live emission of both accepted "
-        "registers -> %s"
-        % (prefix, CONSTANTS_PKG_SV.name, "OK" if matches else "FAIL")
-    )
-    return matches
-
-
-# Bind each lane after defining its shared core and import its entry point
-# for the command table in main. run_voice needs the ADSR DUT path, and
+# Import each lane's entry point for the command table in main, plus the
+# names consumers read off this module. run_voice needs the ADSR DUT path, and
 # harness tests reference the vector and budget helpers. The tb/klt cocotb
 # lanes (issue #388) read the case writer and deriver off this module.
 import lane_adsr  # noqa: E402
-
-lane_adsr.bind_core(sys.modules[__name__])
 from lane_adsr import (  # noqa: E402
     ADSR_DUT_SV,  # noqa: F401
     ADSR_VECTOR_DIR,  # noqa: F401
@@ -387,8 +362,6 @@ from lane_adsr import (  # noqa: E402
 # run_voice imports the LFO DUT path, ag and lgo.
 # Harness and LUT-path tests reference the vector, budget and simulation helpers.
 import lane_lfo  # noqa: E402
-
-lane_lfo.bind_core(sys.modules[__name__])
 from lane_lfo import (  # noqa: E402
     LFO_DUT_SV,  # noqa: F401
     LFO_VECTOR_DIR,  # noqa: F401
@@ -407,8 +380,6 @@ from lane_lfo import (  # noqa: E402
 # vector loader and mutation cap. ReExportTest pins the route order. The
 # tb/klt cocotb lanes (issue #388) read the case helpers off this module.
 import lane_modmatrix  # noqa: E402
-
-lane_modmatrix.bind_core(sys.modules[__name__])
 from lane_modmatrix import (  # noqa: E402
     MM_DUT_SV,  # noqa: F401
     MM_MUTATION_WALK_CAP,  # noqa: F401
@@ -425,13 +396,11 @@ from lane_modmatrix import (  # noqa: E402
 )
 
 
-# main handles VCO capture errors, and the mix lane loads the VCO receipt.
+# main handles VCO capture errors.
 # The integrated runners and VCO tests use the paths, model aliases and
 # simulation helpers through run_tb. The tb/klt cocotb lanes (issue #388)
 # read the directed-vector deriver and the case checker off it.
 import lane_vco  # noqa: E402
-
-lane_vco.bind_core(sys.modules[__name__])
 from lane_vco import (  # noqa: E402
     SINE_VECTOR_DIR,  # noqa: F401
     VCO_DUT_SV,  # noqa: F401
@@ -446,7 +415,7 @@ from lane_vco import (  # noqa: E402
     vco_check_sim_log,  # noqa: F401
     vco_derive_case,  # noqa: F401
     vco_expected_ops,  # noqa: F401
-    vco_load_receipt,  # noqa: F401  (lane_mix and tests/test_vco_engine.py read it off run_tb)
+    vco_load_receipt,  # noqa: F401  (tests/test_vco_engine.py reads it off run_tb)
     vco_read_captures,  # noqa: F401
     vco_simulate,  # noqa: F401
     vco_verdict_text,  # noqa: F401
@@ -461,8 +430,6 @@ from lane_vco import (  # noqa: E402
 # repository. The tb/klt cocotb lanes (issue #388) read the shared scenario
 # plan, the output parser and the scheduler off this module.
 import lane_patch  # noqa: E402
-
-lane_patch.bind_core(sys.modules[__name__])
 from lane_patch import (  # noqa: E402
     NOISE_CLIP_BYTES,  # noqa: F401
     PATCH_DUT_SV,  # noqa: F401
@@ -480,13 +447,9 @@ from lane_patch import (  # noqa: E402
 )
 
 
-# The noise-stream lane reads the constants package and the emission check
-# off the shared core. run_voice imports the DUT path, and tests reference
-# the receipt path, the stream resolver and nsg through run_tb. It is bound
-# before lane_normreplay, which resolves NOISE_RECEIPT_PATH off run_tb.
+# run_voice imports the noise-stream DUT path, and tests reference the
+# receipt path, the stream resolver and nsg through run_tb.
 import lane_noise  # noqa: E402
-
-lane_noise.bind_core(sys.modules[__name__])
 from lane_noise import (  # noqa: E402
     NOISE_DUT_SV,  # noqa: F401
     NOISE_PATTERN_BITS,  # noqa: F401
@@ -499,14 +462,10 @@ from lane_noise import (  # noqa: E402
 )
 
 
-# The normreplay lane reads the constants package, the noise receipt and
-# the emission check off the shared core. run_oneshot and run_voice
-# import the mutation seams, the DUT path and nrg through run_tb. The
-# tb/klt cocotb lane (issue #388) reads the replay case, the status
-# expectation, the run writer and nr off it.
+# run_oneshot and run_voice import the normreplay mutation seams, the DUT
+# path and nrg through run_tb. The tb/klt cocotb lane (issue #388) reads the
+# replay case, the status expectation, the run writer and nr off it.
 import lane_normreplay  # noqa: E402
-
-lane_normreplay.bind_core(sys.modules[__name__])
 from lane_normreplay import (  # noqa: E402
     NORMREPLAY_ALWAYS_OFF_MUTANT,  # noqa: F401
     NORMREPLAY_ALWAYS_ON_ANCHOR,  # noqa: F401
@@ -527,8 +486,6 @@ from lane_normreplay import (  # noqa: E402
 # Audio VCA and pre-normalization mixer lane. The one-shot runners also
 # import the directed-fixture and mix-model modules (dr and mx) from here.
 import lane_mix  # noqa: E402
-
-lane_mix.bind_core(sys.modules[__name__])
 from lane_mix import (  # noqa: E402,F401  (re-exported for consumers)
     MIX_CURVE_EVIDENCE,
     MIX_DUT_SV,
@@ -561,123 +518,10 @@ from lane_mix import (  # noqa: E402,F401  (re-exported for consumers)
 )
 
 
-def check_clip_budget(measured_cycles: int, sample_count: int) -> bool:
-    """Assert the ratified clip budget against the anchor run (issue #68).
-
-    The DR-0010 schedule register is consumed through its refusal gate; the
-    budget constants are (a) checked for internal consistency, (b) checked
-    against the live emission of the constants package (the anchor's cycle
-    count is measured against the emitted budget, so a stale package fails
-    here exactly as ``tools/generate_rtl_constants.py --check`` would), and
-    (c) reported as measured-vs-budget headroom over the DUT's counted
-    cycles.
-
-    Honesty: the format-true LUT DUT retires one sample per cycle and is
-    NOT the DR-0010 serialized single-MAC schedule, so the measured-vs-
-    budget comparison is a PARTIAL-DUT headroom report, not a schedule-
-    conformance assertion — only the consistency and emission checks are
-    hard asserts.
-    """
-    try:
-        schedule = sched.require_accepted_schedule()
-    except ScheduleNotAccepted as error:
-        print("BUDGET REFUSED: DR-0010 schedule register refused: %s" % error)
-        return False
-
-    slots = sched.constant(schedule, "clip_sample_slots")
-    passes = sched.constant(schedule, "passes_per_clip")
-    samples = sched.constant(schedule, "samples_per_pass")
-    rate = int(schedule["profile"]["sample_rate_hz"])
-    counted = sched.constant(schedule, "counted_cycles_per_sample")
-    t_max = sched.constant(schedule, "t_max_at_25mhz")
-    bound_mhz = sched.constant(schedule, "bound_clock_mhz")
-    slots_per_second = int(schedule["refutable_bound"]["slots_per_realtime_second"])
-    example = schedule["budget_equation"]["worked_example"]
-
-    checks = [
-        (
-            "clip sample-slots: %d == %d passes x %d samples/pass"
-            % (slots, passes, samples),
-            slots == passes * samples,
-        ),
-        (
-            "real-time slot rate: %d == %d x %d / %d"
-            % (slots_per_second, slots, rate, samples),
-            slots_per_second == slots * rate // samples,
-        ),
-        (
-            "refutable bound: T_max %d == floor(%d MHz / %d) - C_counted %d"
-            % (t_max, bound_mhz, slots_per_second, counted),
-            t_max == bound_mhz * 1000000 // slots_per_second - counted,
-        ),
-        (
-            "DR-0010 worked example: %d slots x (%d + T=%d) = %d cycles"
-            % (slots, counted, example["t"], example["n_clip"]),
-            example["n_clip"] == slots * (counted + example["t"]),
-        ),
-    ]
-    ok = True
-    for line, holds in checks:
-        print("  budget consistency: %s -> %s" % (line, "OK" if holds else "FAIL"))
-        ok = ok and holds
-
-    try:
-        matches = _emitted_constants_match(
-            schedule, prefix="emitted budget constants"
-        )
-        ok = ok and matches
-    except Exception as error:  # noqa: BLE001 - reported, never a silent pass
-        print("  emitted budget constants: emission failed -> %s" % error)
-        return False
-
-    if sample_count <= 0 or measured_cycles <= 0:
-        print("  measured cycles: invalid measurement (%d cycles)" % measured_cycles)
-        return False
-
-    per_sample = measured_cycles / sample_count
-    budget_t0 = sample_count * counted
-    budget_tmax = sample_count * sched.cycles_per_sample(schedule, t_max)
-    n_clip_t0 = sched.clip_cycles(schedule, 0)
-    n_clip_tmax = sched.clip_cycles(schedule, t_max)
-    print(
-        "  measured (PARTIAL DUT): %d enabled cycles for %d samples "
-        "(%.3f cycles/sample)" % (measured_cycles, sample_count, per_sample)
-    )
-    print(
-        "  headroom vs budget (same sample count, single pass): "
-        "T=0 C=%d -> %d cycles (%.1f%% free); T=T_max=%d C=%d -> %d cycles "
-        "(%.1f%% free)"
-        % (
-            counted,
-            budget_t0,
-            100.0 * (budget_t0 - measured_cycles) / budget_t0,
-            t_max,
-            counted + t_max,
-            budget_tmax,
-            100.0 * (budget_tmax - measured_cycles) / budget_tmax,
-        )
-    )
-    print(
-        "  clip budget N_clip = %d x C: %d cycles at T=0, %d cycles at "
-        "T=T_max=%d" % (slots, n_clip_t0, n_clip_tmax, t_max)
-    )
-    print(
-        "  NOTE: PARTIAL-DUT MEASUREMENT - the format-true LUT DUT is one "
-        "sample per cycle, not the DR-0010 serialized single-MAC schedule; "
-        "this is a headroom report, not a schedule-conformance, PPA, or "
-        "fit claim (#82/#83 own those measurements)."
-    )
-    return ok
-
-
 # Square/saw VCO lane (issue #74) lives in ``tb/lane_vco2.py`` (#585);
 # re-exported the same way, with ``vc`` (``vco2_golden``) along for the ride
-# because ``tb/run_voice.py`` imports it off ``run_tb``. Placed after
-# ``check_clip_budget``, the shared-core function the lane reads through
-# ``bind_core`` at run time.
+# because ``tb/run_voice.py`` imports it off ``run_tb``.
 import lane_vco2  # noqa: E402
-
-lane_vco2.bind_core(sys.modules[__name__])
 from lane_vco2 import (  # noqa: E402,F401  (re-exported for consumers)
     VCO2_DUT_SV,
     VCO2_MUTATION_WALK_CAP,
