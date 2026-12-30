@@ -21,8 +21,10 @@ a PDK-free, iverilog-free unit check and makes no hardware claim.
 
 import contextlib
 import io
+import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -305,7 +307,7 @@ class ReExportTest(unittest.TestCase):
         # ``tb/lane_vco.py`` (#589): the names ``tb/run_voice.py`` /
         # ``tb/run_oneshot.py`` import off ``run_tb``, ``main``'s dispatch
         # table and ``except VcoCaptureIntegrityError`` handler resolve off
-        # it, and the ``mix`` lane's ``vco_load_receipt`` call reads off it.
+        # it.
         for name in ("VCO_DUT_SV", "VCO_RECEIPT_PATH",
                      "VcoCaptureIntegrityError", "vco", "vco_load_receipt",
                      "mm", "vg"):
@@ -348,8 +350,8 @@ class ReExportTest(unittest.TestCase):
     def test_run_tb_re_exports_the_noise_lane(self):
         # ``tb/lane_noise.py`` (#604): ``main``'s dispatch table resolves
         # ``noise`` off ``run_tb``, ``tb/run_voice.py`` imports
-        # ``NOISE_DUT_SV`` off it, the ``normreplay`` lane reads
-        # ``NOISE_RECEIPT_PATH`` off the shared core, and
+        # ``NOISE_DUT_SV`` off it, ``tb/klt`` reads ``NOISE_RECEIPT_PATH``
+        # off it, and
         # ``tests/test_noise_stream.py`` / ``tests/test_tb_emitted_constants.py``
         # read ``_noise_receipt_streams`` and ``nsg`` off it.
         for name in ("noise", "NOISE_DUT_SV", "NOISE_RECEIPT_PATH",
@@ -375,6 +377,31 @@ class ReExportTest(unittest.TestCase):
                 self.assertIs(
                     getattr(run_tb, name), getattr(lane_normreplay, name)
                 )
+
+    def test_lanes_import_without_the_runner(self):
+        # Issue #622: every lane takes its shared symbols from the owner by
+        # direct import, so none depends on ``run_tb`` being initialized.
+        script = textwrap.dedent(
+            """
+            import sys
+
+            sys.path.insert(0, sys.argv[1])
+            import lane_adsr, lane_lfo, lane_mix, lane_modmatrix, lane_noise
+            import lane_normreplay, lane_patch, lane_vco, lane_vco2
+
+            assert "run_tb" not in sys.modules
+            assert lane_mix.vco_load_receipt is lane_vco.vco_load_receipt
+            assert (lane_normreplay.NOISE_RECEIPT_PATH
+                    is lane_noise.NOISE_RECEIPT_PATH)
+            """
+        )
+        proc = subprocess.run(
+            [sys.executable, "-c", script, str(ROOT / "tb")],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
 
 
 if __name__ == "__main__":

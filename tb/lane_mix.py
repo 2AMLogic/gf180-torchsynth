@@ -1,7 +1,7 @@
 """Audio VCA and pre-normalization mixer lane of the PDK-free testbench.
 
-The runner binds its live core so receipt and constants checks are shared
-when the lane is dispatched by the CLI or imported by the one-shot runners.
+The receipt loader comes from ``tb/lane_vco.py`` and the constants checks
+from ``tb/tb_harness.py``.
 """
 from __future__ import annotations
 
@@ -13,7 +13,14 @@ TB_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(TB_ROOT.parent / "src"))
 sys.path.insert(0, str(TB_ROOT))
 
-from tb_harness import _compile_iverilog, _run, mutate_sv  # noqa: E402
+from lane_vco import vco_load_receipt  # noqa: E402
+from tb_harness import (  # noqa: E402
+    CONSTANTS_PKG_SV,
+    _compile_iverilog,
+    _emitted_constants_match,
+    _run,
+    mutate_sv,
+)
 from torchsynth_voice import directed as dr  # noqa: E402
 from torchsynth_voice import golden_vectors as gv  # noqa: E402
 from torchsynth_voice import mix_golden as mx  # noqa: E402
@@ -22,16 +29,6 @@ from torchsynth_voice.fixedpoint import schedule as sched  # noqa: E402
 from torchsynth_voice.fixedpoint.choices import ChoiceNotAccepted  # noqa: E402
 from torchsynth_voice.fixedpoint.counters import StickyCounters  # noqa: E402
 from torchsynth_voice.fixedpoint.schedule import ScheduleNotAccepted  # noqa: E402
-
-_core = None
-
-
-def bind_core(core) -> None:
-    """Bind the run_tb module that owns the shared receipt and constants."""
-
-    global _core
-    _core = core
-
 
 MIX_DUT_SV = TB_ROOT / "sv/audio_mix_engine.sv"
 MIX_TB_SV = TB_ROOT / "sv/tb_audio_mix_engine.sv"
@@ -127,7 +124,7 @@ def mix_load_receipt():
     flow names.
     """
 
-    payload, formats, cases = _core.vco_load_receipt()
+    payload, formats, cases = vco_load_receipt()
     required = (
         MIX_SINGLE_SOURCE_CASES + MIX_HIGH_DEPTH_CASES
         + (MIX_STRESS_CASE,) + MIX_REPLAY_PAIR
@@ -246,7 +243,7 @@ def mix_simulate(workdir: Path, simulator: str, runs: int, dut_sv: Path,
     (workdir / "runs.txt").write_text("%d\n" % runs, encoding="utf-8")
     vvp = _compile_iverilog(
         workdir, simulator, "audio_mix.vvp",
-        [_core.CONSTANTS_PKG_SV, dut_sv, MIX_TB_SV],
+        [CONSTANTS_PKG_SV, dut_sv, MIX_TB_SV],
     )
     command = ["vvp", "-n", str(vvp)]
     if max_n is not None:
@@ -415,7 +412,7 @@ def check_mix_budget(schedule, walked: int, truth: dict, ops_row: list) -> bool:
            truth["aux"]["acc_max"])
     )
     try:
-        matches = _core._emitted_constants_match(schedule)
+        matches = _emitted_constants_match(schedule)
         ok = ok and matches
     except Exception as error:  # noqa: BLE001 - reported, never a silent pass
         print("  budget constants: emission failed -> %s" % error)

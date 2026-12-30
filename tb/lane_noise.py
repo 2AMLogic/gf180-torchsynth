@@ -3,12 +3,8 @@ out by #604).
 
 Moved verbatim from ``tb/run_tb.py``, which re-exports the consumer-used
 names here so ``import run_tb`` / ``from run_tb import NOISE_DUT_SV``
-consumers keep working. ``tb/run_tb.py`` stays the lane registry plus the
-shared core; it calls :func:`bind_core` right after defining the shared
-symbols this lane needs (``CONSTANTS_PKG_SV`` and
-``_emitted_constants_match``), so the lane reads them from the one live
-``run_tb`` module (including when it runs as ``__main__``) instead of
-copying them or importing a second copy.
+consumers keep working. The constants package path and emission check come from
+``tb/tb_harness.py``.
 
 ``nsg`` (``torchsynth_voice.noise_stream_golden``) moves with the lane --
 its only reader inside ``tb/run_tb.py`` was this lane -- and is
@@ -30,22 +26,14 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(TB_ROOT))
 
 from tb_harness import (  # noqa: E402
+    CONSTANTS_PKG_SV,
+    _emitted_constants_match,
     mutate_sv,
     simulate_runs,
 )
 from torchsynth_voice import noise_stream_golden as nsg  # noqa: E402
 from torchsynth_voice.fixedpoint import schedule as sched  # noqa: E402
 from torchsynth_voice.fixedpoint.schedule import ScheduleNotAccepted  # noqa: E402
-
-_core = None
-
-
-def bind_core(core) -> None:
-    """Bind the ``run_tb`` module that owns the shared core symbols."""
-
-    global _core
-    _core = core
-
 
 #: Landed fixed-voice golden receipt (issue #54): per-case noise block
 #: (seed/slot/bytes digest) and per-case ``noise.raw`` trace digests.
@@ -119,7 +107,7 @@ def noise_simulate(workdir: Path, simulator: str, runs: int,
 
     return simulate_runs(
         workdir, simulator, runs, "noise_stream.vvp",
-        [_core.CONSTANTS_PKG_SV, dut_sv, NOISE_TB_SV],
+        [CONSTANTS_PKG_SV, dut_sv, NOISE_TB_SV],
     )
 
 
@@ -344,7 +332,7 @@ def noise(workdir: Path, simulator: str) -> int:
         % ("OK" if owner_ok else "FAIL")
     )
     try:
-        matches = _core._emitted_constants_match(schedule)
+        matches = _emitted_constants_match(schedule)
         owner_ok = owner_ok and matches
     except Exception as error:  # noqa: BLE001 - reported, never a silent pass
         print("  budget constants: emission failed -> %s" % error)
