@@ -71,6 +71,7 @@ module tb_patch_control;
         .sound_identity(sound_identity),
         .probe_slot(probe_slot),
         .probe_value(probe_value),
+        .render_start_pass(), .noise_valid(), .noise_data(), .noise_ready(1'b0),
         .idle_out(idle_out)
     );
 

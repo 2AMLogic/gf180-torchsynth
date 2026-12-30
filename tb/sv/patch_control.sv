@@ -386,9 +386,10 @@ module patch_control #(
 
     integer i;
 
+    localparam integer RAM_ADDR_BITS = MAX_PAYLOAD > 1 ? $clog2(MAX_PAYLOAD) : 1;
     reg [15:0] stream_ptr;
     assign noise_valid = STREAM_NOISE && e_state == E_STREAM && patch_active_r;
-    assign noise_data = frame_ram[stream_ptr];
+    assign noise_data = frame_ram[stream_ptr[RAM_ADDR_BITS-1:0]];
 
     wire frame_completing = cmd_valid && (p_state == 3'd4) && p_keep &&
         (p_crc == {cmd_byte, p_crc_lo});
@@ -1966,7 +1967,7 @@ module patch_control #(
                         end
                     end
                     if (STREAM_NOISE) begin
-                        stream_ptr <= NOISE_STREAM_FIXED;
+                        stream_ptr <= NOISE_STREAM_FIXED[15:0];
                         e_state <= E_STREAM;
                     end else
                         enq_rsp(e_cmd, e_seq, 8'd0);
