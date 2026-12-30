@@ -2,10 +2,13 @@
   "schema_version": 1,
   "kind": "t1-attestation-inventory",
   "t1_item": 9,
-  "description": "Committed testbenches and runners. Cold start is the PDK-free synthetic DUT self-test (tb/run_tb.py selftest); this attests inventory and a cold-start invocation, not that every lane passes (those run in tb-sim.yml).",
+  "description": "Committed testbenches and runners. The PDK-free synthetic DUT self-test (tb/run_tb.py selftest) provides the cold-start invocation. Each simulation lane records its own verification results.",
   "testbenches": [
+    "tb/sv/i2s_slot_monitor.sv",
     "tb/sv/tb_adsr_engine.sv",
     "tb/sv/tb_audio_mix_engine.sv",
+    "tb/sv/tb_fpgaio.sv",
+    "tb/sv/tb_i2s_clip.sv",
     "tb/sv/tb_lfo_vca_engine.sv",
     "tb/sv/tb_lut_sine_dut.sv",
     "tb/sv/tb_mod_matrix_upsample.sv",
@@ -29,6 +32,7 @@
     "tb/lane_patch.py",
     "tb/lane_vco.py",
     "tb/lane_vco2.py",
+    "tb/run_fpgaio.py",
     "tb/run_oneshot.py",
     "tb/run_voice.py"
   ],

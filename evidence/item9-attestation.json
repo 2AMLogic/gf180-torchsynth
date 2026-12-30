@@ -3,14 +3,14 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 9,
-  "summary": "T1 item 9 (Testbenches shipped): 30/30 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 9 (Testbenches shipped): 34/34 attestation checks passed (klt signoff --attest)",
   "source": "evidence/item9-inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 30,
-    "passed_count": 30,
+    "check_count": 34,
+    "passed_count": 34,
     "checks": [
       {
         "check": "present",
@@ -78,6 +78,13 @@
       {
         "check": "present",
         "role": "testbench",
+        "path": "tb/run_fpgaio.py",
+        "passed": true,
+        "content_hash": "sha256:c7398e7d7f4eb445268468dedc8968cb78ec5eede591f9cfa4774f771fd9e4ec"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
         "path": "tb/run_oneshot.py",
         "passed": true,
         "content_hash": "sha256:35edfb335b0871958d7e9aa85745f180ef13f83411ee23e40916209d1337ad0e"
@@ -99,6 +106,13 @@
       {
         "check": "present",
         "role": "testbench",
+        "path": "tb/sv/i2s_slot_monitor.sv",
+        "passed": true,
+        "content_hash": "sha256:42d0e2f20f66c5ad08017c401278ae258e061d6102ef6dccb3df2ebf08700165"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
         "path": "tb/sv/tb_adsr_engine.sv",
         "passed": true,
         "content_hash": "sha256:ea62bf0ecaef2f0be6e7bae698741c9bcad531e3a77c650c5dddd71004ec3552"
@@ -109,6 +123,20 @@
         "path": "tb/sv/tb_audio_mix_engine.sv",
         "passed": true,
         "content_hash": "sha256:648565720d3f45f60616e8a38e77bc57ffed09f662b30d98dddee271ceb0654b"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_fpgaio.sv",
+        "passed": true,
+        "content_hash": "sha256:3a8e0c2af408887145d64ed581402bc082c7886ea2246bd376a3c651cc07670b"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_i2s_clip.sv",
+        "passed": true,
+        "content_hash": "sha256:ea332d29979b2b115acfac2f7efe69bf78726d5549e0a25e1adc9c83c22a5450"
       },
       {
         "check": "present",
@@ -164,7 +192,7 @@
         "role": "testbench",
         "path": "tb/sv/tb_patch_control.sv",
         "passed": true,
-        "content_hash": "sha256:7c90a993a627f60810d43d5292c171272b0fc32dc9049279f6f41ffab0453b4c"
+        "content_hash": "sha256:057e40957971337f1041456daa84c54226165ef3f0b696fcc5607c510fa85ade"
       },
       {
         "check": "present",
@@ -243,7 +271,7 @@
         "path": "evidence/item9-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:b6f9e1541ad276b8dd9f554dee3c2dd5291352a97fac2186e6244d89f4b3d0b8"
+      "content_hash": "sha256:2021e047f976e10a13ffdd050539de4b66d38f9871bd8853d839411cff975f98"
     }
   }
 }
