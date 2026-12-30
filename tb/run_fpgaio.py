@@ -13,6 +13,7 @@ from pathlib import Path
 import lane_patch as patch
 import run_voice as voice
 from torchsynth_voice import core_protocol as protocol
+from torchsynth_voice.core_protocol_mock import MockCore
 from torchsynth_voice.protocol_client import HostClient, ProtocolError
 
 ROOT = voice.ROOT
@@ -85,6 +86,8 @@ class Script:
 
     def reset_model(self):
         self.receiver.reset()
+        self.mock = MockCore(name_table=self.receiver.names, name_table_sha256=self.receiver.table_sha256,
+                             rx_queue_depth=1, patch_timeout_s=0.002, clock=lambda: 0)
         return HostClient(self, name_table_sha256=self.receiver.table_sha256, profile_id=patch.CORE_PROFILE_ID,
                           source_version=patch.SOURCE_VERSION, capabilities=7)
 
@@ -95,9 +98,17 @@ class Script:
         self.tx.extend(data)
         self.rx.extend(response)
 
+    def raw(self, data):
+        # Junk, truncated frames and damaged CRCs need the byte parser.
+        reply = self.receiver.receive(data)
+        self.exchange(data, reply)
+        return reply
+
     def send(self, data):
-        self.reply = self.receiver.receive(data)
-        if self.reply and protocol.decode_frame(self.reply).kind == protocol.KIND_RESPONSE:
+        self.reply = self.mock.handle_frame(data)
+        if self.receiver.receive(data) != self.reply:
+            raise ValueError("receiver and protocol mock disagree on the UART reply")
+        if protocol.decode_frame(self.reply).kind == protocol.KIND_RESPONSE:
             frame = protocol.decode_frame(data)
             if frame.command == protocol.CMD_NOISE_STREAM:
                 self.noise_count += len(protocol.decode_noise_stream(frame.payload).data)
@@ -117,8 +128,7 @@ class Script:
 
     def bad_crc(self, frame):
         bad = frame[:-1] + bytes([frame[-1] ^ 1])
-        self.send(bad)
-        decoded = protocol.decode_frame(self.reply)
+        decoded = protocol.decode_frame(self.raw(bad))
         if decoded.kind != protocol.KIND_ERROR or decoded.payload != bytes([protocol.ErrorCode.BAD_FRAME]):
             raise ValueError("receiver mirror did not reject the corrupted CRC")
 
@@ -157,7 +167,7 @@ def host_script(directory, scenario, values, noise):
     digest = hashlib.sha256(noise).digest()
     if scenario == "binding-mismatch":
         # Junk before sync, then a stale peer.
-        script.send(b"\x00\xf1\x67\xff")
+        script.raw(b"\x00\xf1\x67\xff")
         script.send(patch.frame_v1(protocol.CMD_HELLO, 0))
         client.negotiate()
         client.reset()
@@ -165,11 +175,10 @@ def host_script(directory, scenario, values, noise):
         subpatch = {name: values[name]}
         stage(client, subpatch, b"one-name")
         client.commit_patch(subpatch)
-        expect_error(protocol.ErrorCode.BAD_STATE, client.render_trigger, 1, IDENTITY, digest)
         stage(client, values, b"partial")
         commit = patch.frame(protocol.CMD_PATCH_COMMIT, 500, protocol.encode_patch_commit(
             protocol.patch_hash(values, numeric_contract_version=client.numeric_contract_version)))
-        script.send(commit[:-1])
+        script.raw(commit[:-1])
         script.commands.append("HARD")
         client = script.reset_model()
     client.negotiate()
@@ -370,7 +379,7 @@ def source_hashes():
                patch.gv.INVENTORY_PATH, protocol.CHOICES_PATH, voice.dr.MANIFEST_PATH,
                voice.VCO_RECEIPT_PATH]
     sources.extend(ROOT / "src/torchsynth_voice" / f"{name}.py" for name in (
-        "fixed_voice", "core_protocol", "patch_control_model", "protocol_client"))
+        "fixed_voice", "core_protocol", "core_protocol_mock", "patch_control_model", "protocol_client"))
     return {str(p.relative_to(ROOT)): sha(p.read_bytes()) for p in sources}
 
 

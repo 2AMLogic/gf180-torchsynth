@@ -11,6 +11,38 @@ sys.path.insert(0, str(ROOT / "tb"))
 import run_fpgaio as io
 
 
+class HostScriptTest(unittest.TestCase):
+    def test_gate_written_to_pin_script_tracks_applied_patch(self):
+        script = io.Script()
+        client = script.reset_model()
+        values = dict.fromkeys(script.receiver.names, bytes(4))
+        name = min(values)
+        subpatch = {name: io.protocol.encode_param_word(1)}
+
+        def check_gate(expected):
+            # The pin bench reads field 4 after comparing all response bytes.
+            self.assertEqual(int(script.commands[-1].split()[4]), expected)
+
+        client.negotiate()
+        hello = client.frames_sent[-1]
+        ready = script.reply
+        io.stage(client, values, b"full")
+        client.commit_patch(values)
+        check_gate(1)
+        script.send(hello)
+        self.assertEqual(script.reply, ready)
+        check_gate(1)
+
+        io.stage(client, subpatch, b"update")
+        client.commit_patch(subpatch)
+        check_gate(1)
+        client.negotiate()
+        check_gate(0)
+        io.stage(client, subpatch, b"first")
+        client.commit_patch(subpatch)
+        check_gate(0)
+
+
 class FpgaIoEvidenceTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
