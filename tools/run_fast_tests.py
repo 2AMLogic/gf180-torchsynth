@@ -46,10 +46,9 @@ from typing import List, Optional, Sequence, Tuple
 
 ROOT = Path(__file__).resolve().parents[1]
 
-#: Lane names, in the exact order ``tb/run_tb.py``'s ``command`` argument
-#: declares them (its ``choices=[...]`` list) -- keep in sync by hand since
-#: importing the 6000+ line module just to read one literal is not worth
-#: the cost of pulling in its heavy dependency chain (torch, numpy, ...).
+#: Shared with qualify_rtl_modules so neither runner needs to import the
+#: harness to select lanes. test_rtl_module_qualification checks the names
+#: and order against the command choices in tb/run_tb.py.
 LANES: Tuple[str, ...] = (
     "selftest", "anchor", "adsr", "patch", "lfo", "modmatrix",
     "vco", "vco2", "noise", "mix", "normreplay",
