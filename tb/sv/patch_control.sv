@@ -387,7 +387,7 @@ module patch_control #(
     integer i;
 
     reg [15:0] stream_ptr;
-    assign noise_valid = STREAM_NOISE && e_state == E_STREAM;
+    assign noise_valid = STREAM_NOISE && e_state == E_STREAM && patch_active_r;
     assign noise_data = frame_ram[stream_ptr];
 
     wire frame_completing = cmd_valid && (p_state == 3'd4) && p_keep &&
@@ -1002,7 +1002,10 @@ module patch_control #(
                 end
 
                 E_STREAM: begin
-                    if (noise_ready) begin
+                    if (!patch_active_r)
+                        // A fatal header can close the session mid-drain.
+                        e_state <= E_IDLE;
+                    else if (noise_ready) begin
                         stream_ptr <= stream_ptr + 1'b1;
                         if (stream_ptr + 1'b1 == e_len) begin
                             enq_rsp(e_cmd, e_seq, 8'd0);
