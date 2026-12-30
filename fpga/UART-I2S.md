@@ -1,6 +1,6 @@
 # UART control and I2S playback in source RTL simulation
 
-Run from the repository root with Python 3.11+, Verilator 5.050, GNU Make, a C++ compiler, Icarus Verilog and vvp. The runner creates a fresh directory inside the supplied work directory. It compiles the original whole-voice sources and runs two independent UART scripts plus a directed serializer bench.
+Run from the repository root with Python 3.11+, Verilator 5.050, GNU Make, a C++ compiler, Icarus Verilog and vvp. The runner creates a fresh directory inside the supplied work directory. Verilator compiles the clock-gated `one_shot_voice_top` as a separate simulation model so idle UART clocks need less evaluator work. The runner uses the original whole-voice sources and runs two independent UART scripts plus a directed serializer bench.
 
 ```sh
 python3 tb/run_fpgaio.py --workdir out/fpgaio --record fpga/reports/uart-i2s-simulation.json

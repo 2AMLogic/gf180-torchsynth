@@ -1,0 +1,3 @@
+`verilator_config
+// Keep the clock-gated voice in its own simulation model between UART bytes.
+hier_block -module "one_shot_voice_top"

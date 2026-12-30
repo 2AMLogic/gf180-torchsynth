@@ -18,6 +18,7 @@ from torchsynth_voice.protocol_client import HostClient, ProtocolError
 
 ROOT = voice.ROOT
 RTL = ROOT / "fpga/rtl"
+VERILATOR_CONFIG = voice.TB_ROOT / "fpgaio.vlt"
 CASE = "voice:binding-distinct"
 IDENTITY = b"voice:binding-distinct/q10.21/slot0"
 
@@ -251,9 +252,9 @@ def rtl_sources():
 
 
 def compile_sim(work):
-    command = ["verilator", "--binary", "--timing", "-j", "4", "-MAKEFLAGS", "OPT_FAST=-O3", "--top-module", "tb_fpgaio",
+    command = ["verilator", "--binary", "--timing", "--hierarchical", "-j", "4", "-MAKEFLAGS", "OPT_FAST=-O3", "--top-module", "tb_fpgaio",
                "--Mdir", str(work / "obj"), "-Wno-fatal", "-Werror-PINMISSING", "-I" + str(voice.TB_ROOT / "sv"),
-               *rtl_sources()]
+               VERILATOR_CONFIG, *rtl_sources()]
     log = work / "compile.log"
     with log.open("w") as out:
         result = subprocess.run(command, cwd=work, stdout=out, stderr=subprocess.STDOUT)
@@ -373,7 +374,7 @@ def version(*command):
 
 
 def source_hashes():
-    sources = [*rtl_sources(), voice.TB_ROOT / "sv/tb_i2s_clip.sv",
+    sources = [VERILATOR_CONFIG, *rtl_sources(), voice.TB_ROOT / "sv/tb_i2s_clip.sv",
                voice.TB_ROOT / "sv/gf180_patch_table.svh", Path(__file__),
                voice.TB_ROOT / "run_voice.py", voice.TB_ROOT / "lane_patch.py",
                patch.gv.INVENTORY_PATH, protocol.CHOICES_PATH, voice.dr.MANIFEST_PATH,
