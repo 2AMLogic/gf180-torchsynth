@@ -375,7 +375,11 @@ module patch_control #(
     reg [7:0]  req_plen [0:REQ_SLOTS-1];
     reg [7:0]  req_code [0:REQ_SLOTS-1];
     reg [15:0] req_caps [0:REQ_SLOTS-1];  // READY capability word snapshot
+    // Free-running: one bit wider than the slot index, so occupancy survives
+    // the wrap and full stays distinct from empty.
     reg [3:0]  req_wptr, req_rptr;
+    wire [3:0] req_used = req_wptr - req_rptr;
+    wire req_full = req_used == 4'(REQ_SLOTS);
 
     reg        b_busy;
     reg [7:0]  b_index;
@@ -397,18 +401,21 @@ module patch_control #(
     // the byte arriving now, so p_len alone is one non-blocking assignment
     // behind and still carries the PREVIOUS frame's high byte.
     wire [15:0] hdr_len = {cmd_byte, p_len[7:0]};
+    wire hdr_oversize = {16'd0, hdr_len} > MAX_PAYLOAD;
 
     // The parser and the engine both write the request queue at req_wptr. On a
-    // shared edge the parser wins and the engine waits a cycle: E_DECIDE holds,
-    // and the final stream byte (whose transfer enqueues the ACK) is withheld.
+    // shared edge the parser wins and the engine waits a cycle. The engine also
+    // waits while the queue is full, so its response is never dropped: E_DECIDE
+    // holds, and the final stream byte (whose transfer enqueues the ACK) is
+    // withheld.
     wire parser_enq = cmd_valid && (
         (p_state == 3'd1 && p_cnt == 3'd6 &&
             (p_version != 8'h02 || p_kind != KIND_CMD ||
-             (hdr_len <= MAX_PAYLOAD &&
+             (!hdr_oversize &&
               (frame_full || (STREAM_NOISE && e_state != E_IDLE))))) ||
         (p_state == 3'd4 && p_keep && p_crc != {cmd_byte, p_crc_lo}) ||
         (p_state == 3'd5 && p_skip == 16'd1 && p_bad_len));
-    wire stream_hold = parser_enq && stream_ptr + 1'b1 == e_len;
+    wire stream_hold = (parser_enq || req_full) && stream_ptr + 1'b1 == e_len;
     assign noise_valid = STREAM_NOISE && e_state == E_STREAM && patch_active_r &&
         !stream_hold;
 
@@ -607,26 +614,26 @@ module patch_control #(
 
     task enq_rsp_err(input [7:0] cmd, input [15:0] seq, input [7:0] code);
         begin
-            if ((req_wptr - req_rptr) < REQ_SLOTS) begin
-                req_kind[req_wptr] <= KIND_ERR;
-                req_cmd[req_wptr] <= cmd;
-                req_seq[req_wptr] <= seq;
-                req_plen[req_wptr] <= 8'd1;
-                req_code[req_wptr] <= code;
-                req_wptr <= (req_wptr == REQ_SLOTS-1) ? 4'd0 : req_wptr + 4'd1;
+            if (!req_full) begin
+                req_kind[req_wptr[2:0]] <= KIND_ERR;
+                req_cmd[req_wptr[2:0]] <= cmd;
+                req_seq[req_wptr[2:0]] <= seq;
+                req_plen[req_wptr[2:0]] <= 8'd1;
+                req_code[req_wptr[2:0]] <= code;
+                req_wptr <= req_wptr + 4'd1;
             end
         end
     endtask
 
     task enq_rsp(input [7:0] cmd, input [15:0] seq, input [7:0] plen);
         begin
-            if ((req_wptr - req_rptr) < REQ_SLOTS) begin
-                req_kind[req_wptr] <= KIND_RSP;
-                req_cmd[req_wptr] <= cmd;
-                req_seq[req_wptr] <= seq;
-                req_plen[req_wptr] <= plen;
-                req_code[req_wptr] <= 8'h00;
-                req_wptr <= (req_wptr == REQ_SLOTS-1) ? 4'd0 : req_wptr + 4'd1;
+            if (!req_full) begin
+                req_kind[req_wptr[2:0]] <= KIND_RSP;
+                req_cmd[req_wptr[2:0]] <= cmd;
+                req_seq[req_wptr[2:0]] <= seq;
+                req_plen[req_wptr[2:0]] <= plen;
+                req_code[req_wptr[2:0]] <= 8'h00;
+                req_wptr <= req_wptr + 4'd1;
             end
         end
     endtask
@@ -637,14 +644,14 @@ module patch_control #(
     task enq_rsp_ready(input [15:0] seq,
                        input [15:0] caps);
         begin
-            if ((req_wptr - req_rptr) < REQ_SLOTS) begin
-                req_kind[req_wptr] <= KIND_RSP;
-                req_cmd[req_wptr] <= CMD_READY;
-                req_seq[req_wptr] <= seq;
-                req_plen[req_wptr] <= 8'd71;
-                req_code[req_wptr] <= 8'h00;
-                req_caps[req_wptr] <= caps;
-                req_wptr <= (req_wptr == REQ_SLOTS-1) ? 4'd0 : req_wptr + 4'd1;
+            if (!req_full) begin
+                req_kind[req_wptr[2:0]] <= KIND_RSP;
+                req_cmd[req_wptr[2:0]] <= CMD_READY;
+                req_seq[req_wptr[2:0]] <= seq;
+                req_plen[req_wptr[2:0]] <= 8'd71;
+                req_code[req_wptr[2:0]] <= 8'h00;
+                req_caps[req_wptr[2:0]] <= caps;
+                req_wptr <= req_wptr + 4'd1;
             end
         end
     endtask
@@ -726,7 +733,7 @@ module patch_control #(
                             enq_rsp_err(p_command, p_seq, ERR_BAD_FRAME);
                             p_state <= 3'd5;
                             p_skip <= hdr_len + 16'd2;
-                        end else if (hdr_len > MAX_PAYLOAD) begin
+                        end else if (hdr_oversize) begin
                             p_bad_len <= 1'b1;
                             p_state <= 3'd5;
                             p_skip <= hdr_len + 16'd2;
@@ -827,18 +834,17 @@ module patch_control #(
         end else begin
             if (!b_busy) begin
                 if (req_wptr != req_rptr) begin
-                    b_kind <= req_kind[req_rptr];
-                    b_cmd <= req_cmd[req_rptr];
-                    b_seq <= req_seq[req_rptr];
-                    b_code <= req_code[req_rptr];
-                    b_caps <= req_caps[req_rptr];
-                    b_paylen <= (req_kind[req_rptr] == KIND_ERR)
-                        ? 16'd1 : {8'd0, req_plen[req_rptr]};
+                    b_kind <= req_kind[req_rptr[2:0]];
+                    b_cmd <= req_cmd[req_rptr[2:0]];
+                    b_seq <= req_seq[req_rptr[2:0]];
+                    b_code <= req_code[req_rptr[2:0]];
+                    b_caps <= req_caps[req_rptr[2:0]];
+                    b_paylen <= (req_kind[req_rptr[2:0]] == KIND_ERR)
+                        ? 16'd1 : {8'd0, req_plen[req_rptr[2:0]]};
                     b_crc <= 16'hFFFF;
                     b_busy <= 1'b1;
                     b_index <= 8'd0;
-                    req_rptr <= (req_rptr == REQ_SLOTS-1)
-                        ? 4'd0 : req_rptr + 4'd1;
+                    req_rptr <= req_rptr + 4'd1;
                 end
             end else if (rsp_ready) begin
                 if ((b_index >= 8'd2) && (b_index < 9 + b_paylen[7:0]))
@@ -972,7 +978,7 @@ module patch_control #(
             case (e_state)
                 E_IDLE: begin
                     if (frame_full && !frame_completing &&
-                        ((req_wptr - req_rptr) < REQ_SLOTS)) begin
+                        !req_full) begin
                         frame_full <= 1'b0;
                         e_cmd <= f_command;
                         e_seq <= f_seq;
@@ -1028,7 +1034,7 @@ module patch_control #(
                     end
                 end
 
-                default: if (!parser_enq) begin
+                default: if (!parser_enq && !req_full) begin
                     // E_DECIDE; an admitted stream can retain the RAM
                     e_state <= E_IDLE;
                     decide_step;

@@ -17,12 +17,22 @@ module tb_i2s_clip;
     i2s_slot_monitor monitor (.reset(rst), .bclk, .ws, .sd, .word_valid(valid),
                               .right_slot, .word_value);
     integer slots, fd;
+    bit sweeping;
+    // A drained slot is some leading bits of its word, then zeros.
+    function automatic bit is_prefix(input [23:0] got, input [23:0] want);
+        is_prefix = 0;
+        for (integer k = 0; k <= 24; k++)
+            if (got === ((want >> k) << k)) is_prefix = 1;
+    endfunction
     // The monitor is reset once, with the board, and then follows the wires.
     always @(posedge bclk)
         if (valid) begin
             if (right_slot !== slots[0])
                 $fatal(1, "unexpected channel at I2S slot %0d", slots);
-            $fdisplay(fd, "%0d %06x", right_slot, word_value);
+            if (!sweeping)
+                $fdisplay(fd, "%0d %06x", right_slot, word_value);
+            else if (!is_prefix(word_value, right_slot ? right[slots/2] : left[slots/2]))
+                $fatal(1, "slot %0d emitted %06x after abort", slots, word_value);
             slots++;
         end
     task pulse_abort;
@@ -82,6 +92,26 @@ module tb_i2s_clip;
         // slots is not cleared until the drained right word has been sampled.
         wait (slots == 2);
         play(310, 6, 1, 0);
+        // Abort on every clock phase, frame boundaries included: only frames
+        // already loaded may reach the wire, and the next clip stays framed.
+        sweeping = 1;
+        for (integer phase = 0; phase < 300; phase++) begin : sweep
+            integer loaded;
+            pulse_abort;
+            slots = 0;
+            start = 1;
+            @(negedge clk);
+            start = 0;
+            repeat (phase) @(negedge clk);
+            @(negedge clk);
+            loaded = addr; // frames loaded before the edge that samples abort
+            abort = 1;
+            @(negedge clk);
+            abort = 0;
+            repeat (200) @(negedge clk);
+            if (playing !== 0 || slots != 2*loaded)
+                $fatal(1, "abort phase %0d: %0d slots for %0d frames", phase, slots, loaded);
+        end
         $fclose(fd);
         $finish;
     end

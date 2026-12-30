@@ -50,7 +50,7 @@ module i2s_clip_tx #(parameter integer FRAMES = 176400) (
                     sd <= frame[47];
                     lead <= 0;
                 end else if (bit_index == 47) begin
-                    if (stopping || read_index == FRAME_COUNT || !word_valid) begin
+                    if (abort || stopping || read_index == FRAME_COUNT || !word_valid) begin
                         playing <= 0;
                         stopping <= 0;
                         announced <= 1;
@@ -72,10 +72,14 @@ module i2s_clip_tx #(parameter integer FRAMES = 176400) (
             end
           end
           if (abort) begin // wins over the assignments above
+              // SD only moves on a falling edge; zero the bit driven there.
+              if (playing && half_tick && bclk)
+                  sd <= 0;
               read_index <= 0;
               complete <= 0;
               underrun <= 0;
-              if (playing) begin
+              // An abort on the last falling edge ends the clip right there.
+              if (playing && !(half_tick && bclk && !lead && bit_index == 47)) begin
                   stopping <= 1;
                   frame <= 0;
               end

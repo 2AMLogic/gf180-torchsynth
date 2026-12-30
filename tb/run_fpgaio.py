@@ -181,6 +181,12 @@ def host_script(directory, scenario, values, noise):
         script.commands.append("HARD")
         client = script.reset_model()
     client.negotiate()
+    if scenario == "binding-mismatch":
+        # Two answered HELLO retries place the collision below on the response
+        # queue's wrap.
+        hello = client.frames_sent[-1]
+        script.send(hello)
+        script.send(hello)
     stage(client, values, b"main")
     if scenario == "binding-mismatch":
         script.bad_crc(commit)
