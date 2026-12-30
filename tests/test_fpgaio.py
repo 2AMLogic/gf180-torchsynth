@@ -21,6 +21,15 @@ class FpgaIoEvidenceTest(unittest.TestCase):
         self.assertEqual(self.record["source_sha256"], io.source_hashes())
         self.assertEqual(self.record["sentinel"]["case"], io.CASE)
 
+    def test_record_identifies_the_current_fixture_and_expected_words(self):
+        # Regenerate: the stimulus and oracle depend on far more than any
+        # hand-written source list (float_sources.py generates the C8 stream).
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            io.fixture(work)
+            digests = {p.name: io.sha(p.read_bytes()) for p in work.iterdir()}
+        self.assertEqual(self.record["sentinel"]["fixture_sha256"], digests)
+
     def test_fresh_renders_match_both_independent_captures(self):
         expected = self.record["sentinel"]["fixture_sha256"]["expected.s24le"]
         silence = hashlib.sha256(bytes(176400 * 3)).hexdigest()
@@ -51,6 +60,7 @@ class FpgaIoEvidenceTest(unittest.TestCase):
                 (directory / name).write_bytes(b"reply")
             (directory / "status.txt").write_text(
                 "STALE_OFFSET 1 0 1 17 0 0 0 1\n"
+                "COLLIDED 2 0 1 351 0 0 0 1\n"
                 "peak 2 0 1 705600 0 0 0 2\n"
                 "REJECTED 2 0 2 705600 0 0 0 3\n"
                 "END 2 0 2 705600 0 0 0 4\n"

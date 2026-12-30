@@ -211,10 +211,10 @@ module uart_voice_i2s #(parameter integer UART_DIV = 4) (
         end
     end
     i2s_clip_tx #(.FRAMES(SCHED_SAMPLES_PER_PASS)) player (
-        .clk, .rst(discard || new_clip),
+        .clk, .rst, .abort(discard || new_clip),
         .start(core_done && !core_error && !noise_error && captured == SAMPLE_COUNT),
         .half_tick(audio_half_tick), .read_index, .word_valid(read_index < captured),
         .left(clip[read_index]), .right(24'd0), .bclk, .ws, .sd,
-        .playing(), .complete(clip_complete), .underrun
+        .playing(), .stopping(), .complete(clip_complete), .underrun
     );
 endmodule

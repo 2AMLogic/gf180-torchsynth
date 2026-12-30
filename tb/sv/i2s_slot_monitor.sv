@@ -7,7 +7,7 @@ module i2s_slot_monitor (
     output wire [23:0] word_value
 );
     bit synced, prior_ws;
-    reg [4:0] count;
+    reg [4:0] count = 0; // a reset held from time zero has no edge
     reg [22:0] head;
     assign word_valid = synced && ws != prior_ws;
     assign right_slot = prior_ws;

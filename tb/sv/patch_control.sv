@@ -388,7 +388,6 @@ module patch_control #(
 
     localparam integer RAM_ADDR_BITS = MAX_PAYLOAD > 1 ? $clog2(MAX_PAYLOAD) : 1;
     reg [15:0] stream_ptr;
-    assign noise_valid = STREAM_NOISE && e_state == E_STREAM && patch_active_r;
     assign noise_data = frame_ram[stream_ptr[RAM_ADDR_BITS-1:0]];
 
     wire frame_completing = cmd_valid && (p_state == 3'd4) && p_keep &&
@@ -398,6 +397,20 @@ module patch_control #(
     // the byte arriving now, so p_len alone is one non-blocking assignment
     // behind and still carries the PREVIOUS frame's high byte.
     wire [15:0] hdr_len = {cmd_byte, p_len[7:0]};
+
+    // The parser and the engine both write the request queue at req_wptr. On a
+    // shared edge the parser wins and the engine waits a cycle: E_DECIDE holds,
+    // and the final stream byte (whose transfer enqueues the ACK) is withheld.
+    wire parser_enq = cmd_valid && (
+        (p_state == 3'd1 && p_cnt == 3'd6 &&
+            (p_version != 8'h02 || p_kind != KIND_CMD ||
+             (hdr_len <= MAX_PAYLOAD &&
+              (frame_full || (STREAM_NOISE && e_state != E_IDLE))))) ||
+        (p_state == 3'd4 && p_keep && p_crc != {cmd_byte, p_crc_lo}) ||
+        (p_state == 3'd5 && p_skip == 16'd1 && p_bad_len));
+    wire stream_hold = parser_enq && stream_ptr + 1'b1 == e_len;
+    assign noise_valid = STREAM_NOISE && e_state == E_STREAM && patch_active_r &&
+        !stream_hold;
 
     // ------------------------------------------------------------------
     // functions (pure: parameters and localparams only)
@@ -1006,7 +1019,7 @@ module patch_control #(
                     if (!patch_active_r)
                         // A fatal header can close the session mid-drain.
                         e_state <= E_IDLE;
-                    else if (noise_ready) begin
+                    else if (noise_ready && !stream_hold) begin
                         stream_ptr <= stream_ptr + 1'b1;
                         if (stream_ptr + 1'b1 == e_len) begin
                             enq_rsp(e_cmd, e_seq, 8'd0);
@@ -1015,7 +1028,8 @@ module patch_control #(
                     end
                 end
 
-                default: begin // E_DECIDE; an admitted stream can retain the RAM
+                default: if (!parser_enq) begin
+                    // E_DECIDE; an admitted stream can retain the RAM
                     e_state <= E_IDLE;
                     decide_step;
                 end

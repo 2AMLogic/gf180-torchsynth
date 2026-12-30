@@ -83,6 +83,7 @@ class Script:
         self.tx = bytearray()
         self.rx = bytearray()
         self.noise_count = 0
+        self.pipeline_reset = False
 
     def reset_model(self):
         self.patch_active = False
@@ -110,7 +111,16 @@ class Script:
                 self.patch_active = True
             elif frame.command == protocol.CMD_NOISE_STREAM:
                 self.noise_count += len(protocol.decode_noise_stream(frame.payload).data)
-        self.exchange(data, self.reply)
+        if self.pipeline_reset:
+            # A RESET behind the chunk, unawaited: the receiver is still
+            # streaming, so it rejects it (ahead of the ACK on a shared edge).
+            self.pipeline_reset = False
+            reset = patch.frame(protocol.CMD_RESET, 502)
+            busy = protocol.encode_frame(protocol.KIND_ERROR, protocol.CMD_RESET, 502,
+                                         bytes([protocol.ErrorCode.BUSY]))
+            self.exchange(data + reset, busy + self.reply)
+        else:
+            self.exchange(data, self.reply)
 
     def recv(self):
         return self.reply
@@ -148,9 +158,9 @@ def stage(client, values, transaction):
         client.stage_value(name, word)
 
 
-def feed_peak_pass(client, noise):
+def feed_peak_pass(client, noise, start=0):
     step = client.noise_chunk_limit()
-    for offset in range(0, len(noise), step):
+    for offset in range(start, len(noise), step):
         client.send_noise(1, offset, noise[offset:offset + step])
 
 
@@ -184,7 +194,12 @@ def host_script(directory, scenario, values, noise):
         bad_noise = patch.frame(protocol.CMD_NOISE_STREAM, 501,
                                 protocol.encode_noise_stream(1, 0, b"\x00" * 17))
         script.bad_crc(bad_noise)
-        feed_peak_pass(client, noise)
+        # At four clocks per bit, 351 bytes drain on the edge that admits the
+        # header of a back-to-back RESET; both replies must survive.
+        script.pipeline_reset = True
+        client.send_noise(1, 0, noise[:351])
+        script.commands.append("COLLIDED")
+        feed_peak_pass(client, noise, 351)
         script.commands.append("PASS1")
         expect_error(protocol.ErrorCode.RENDER_BINDING, client.render_trigger, 2, IDENTITY, bytes(32))
         expect_error(protocol.ErrorCode.BAD_SEQUENCE, client.send_noise, 2, 0, noise[:17])
@@ -286,7 +301,7 @@ def check_scenario(directory, scenario, expected):
         events.append({"event": name, **dict(zip(fields, map(int, numbers), strict=True))})
     result = {"result": "pass", "uart_response_bytes": len(comparator), "events": events}
     if scenario == "binding-mismatch":
-        names = ["STALE_OFFSET", "peak", "REJECTED", "END"]
+        names = ["STALE_OFFSET", "COLLIDED", "peak", "REJECTED", "END"]
         for clip in (1, 2):
             for tap in ("core", "left", "right"):
                 compare_words(tap, (directory / f"{tap}{clip}.s24le").read_bytes(), b"")
@@ -333,9 +348,10 @@ def run_pattern(work):
                    cwd=work, check=True)
     subprocess.run(["vvp", "-n", "pattern.vvp"], cwd=work, check=True)
     capture = (work / "pattern.txt").read_bytes()
+    clip = ["0 800001", "1 400002", "0 7fffff", "1 ffffff", "0 012345", "1 fedcba"]
     if capture.decode().splitlines() != [
-        "0 800001", "1 400002", "0 7fffff", "1 ffffff", "0 012345", "1 fedcba",
-        "0 800001", "1 400002", "UNDERRUN 2 0 1",
+        "FIRST", *clip, "REPEAT", *clip, "UNDERRUN", *clip[:2], "RECOVERY", *clip,
+        "ABORT", "0 800001", "RESTART", "1 400000", *clip,
     ]:
         raise CaptureMismatch("directed I2S pattern or underrun capture differs")
     return {"result": "pass", "frames": 3, "underrun_after_frames": 1,

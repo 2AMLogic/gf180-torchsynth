@@ -32,7 +32,7 @@ module tb_fpgaio;
     integer txfile, expected, commands, replies, status_file, noise_file;
     integer capture, left_file, right_file;
     integer renders, second_passes, pass_bytes, all_bytes, core_words, rejects;
-    integer left_count, right_count;
+    integer left_count, right_count, collisions;
     task automatic log_status(input string event_name);
         $fdisplay(status_file, "%s %0d %0d %0d %0d %0d %0d %0d %0d", event_name,
                  renders, second_passes, rejects, pass_bytes, core_words, left_count,
@@ -90,17 +90,23 @@ module tb_fpgaio;
                 core_words++;
             end
             if (dut.bind_reject) rejects++;
+            // A header response and the last stream byte on the same edge.
+            if (dut.receiver.stream_hold && dut.receiver.noise_valid === 0 &&
+                dut.receiver.e_state == dut.receiver.E_STREAM && dut.noise_ready)
+                collisions++;
             if (dut.core_error || dut.noise_error || underrun) $fatal(1, "unexpected DUT error");
         end
     end
 
     wire slot_valid, right_slot;
     wire [23:0] slot_word;
-    i2s_slot_monitor monitor (.reset(dut.discard || dut.new_clip), .bclk, .ws, .sd,
+    // Board reset only: framing must survive every clip boundary and discard.
+    i2s_slot_monitor monitor (.reset(rst), .bclk, .ws, .sd,
                               .word_valid(slot_valid), .right_slot, .word_value(slot_word));
     always @(posedge bclk) begin
-        if (!core_done) $fatal(1, "I2S before complete render");
-        if (slot_valid) begin
+        // A discarded clip's last frame drains; its words belong to no capture.
+        if (!core_done && !dut.player.stopping) $fatal(1, "I2S before complete render");
+        if (slot_valid && !dut.player.stopping) begin
             if (right_slot) begin
                 write_word(right_file, slot_word);
                 right_count++;
@@ -193,6 +199,10 @@ module tb_fpgaio;
                 end
                 "PASS1": if (pass_index != 2 || !core_busy || core_words != 0 ||
                              pass_bytes != 4*N) $fatal(1, "pass 1 status");
+                "COLLIDED": begin
+                    if (collisions != 1) $fatal(1, "expected one enqueue collision");
+                    log_status(op);
+                end
                 "STALE_OFFSET": begin
                     if (rejects != 1 || renders != 1 || core_busy || pass_bytes != 17 ||
                         core_words != 0 || complete) $fatal(1, "duplicate offset spliced a render");
@@ -216,7 +226,8 @@ module tb_fpgaio;
                 end
                 "DISCARDED": begin
                     if (renders != 1 || second_passes != 1 || dut.captured != 0 || core_done ||
-                        core_busy || complete || dut.player.playing) $fatal(1, "stale playback");
+                        core_busy || complete || (dut.player.playing && !dut.player.stopping))
+                        $fatal(1, "stale playback");
                     half_tick = 1;
                     log_status(op);
                 end
