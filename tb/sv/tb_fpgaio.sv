@@ -40,7 +40,7 @@ module tb_fpgaio;
     endtask
     function automatic integer open_file(input string name, mode);
         open_file = $fopen(name, mode);
-        if (!open_file) $fatal(1, "cannot open %s", name);
+        if (open_file == 0) $fatal(1, "cannot open %s", name);
     endfunction
     task automatic write_word(input integer fd, input logic [23:0] word_value);
         $fwrite(fd, "%c%c%c", word_value[7:0], word_value[15:8], word_value[23:16]);
@@ -145,6 +145,7 @@ module tb_fpgaio;
 
     initial begin
         string op;
+        bit ended;
         integer n, nr, want_session, want_active, want_bytes, v, replies_before, waited;
         commands = open_file("commands.txt", "r");
         txfile = open_file("uart_in.bin", "rb");
@@ -160,7 +161,7 @@ module tb_fpgaio;
         $readmemh("../audio.hex", audio);
         repeat (4) @(negedge clk);
         rst = 0;
-        while ($fscanf(commands, "%s", op) == 1) begin
+        while (!ended && $fscanf(commands, "%s", op) == 1) begin
             case (op)
                 "F": begin
                     if ($fscanf(commands, "%d %d %d %d %d", n, nr, want_session, want_active, want_bytes) != 5)
@@ -245,12 +246,12 @@ module tb_fpgaio;
                     if ($fgetc(txfile) != -1 || $fgetc(expected) != -1)
                         $fatal(1, "unconsumed UART bytes");
                     log_status(op);
-                    $finish;
-                    break;
+                    ended = 1;
                 end
                 default: $fatal(1, "unknown script command %s", op);
             endcase
         end
-        if (op != "END") $fatal(1, "missing END");
+        if (!ended) $fatal(1, "missing END");
+        $finish;
     end
 endmodule
