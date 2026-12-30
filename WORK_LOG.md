@@ -9,6 +9,14 @@ Merged PRs and closed issues from the initial 30-day maintenance window. These e
 
 ## Entries
 
+### 2026-12-29
+
+- **PR #629**: fix(fpga): name the #80 comparison without implying a clean checkout
+- **Issue #320** (closed): Auditor Capability Request: Python interpreter unavailable in Codex worker
+- **Issue #329** (closed): Auditor Capability Request: Python interpreter on local auditor host
+- **Issue #565** (closed): Decide the CI main-schedule interval from the measured suite cost
+- **Issue #544** (closed): FPGA report comparison field implies unverified checkout cleanliness
+
 ### 2026-12-28
 
 - **Issue #374** (closed): [Epic #2] FPGA post-route sentinel simulation and clean-checkout rebuild
@@ -230,9 +238,4 @@ Merged PRs and closed issues from the initial 30-day maintenance window. These e
 ### 2026-10-31
 
 - **Issue #324** (closed): Turn off Renovate's Dependency Dashboard so the bot issue stays out of the Loom queue
-
-### 2026-10-29
-
-- **PR #426**: fix(evidence): re-pin T1 item 10 manifest hash and re-render signoff report
-- **Issue #425** (closed): main CI red: sim-selftest (3.11/3.12/3.13) failing
 
