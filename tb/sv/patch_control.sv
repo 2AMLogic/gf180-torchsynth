@@ -175,7 +175,8 @@ module patch_control #(
     // simulation scale-down ONLY — it lets the directed framing/lifecycle
     // cases run in a few thousand cycles instead of ~1.4M; the product
     // length is this default, bound to the emitted schedule constant.
-    parameter integer NOISE_CLIP_BYTES = SCHED_SAMPLES_PER_PASS * 4
+    parameter integer NOISE_CLIP_BYTES = SCHED_SAMPLES_PER_PASS * 4,
+    parameter bit STREAM_NOISE = 0
 ) (
     input  wire        clk,
     input  wire        rst,          // synchronous, active-high
@@ -202,7 +203,15 @@ module patch_control #(
     output wire [511:0] sound_identity,
     input  wire [6:0]  probe_slot,
     output reg  [C4_WIDTH-1:0] probe_value,
-    output wire        idle_out
+    output wire        idle_out,
+
+    // Accepted events only. With STREAM_NOISE enabled, keep the admitted
+    // frame in the payload RAM until its consumer takes the final byte.
+    // The success response then releases the one outstanding host request.
+    output reg  [1:0]  render_start_pass,
+    output wire        noise_valid,
+    output wire [7:0]  noise_data,
+    input  wire        noise_ready
 );
 
 `include "gf180_patch_table.svh"
@@ -316,7 +325,8 @@ module patch_control #(
     reg [7:0]   cache_bytes [0:2][0:CACHE_BYTES-1];
 
     // engine
-    localparam [2:0] E_IDLE = 3'd0, E_WALK = 3'd1, E_DECIDE = 3'd2, E_CMP = 3'd3;
+    localparam [2:0] E_IDLE = 3'd0, E_WALK = 3'd1, E_DECIDE = 3'd2, E_CMP = 3'd3,
+        E_STREAM = 3'd4;
 
     reg [2:0]  e_state;
     reg [7:0]  e_cmd;
@@ -375,6 +385,10 @@ module patch_control #(
     reg [15:0] b_crc;
 
     integer i;
+
+    reg [15:0] stream_ptr;
+    assign noise_valid = STREAM_NOISE && e_state == E_STREAM;
+    assign noise_data = frame_ram[stream_ptr];
 
     wire frame_completing = cmd_valid && (p_state == 3'd4) && p_keep &&
         (p_crc == {cmd_byte, p_crc_lo});
@@ -702,7 +716,7 @@ module patch_control #(
                             p_bad_len <= 1'b1;
                             p_state <= 3'd5;
                             p_skip <= hdr_len + 16'd2;
-                        end else if (frame_full) begin
+                        end else if (frame_full || (STREAM_NOISE && e_state != E_IDLE)) begin
                             enq_rsp_err(p_command, p_seq, ERR_BUSY);
                             p_state <= 3'd5;
                             p_skip <= hdr_len + 16'd2;
@@ -877,6 +891,8 @@ module patch_control #(
     always @(posedge clk) begin
         if (rst) begin
             e_state <= E_IDLE;
+            render_start_pass <= 0;
+            stream_ptr <= 0;
             session <= S_CLOSED;
             patch_active_r <= 1'b0;
             kbd_midi_r <= {C4_WIDTH{1'b0}}; kbd_dur_r <= 47'h0;
@@ -910,6 +926,7 @@ module patch_control #(
             rnd_pass1_done <= 1'b0; rnd_accepted <= 32'd0;
             bind_reject_r <= 1'b0;
         end else begin
+            render_start_pass <= 0;
             // bind_reject is a one-cycle pulse: the decide cycle that
             // answers a discarding rejection overrides this default.
             bind_reject_r <= 1'b0;
@@ -984,9 +1001,19 @@ module patch_control #(
                         e_state <= E_DECIDE;
                 end
 
-                default: begin // E_DECIDE: effects + enqueue, then idle
-                    decide_step;
+                E_STREAM: begin
+                    if (noise_ready) begin
+                        stream_ptr <= stream_ptr + 1'b1;
+                        if (stream_ptr + 1'b1 == e_len) begin
+                            enq_rsp(e_cmd, e_seq, 8'd0);
+                            e_state <= E_IDLE;
+                        end
+                    end
+                end
+
+                default: begin // E_DECIDE; an admitted stream can retain the RAM
                     e_state <= E_IDLE;
+                    decide_step;
                 end
             endcase
 
@@ -1857,6 +1884,7 @@ module patch_control #(
                 else begin
                     // bind (sound_identity, noise_stream_sha256) for the
                     // whole clip; current pass 1, 0 bytes accepted
+                    render_start_pass <= RENDER_PASS_1[1:0];
                     rnd_digest <= cap_c;
                     rnd_identity <= ident;
                     rnd_identity_len <= e_flen_b[7:0];
@@ -1886,6 +1914,7 @@ module patch_control #(
                     pulse_bind_reject;
                     enq_rsp_err(e_cmd, e_seq, ERR_RENDER_BINDING);
                 end else begin
+                    render_start_pass <= RENDER_PASS_2[1:0];
                     rnd_pass2 <= 1'b1;
                     rnd_accepted <= 32'd0;
                     enq_rsp(e_cmd, e_seq, 8'd0);
@@ -1922,8 +1951,7 @@ module patch_control #(
                     pulse_bind_reject;
                     enq_rsp_err(e_cmd, e_seq, ERR_NOISE_STREAM);
                 end else begin
-                    // the bytes are consumed as they arrive; only the
-                    // accepted count is kept (no clip buffer)
+                    // No per-clip storage: stream from this admitted frame.
                     rnd_accepted <= rnd_accepted + dlen;
                     if ((rnd_accepted + dlen) == CLIP_BYTES_W) begin
                         if (rnd_pass2) begin
@@ -1934,7 +1962,11 @@ module patch_control #(
                             rnd_pass1_done <= 1'b1;
                         end
                     end
-                    enq_rsp(e_cmd, e_seq, 8'd0);
+                    if (STREAM_NOISE) begin
+                        stream_ptr <= NOISE_STREAM_FIXED;
+                        e_state <= E_STREAM;
+                    end else
+                        enq_rsp(e_cmd, e_seq, 8'd0);
                 end
             end
         end
