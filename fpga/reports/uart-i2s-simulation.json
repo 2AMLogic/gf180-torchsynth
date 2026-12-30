@@ -1,16 +1,17 @@
 {
   "scope": "PDK-free source RTL simulation",
   "command": "python3 tb/run_fpgaio.py --workdir out/fpgaio --record fpga/reports/uart-i2s-simulation.json",
-  "git_head": "f43f6a61dd05d0576efb4735c5e52a7aac9a58de",
+  "git_head": "526ac73486eac815ba6e1d035b501e2f6453f9ac",
   "git_tree_dirty": false,
   "tools": {
-    "verilator": "Verilator 5.050 2026-07-01 rev vUNKNOWN-built20261229",
+    "verilator": "Verilator 5.050 2026-07-01 rev vUNKNOWN-built20261228",
     "cxx": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
     "iverilog": "Icarus Verilog version 13.0 (stable) (v13_0)",
     "vvp": "Icarus Verilog runtime version 13.0 (stable) (v13_0)",
     "python": "3.12.3"
   },
   "source_sha256": {
+    "tb/fpgaio.vlt": "ed71536cee940dee5b71d21896a51d7aeec7a811769a48d527eed1eaa9f0c994",
     "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
     "tb/sv/adsr_engine.sv": "d3d1dc8404cd0ed3949372814b49dd6d721e96cfc64b890448c42c4ec0a054c2",
     "tb/sv/lfo_vca_engine.sv": "fdd347eba0150822bd485444e1209a686df6c9741a664c06fcc7357392ae7021",
@@ -23,17 +24,17 @@
     "tb/sv/audio_mix_engine.sv": "9c2b043880a164ff2f3f42158dcca66d691bf240944a8c17a78346467440dc60",
     "tb/sv/normalization_replay_engine.sv": "eba4d47a0bab5886319e0f7f3f9f12e613d5ad9acfdd8c42810c1b78587a57f1",
     "tb/sv/one_shot_voice_top.sv": "cba7aa50592dd8ce7215471744528a782add4b4579f225ed81bec606b30b1e95",
-    "tb/sv/patch_control.sv": "b143775ac27aea2187c5c67dd38310bd5df15279082738cddaf16ecc721a1004",
+    "tb/sv/patch_control.sv": "8f21c1743a8f9f05d41bcd4ca71c96bf4a240baf874fbeea0a84733283e84184",
     "fpga/rtl/uart_8n1.sv": "a7cb3dda12697dd6a8ed1bfd39d53c4b44e26ae9d1905daa4a3c65cf43ca5a7d",
-    "fpga/rtl/i2s_clip_tx.sv": "e8cd164622e302718220d8d2787848573f0d16d91a0a3f47e0258ba512460fda",
-    "fpga/rtl/uart_voice_i2s.sv": "d0642680ca546675e902c4fc940e455554265ef1bc7a87d086941fc9a969ef64",
-    "tb/sv/i2s_slot_monitor.sv": "42d0e2f20f66c5ad08017c401278ae258e061d6102ef6dccb3df2ebf08700165",
-    "tb/sv/tb_fpgaio.sv": "3a8e0c2af408887145d64ed581402bc082c7886ea2246bd376a3c651cc07670b",
-    "tb/sv/tb_i2s_clip.sv": "ea332d29979b2b115acfac2f7efe69bf78726d5549e0a25e1adc9c83c22a5450",
+    "fpga/rtl/i2s_clip_tx.sv": "047638b17f050f75c580fbf260f30bce6e9724fe9d8680f26fe93ea94e966677",
+    "fpga/rtl/uart_voice_i2s.sv": "afc11b5fedbdc526fe93c9b91255832f169cbbfbcf3f15de6740a31298a2f8fc",
+    "tb/sv/i2s_slot_monitor.sv": "1c6af7a077ff11cce687268c72ffd6331ed3b66452586cb84a465d05c097a627",
+    "tb/sv/tb_fpgaio.sv": "04abeec0baf4c014c7f67f507390c17bd31a38fb6cee62a102c2af18d05a7223",
+    "tb/sv/tb_i2s_clip.sv": "367116adce27632caa4a12d622ef7e17afe479c8b3823c8e1ab986c957366b3a",
     "tb/sv/gf180_patch_table.svh": "814edf5244763a87beb678b7bef3eda453a58412f724461cca3f86a1f7d6ab5c",
-    "tb/run_fpgaio.py": "c7398e7d7f4eb445268468dedc8968cb78ec5eede591f9cfa4774f771fd9e4ec",
+    "tb/run_fpgaio.py": "0626b040c08de7b296ea49929b95b2b691c123281f0b167e46a74dc7cb5a086c",
     "tb/run_voice.py": "f9f5ac9ad23781a40355f741cad58f373a5e3f74b9fd00e431c9e7c795cef943",
-    "tb/lane_patch.py": "d6513775fd387c913698b429188f16ae7e99e2bc590ac305194965ee9fb8c264",
+    "tb/lane_patch.py": "953cf14781e2544eeb4110bcfbca92426ff7950e9cc2b8f344b7152b315b7cc7",
     "spec/reference/parameter-inventory-v1.json": "b360bbab2860e672a6d709296c4d88a900861fbaa30b2099d4dbd39f3399a3e6",
     "spec/reference/fixedpoint-choices-v1.json": "f8ca537de81e62eae2e8504468d81e5000e7e55cdd889e34c352bcb2d6a4248d",
     "spec/reference/directed-voice-v1.json": "f1c3e36eb464561faa32d190e6317e06a62f0f7b409d17b7f97f56120c569d6c",
@@ -41,7 +42,7 @@
     "src/torchsynth_voice/fixed_voice.py": "e3ce00fd93a61939e8d2741a2a8be311c774b95cce45ddbba2e62a81bfb79052",
     "src/torchsynth_voice/core_protocol.py": "d418e6ae8812275ab15d91710e14bdb8cb48fecc6e11fa851ad38ff075237716",
     "src/torchsynth_voice/core_protocol_mock.py": "94bd0dae6d9e1664d82b9811c118591b77598603bc7b3f4149d6ac2b3149395e",
-    "src/torchsynth_voice/patch_control_model.py": "2a0808586fad2231953d3f4c8bb29b5d67416af5c6ff9c7c364c36d0def33891",
+    "src/torchsynth_voice/patch_control_model.py": "f33cfcf2fd5bd8f1b16b0bbc27f102ebff54149d096feb8ec185655949fe9001",
     "src/torchsynth_voice/protocol_client.py": "fbab4a2dec1fde4745d14e1c34eeb97c5113d65d93ec1141dab19fc6632cc5aa"
   },
   "sentinel": {
@@ -78,12 +79,12 @@
       "frames": 3,
       "underrun_after_frames": 1,
       "underrun_clip_complete": false,
-      "capture_sha256": "1f283fd21485b77cfff9f454790de4d65dfaae4acabbf7bb7b167696df63a4d5",
-      "runtime_seconds": 0.011
+      "capture_sha256": "69e905c9e5d9ba78091fffe37e40c437f1a30e321195205afe90daadf4c77401",
+      "runtime_seconds": 0.193
     },
     "binding-mismatch": {
       "result": "pass",
-      "uart_response_bytes": 11368,
+      "uart_response_bytes": 11610,
       "events": [
         {
           "event": "STALE_OFFSET",
@@ -94,7 +95,18 @@
           "core_words": 0,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 6632750
+          "sim_time_ns": 6914530
+        },
+        {
+          "event": "COLLIDED",
+          "render_number": 2,
+          "pass2_triggers": 0,
+          "bind_rejects": 1,
+          "pass_bytes": 351,
+          "core_words": 0,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 7132800
         },
         {
           "event": "peak",
@@ -105,7 +117,7 @@
           "core_words": 0,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 304233425
+          "sim_time_ns": 304532015
         },
         {
           "event": "REJECTED",
@@ -116,7 +128,7 @@
           "core_words": 0,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 304296010
+          "sim_time_ns": 304594600
         },
         {
           "event": "END",
@@ -127,27 +139,27 @@
           "core_words": 0,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 304296010
+          "sim_time_ns": 304594600
         }
       ],
       "sha256": {
-        "commands.txt": "7407f9c42da08e9755946b768a5c9ff7dc8b6ce99ec325822908cc29ed1c7a17",
+        "commands.txt": "35757a3ecee20c6b22724a8077364684ec84c695cc30d7e2d8a5218ffb94b5f0",
         "core1.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "core2.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "left1.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "left2.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "right1.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "right2.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "status.txt": "dd4abe25775b85a4c1a1590a79186726261730863d9dfd8a029509fa6cbf8bef",
-        "uart_capture.bin": "22f48fc3cb40cf78d4730ba4afea9d9386a79d9b1af8ea51c3f0f825456cafbc",
-        "uart_expected.bin": "22f48fc3cb40cf78d4730ba4afea9d9386a79d9b1af8ea51c3f0f825456cafbc",
-        "uart_in.bin": "75261b5752bb8d28df691cf6902ca864d1da9f0519f5ab726e56753cd44079ef"
+        "status.txt": "cef11da838434de545bcc93b843f459d8eb52aaefdb17b8757332de5a73141c5",
+        "uart_capture.bin": "9253407aa142f3d69e871d28953d8dfc7d466b2ab3e3f990dbaffed748fc0423",
+        "uart_expected.bin": "9253407aa142f3d69e871d28953d8dfc7d466b2ab3e3f990dbaffed748fc0423",
+        "uart_in.bin": "069ea8f5573d7f4d143dfee32569f870ef43340bd92ab032fd200ac882df1632"
       },
-      "runtime_seconds": 230.681
+      "runtime_seconds": 127.514
     },
     "reset-repeat": {
       "result": "pass",
-      "uart_response_bytes": 58891,
+      "uart_response_bytes": 58902,
       "events": [
         {
           "event": "peak",
@@ -235,7 +247,7 @@
           "core_words": 0,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 1200928205
+          "sim_time_ns": 1200937225
         },
         {
           "event": "replay",
@@ -246,7 +258,7 @@
           "core_words": 176399,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 1498514405
+          "sim_time_ns": 1498523425
         },
         {
           "event": "COMPLETE",
@@ -257,7 +269,7 @@
           "core_words": 176400,
           "left_words": 176400,
           "right_words": 176400,
-          "sim_time_ns": 1667858440
+          "sim_time_ns": 1667867440
         },
         {
           "event": "peak",
@@ -268,7 +280,7 @@
           "core_words": 0,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 1965440105
+          "sim_time_ns": 1965449105
         },
         {
           "event": "replay",
@@ -279,7 +291,7 @@
           "core_words": 176399,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 2263026305
+          "sim_time_ns": 2263035305
         },
         {
           "event": "COMPLETE",
@@ -290,7 +302,7 @@
           "core_words": 176400,
           "left_words": 176400,
           "right_words": 176400,
-          "sim_time_ns": 2432370340
+          "sim_time_ns": 2432379320
         },
         {
           "event": "END",
@@ -301,7 +313,7 @@
           "core_words": 176400,
           "left_words": 176400,
           "right_words": 176400,
-          "sim_time_ns": 2432370340
+          "sim_time_ns": 2432379320
         }
       ],
       "capture_faults": {
@@ -322,7 +334,7 @@
         }
       },
       "sha256": {
-        "commands.txt": "2cb3967dd3ab57238e7489730de2d8e83bf87cb8367e6cdd87502e0b978af041",
+        "commands.txt": "c6a0d324cfc265d88ae9202bf42ec9d5ee407be151b05f26d6da7bf3c3fee548",
         "core1.s24le": "01701b963db8585c1e9dd6d8437e8e14843fca11b1d4fd4fb8db72f0131334bb",
         "core2.s24le": "e3752df0e680ce3a1dba67751d9abbe0e0cefc838f46f4bf612040b401c621c7",
         "core3.s24le": "01701b963db8585c1e9dd6d8437e8e14843fca11b1d4fd4fb8db72f0131334bb",
@@ -335,15 +347,15 @@
         "right2.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "right3.s24le": "a7dd386052b0a3b0245d01a8654e27597601a7fd82556f31b1a5d8f455feff2b",
         "right4.s24le": "a7dd386052b0a3b0245d01a8654e27597601a7fd82556f31b1a5d8f455feff2b",
-        "status.txt": "a498f1fca574e1010c2d716d4eac516fe080be8374e2a1fb90ba5786bf03c8c9",
-        "uart_capture.bin": "7c031e29222b3c0d5d586a0f5cf83b4a992c380062806a217e29eff3e5e03994",
-        "uart_expected.bin": "7c031e29222b3c0d5d586a0f5cf83b4a992c380062806a217e29eff3e5e03994",
-        "uart_in.bin": "e54f77a8203dd3882284af1b3eaeba3977a233a6ab9c2bdebbbbe61e6cb11ffc"
+        "status.txt": "fd673020470658a74a52d8ec340effbc951c1d0b96b7408197ba5ead80ee42d6",
+        "uart_capture.bin": "c6762339df387da46f213da47cde1db2aaa80a21e64ad01d5a8ee0566cf1ae04",
+        "uart_expected.bin": "c6762339df387da46f213da47cde1db2aaa80a21e64ad01d5a8ee0566cf1ae04",
+        "uart_in.bin": "6bb0782e257c32cbdb10894726c0199d59bce9a3611123842a12c37ba51f5686"
       },
-      "runtime_seconds": 2060.098
+      "runtime_seconds": 725.132
     }
   },
-  "runtime_seconds": 2088.005,
+  "runtime_seconds": 784.675,
   "not_run": [
     "FPGA synthesis and netlist simulation of this wrapper",
     "board playback",

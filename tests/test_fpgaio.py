@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tb"))
@@ -52,6 +53,19 @@ class FpgaIoEvidenceTest(unittest.TestCase):
         self.assertFalse(self.record["git_tree_dirty"])
         self.assertEqual(self.record["source_sha256"], io.source_hashes())
         self.assertEqual(self.record["sentinel"]["case"], io.CASE)
+
+    def test_receipt_covers_every_direct_verilator_input(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(io.subprocess, "run") as run:
+            run.return_value.returncode = 0
+            io.compile_sim(Path(tmp))
+        for argument in run.call_args.args[0]:
+            source = Path(argument)
+            if source.suffix in {".sv", ".v", ".vlt"}:
+                with self.subTest(source=source.name):
+                    key = source.relative_to(ROOT).as_posix()
+                    self.assertIn(key, self.record["source_sha256"])
+                    self.assertEqual(self.record["source_sha256"][key],
+                                     hashlib.sha256(source.read_bytes()).hexdigest())
 
     def test_record_identifies_the_current_fixture_and_expected_words(self):
         # Regenerate: the stimulus and oracle depend on far more than any

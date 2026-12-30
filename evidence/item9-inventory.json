@@ -33,6 +33,7 @@
     "tb/lane_vco.py",
     "tb/lane_vco2.py",
     "tb/run_fpgaio.py",
+    "tb/fpgaio.vlt",
     "tb/run_oneshot.py",
     "tb/run_voice.py"
   ],
