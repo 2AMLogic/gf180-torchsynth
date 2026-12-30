@@ -3,7 +3,7 @@
   "scope": "Sample-exact functional agreement of the listed RTL modules with the frozen fixed-point model's golden vectors under Icarus Verilog, driven by cocotb through `klt functional-verification`. No synthesis, SDF, post-route, hardware or sound-fidelity claim is made.",
   "result": "pass",
   "identity": {
-    "git_head": "325dbd768affbd230c9d84206c4e6f6472a29f0f",
+    "git_head": "40e3ca51d6909d8c11e362b6caffe92ebd6a7417",
     "git_tree_dirty": false,
     "tools": {
       "iverilog": "Icarus Verilog version 13.0 (stable) (v13_0)",
@@ -28,7 +28,7 @@
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
       "plusargs": [],
-      "results_xml_sha256": "a373bb9d3f0dd75dd70da60e330e4b4a4ecb8bd9f2f34e645fa9531f44438e8c",
+      "results_xml_sha256": "3d57f1e58792c9f8d89b49a37efdd16f26acb424fd1bb1bdeaa8b914037c8ae5",
       "klt_report": {
         "schema_version": 4,
         "engine": "icarus",
@@ -44,7 +44,7 @@
             "name": "test_adsr_sample_exact",
             "status": "passed",
             "sim_time_ns": 105960.0,
-            "real_time_s": 8.169
+            "real_time_s": 11.969
           }
         ],
         "coverage": null,
@@ -55,21 +55,21 @@
           "tools": [],
           "cocotb_version": "2.1.0",
           "results_xml": {
-            "path": "out/klt-current/adsr/results_icarus.xml",
+            "path": "out/klt-fv/adsr/results_icarus.xml",
             "scope": "repo",
-            "sha256": "sha256:a373bb9d3f0dd75dd70da60e330e4b4a4ecb8bd9f2f34e645fa9531f44438e8c"
+            "sha256": "sha256:3d57f1e58792c9f8d89b49a37efdd16f26acb424fd1bb1bdeaa8b914037c8ae5"
           },
           "test_log": {
-            "path": "out/klt-current/adsr/test_icarus.log",
+            "path": "out/klt-fv/adsr/test_icarus.log",
             "scope": "repo",
-            "sha256": "sha256:76d6d97229b13424d602712ca3810b370750f602793d8c7ca38b34b7e88bec4a"
+            "sha256": "sha256:fdbb3504b3284f5b3d9714894e9190345e0bded0aac3c265e993d5d1f1880126"
           },
           "build_log": {
-            "path": "out/klt-current/adsr/build_icarus.log",
+            "path": "out/klt-fv/adsr/build_icarus.log",
             "scope": "repo",
             "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           },
-          "random_seed": 1798666201,
+          "random_seed": 1798654998,
           "source_defines": [],
           "env": {},
           "parameters": {},
@@ -112,10 +112,10 @@
       "test_module_sha256": "0d2671cc3b4ff235ba73b90c409f1ad5862977ef8cf378dd1a29f0fbd3bc28c9",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "e7385e4986b5492e6fde984ce23bccf1bf09d4ed1bafff2804de80dccfd3e2da",
-        "tb/lane_adsr.py": "e051372b18e785f467d9ef88692aa612b2a7e5becf0d499a433552b0af3db101",
-        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
-        "tb/run_tb.py": "45df3d6904f0e73dd926695de3e2543caf909ea3179bad9fcbaeb796371064a6",
-        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
+        "tb/lane_adsr.py": "f0a54a23ea487e4d97dbf2be57604fe849a4e3335dd5522b4456c7e009390c36",
+        "tb/lane_lfo.py": "248e54f9b38de6dfc6918dbe7fc067152239e4ed983ac513c4076ce3409fd990",
+        "tb/run_tb.py": "8920e66ed04adc2ac33e7bb5dfa989496925e639208edde5c09c6ea8aac92e03",
+        "tb/tb_harness.py": "b96310d31f9a62ca3f3c65da0dbbdc887f22a8cba2c1614444fad99bdcd429fc"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
@@ -148,7 +148,7 @@
       "plusargs": [
         "+lut=lut_quarter_cos.memh"
       ],
-      "results_xml_sha256": "7e160c7978b0e1d5b550728005ac2d43649e796a9ed1b48e557bb8a380110fe0",
+      "results_xml_sha256": "59ef0d66821ecb685ebfa92cddd6e714ce8030705ed368b8cc1ec9616da4b602",
       "klt_report": {
         "schema_version": 4,
         "engine": "icarus",
@@ -164,7 +164,7 @@
             "name": "test_anchor_sample_exact",
             "status": "passed",
             "sim_time_ns": 1764016.0,
-            "real_time_s": 12.064
+            "real_time_s": 14.395
           }
         ],
         "coverage": null,
@@ -175,21 +175,21 @@
           "tools": [],
           "cocotb_version": "2.1.0",
           "results_xml": {
-            "path": "out/klt-current/anchor/results_icarus.xml",
+            "path": "out/klt-fv/anchor/results_icarus.xml",
             "scope": "repo",
-            "sha256": "sha256:7e160c7978b0e1d5b550728005ac2d43649e796a9ed1b48e557bb8a380110fe0"
+            "sha256": "sha256:59ef0d66821ecb685ebfa92cddd6e714ce8030705ed368b8cc1ec9616da4b602"
           },
           "test_log": {
-            "path": "out/klt-current/anchor/test_icarus.log",
+            "path": "out/klt-fv/anchor/test_icarus.log",
             "scope": "repo",
-            "sha256": "sha256:88c967b8bec332188accb7a963cc84c1f4fc3540fc817f2779a3a975ac7896be"
+            "sha256": "sha256:b08fe2ea9a232c8d58767f34a2f83e31285e2f252ecb788e57d0e4db681f7f47"
           },
           "build_log": {
-            "path": "out/klt-current/anchor/build_icarus.log",
+            "path": "out/klt-fv/anchor/build_icarus.log",
             "scope": "repo",
             "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           },
-          "random_seed": 1798666234,
+          "random_seed": 1798655020,
           "source_defines": [],
           "env": {},
           "parameters": {},
@@ -234,10 +234,10 @@
       "test_module_sha256": "c3fa4d470b81e62ab49bf3ce25b224a6f38cf3dece5b2d4c2e5d2fc60ccec097",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "e7385e4986b5492e6fde984ce23bccf1bf09d4ed1bafff2804de80dccfd3e2da",
-        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
-        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
-        "tb/run_tb.py": "45df3d6904f0e73dd926695de3e2543caf909ea3179bad9fcbaeb796371064a6",
-        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
+        "tb/lane_mix.py": "fd39f3aa45b2cdf116f18878321767bc3bdd18e2b4553a02d329ecfe61fefbc9",
+        "tb/lane_vco.py": "7ff5a0ef7f18854a951686a02dd875d1d9082825289ee4b53f9ff6010dd91d65",
+        "tb/run_tb.py": "8920e66ed04adc2ac33e7bb5dfa989496925e639208edde5c09c6ea8aac92e03",
+        "tb/tb_harness.py": "b96310d31f9a62ca3f3c65da0dbbdc887f22a8cba2c1614444fad99bdcd429fc"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
@@ -265,7 +265,7 @@
       "plusargs": [
         "+lut=lut.memh"
       ],
-      "results_xml_sha256": "22af7f299adf706f1b1af371fc848e29f3a9273ee7c05d67756d21fe8177a11a",
+      "results_xml_sha256": "43954673c7a5b7ac92d6d977ef28b406a3c883f6e8069092b9b50d00dd042994",
       "klt_report": {
         "schema_version": 4,
         "engine": "icarus",
@@ -281,7 +281,7 @@
             "name": "test_lfo_sample_exact",
             "status": "passed",
             "sim_time_ns": 229580.0,
-            "real_time_s": 7.432
+            "real_time_s": 8.583
           }
         ],
         "coverage": null,
@@ -292,21 +292,21 @@
           "tools": [],
           "cocotb_version": "2.1.0",
           "results_xml": {
-            "path": "out/klt-current/lfo/results_icarus.xml",
+            "path": "out/klt-fv/lfo/results_icarus.xml",
             "scope": "repo",
-            "sha256": "sha256:22af7f299adf706f1b1af371fc848e29f3a9273ee7c05d67756d21fe8177a11a"
+            "sha256": "sha256:43954673c7a5b7ac92d6d977ef28b406a3c883f6e8069092b9b50d00dd042994"
           },
           "test_log": {
-            "path": "out/klt-current/lfo/test_icarus.log",
+            "path": "out/klt-fv/lfo/test_icarus.log",
             "scope": "repo",
-            "sha256": "sha256:e4835d1394961d3da0ecad8a564d463f9492bed5e96b67947d79335e7492389e"
+            "sha256": "sha256:d96c0e2940f95287be5d0dcfc6b1419fed1f4a620af4a00cc0c24d7ab5bc7e76"
           },
           "build_log": {
-            "path": "out/klt-current/lfo/build_icarus.log",
+            "path": "out/klt-fv/lfo/build_icarus.log",
             "scope": "repo",
             "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           },
-          "random_seed": 1798666265,
+          "random_seed": 1798655039,
           "source_defines": [],
           "env": {},
           "parameters": {},
@@ -351,9 +351,9 @@
       "test_module_sha256": "b4140d1f2943958d0fea50652c340610ad0574b25417e571c3bc4e7097b39247",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "e7385e4986b5492e6fde984ce23bccf1bf09d4ed1bafff2804de80dccfd3e2da",
-        "tb/lane_lfo.py": "e1b88674eecdf3447ca885219e8b6ea2fbb9fe572b06428cf678ff082685303c",
-        "tb/run_tb.py": "45df3d6904f0e73dd926695de3e2543caf909ea3179bad9fcbaeb796371064a6",
-        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
+        "tb/lane_lfo.py": "248e54f9b38de6dfc6918dbe7fc067152239e4ed983ac513c4076ce3409fd990",
+        "tb/run_tb.py": "8920e66ed04adc2ac33e7bb5dfa989496925e639208edde5c09c6ea8aac92e03",
+        "tb/tb_harness.py": "b96310d31f9a62ca3f3c65da0dbbdc887f22a8cba2c1614444fad99bdcd429fc"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
@@ -391,7 +391,7 @@
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
       "plusargs": [],
-      "results_xml_sha256": "35563c390ec3d5162fc82635e7059bcbb9023395a483d865f92b67ac00d4ac94",
+      "results_xml_sha256": "0349bed7e64ae13cdb2811b2adf666bd4e40512ea02abd1760f0e5402c60a8e6",
       "klt_report": {
         "schema_version": 4,
         "engine": "icarus",
@@ -407,7 +407,7 @@
             "name": "test_mix_sample_exact",
             "status": "passed",
             "sim_time_ns": 51156580.0,
-            "real_time_s": 206.27
+            "real_time_s": 316.195
           }
         ],
         "coverage": null,
@@ -418,21 +418,21 @@
           "tools": [],
           "cocotb_version": "2.1.0",
           "results_xml": {
-            "path": "out/klt-current/mix/results_icarus.xml",
+            "path": "out/klt-fv/mix/results_icarus.xml",
             "scope": "repo",
-            "sha256": "sha256:35563c390ec3d5162fc82635e7059bcbb9023395a483d865f92b67ac00d4ac94"
+            "sha256": "sha256:0349bed7e64ae13cdb2811b2adf666bd4e40512ea02abd1760f0e5402c60a8e6"
           },
           "test_log": {
-            "path": "out/klt-current/mix/test_icarus.log",
+            "path": "out/klt-fv/mix/test_icarus.log",
             "scope": "repo",
-            "sha256": "sha256:1a7347eef9e9f2753d61a7f353d879231447c08da1768b7fe0978b4b9e32f3fd"
+            "sha256": "sha256:d450b292978dfeb2d2f071184deec0d3c0a4ae7a9a482855e0e0ee18136cf2ae"
           },
           "build_log": {
-            "path": "out/klt-current/mix/build_icarus.log",
+            "path": "out/klt-fv/mix/build_icarus.log",
             "scope": "repo",
             "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           },
-          "random_seed": 1798666183,
+          "random_seed": 1798655055,
           "source_defines": [],
           "env": {},
           "parameters": {},
@@ -475,10 +475,10 @@
       "test_module_sha256": "dde9a2377881ea6f4c921340154011bc35ad89be2811d89da1e599432ee4ee1d",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "e7385e4986b5492e6fde984ce23bccf1bf09d4ed1bafff2804de80dccfd3e2da",
-        "tb/lane_mix.py": "e9eca3f2200d39242da3787c701058f772f67e338c11318e12cebdb517a1d7e2",
-        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
-        "tb/run_tb.py": "45df3d6904f0e73dd926695de3e2543caf909ea3179bad9fcbaeb796371064a6",
-        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
+        "tb/lane_mix.py": "fd39f3aa45b2cdf116f18878321767bc3bdd18e2b4553a02d329ecfe61fefbc9",
+        "tb/lane_vco.py": "7ff5a0ef7f18854a951686a02dd875d1d9082825289ee4b53f9ff6010dd91d65",
+        "tb/run_tb.py": "8920e66ed04adc2ac33e7bb5dfa989496925e639208edde5c09c6ea8aac92e03",
+        "tb/tb_harness.py": "b96310d31f9a62ca3f3c65da0dbbdc887f22a8cba2c1614444fad99bdcd429fc"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
@@ -519,7 +519,7 @@
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
       "plusargs": [],
-      "results_xml_sha256": "a067ea2bd58dd05d763355ce680cbb141b1186318ae920025d52111dfd6868c8",
+      "results_xml_sha256": "0bb7b9856552fa4b4835159bb93389c2c4f9f0e28428e05253fe245ecfbb51ac",
       "klt_report": {
         "schema_version": 4,
         "engine": "icarus",
@@ -535,7 +535,7 @@
             "name": "test_modmatrix_sample_exact",
             "status": "passed",
             "sim_time_ns": 10795860.0,
-            "real_time_s": 493.771
+            "real_time_s": 820.062
           }
         ],
         "coverage": null,
@@ -546,21 +546,21 @@
           "tools": [],
           "cocotb_version": "2.1.0",
           "results_xml": {
-            "path": "out/klt-current/modmatrix/results_icarus.xml",
+            "path": "out/klt-fv/modmatrix/results_icarus.xml",
             "scope": "repo",
-            "sha256": "sha256:a067ea2bd58dd05d763355ce680cbb141b1186318ae920025d52111dfd6868c8"
+            "sha256": "sha256:0bb7b9856552fa4b4835159bb93389c2c4f9f0e28428e05253fe245ecfbb51ac"
           },
           "test_log": {
-            "path": "out/klt-current/modmatrix/test_icarus.log",
+            "path": "out/klt-fv/modmatrix/test_icarus.log",
             "scope": "repo",
-            "sha256": "sha256:571f406d14e6a798cfdf50e8ed534b33d854755fbce7f3d09de4340a2fa256c9"
+            "sha256": "sha256:bb003a780550893fa9f89f30a3b06552aafeeac7538d01da1dc59a0c992d0edb"
           },
           "build_log": {
-            "path": "out/klt-current/modmatrix/build_icarus.log",
+            "path": "out/klt-fv/modmatrix/build_icarus.log",
             "scope": "repo",
             "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           },
-          "random_seed": 1798666287,
+          "random_seed": 1798655831,
           "source_defines": [],
           "env": {},
           "parameters": {},
@@ -608,9 +608,9 @@
       "test_module_sha256": "1c26832d76de3b6e088c1426f9e0c2c4092d854e5d4ef5d7b66ea648fc907979",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "e7385e4986b5492e6fde984ce23bccf1bf09d4ed1bafff2804de80dccfd3e2da",
-        "tb/lane_modmatrix.py": "514aa04cdc0d0aeeffa011431292385eb427e5f9beecc20bf8a39adbd47f23f3",
-        "tb/run_tb.py": "45df3d6904f0e73dd926695de3e2543caf909ea3179bad9fcbaeb796371064a6",
-        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
+        "tb/lane_modmatrix.py": "570329344d97996443250864878f693b341a2aa7c940cb7c38a7dc6013b27802",
+        "tb/run_tb.py": "8920e66ed04adc2ac33e7bb5dfa989496925e639208edde5c09c6ea8aac92e03",
+        "tb/tb_harness.py": "b96310d31f9a62ca3f3c65da0dbbdc887f22a8cba2c1614444fad99bdcd429fc"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
@@ -647,7 +647,7 @@
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
       "plusargs": [],
-      "results_xml_sha256": "be40bff808b49696fae80b77c9142edfd8b37a4572a96bd5f5e4ceac40f9553f",
+      "results_xml_sha256": "aa8109e7bddeedc5c6076ad448f22b15f8e4e772dc51eb05a43a79d250fdeb7b",
       "klt_report": {
         "schema_version": 4,
         "engine": "icarus",
@@ -663,7 +663,7 @@
             "name": "test_noise_sample_exact",
             "status": "passed",
             "sim_time_ns": 261073510.0,
-            "real_time_s": 639.542
+            "real_time_s": 916.614
           }
         ],
         "coverage": null,
@@ -674,21 +674,21 @@
           "tools": [],
           "cocotb_version": "2.1.0",
           "results_xml": {
-            "path": "out/klt-current/noise/results_icarus.xml",
+            "path": "out/klt-fv/noise/results_icarus.xml",
             "scope": "repo",
-            "sha256": "sha256:be40bff808b49696fae80b77c9142edfd8b37a4572a96bd5f5e4ceac40f9553f"
+            "sha256": "sha256:aa8109e7bddeedc5c6076ad448f22b15f8e4e772dc51eb05a43a79d250fdeb7b"
           },
           "test_log": {
-            "path": "out/klt-current/noise/test_icarus.log",
+            "path": "out/klt-fv/noise/test_icarus.log",
             "scope": "repo",
-            "sha256": "sha256:a73e40269ad151aff07c2ba11ebedf58cae6ccb06ed2238fd2fcc231549b4444"
+            "sha256": "sha256:833f42e31e6cc187372139c2b93f937ef7c5d1f8963f6e6de8ae27014411fdf2"
           },
           "build_log": {
-            "path": "out/klt-current/noise/build_icarus.log",
+            "path": "out/klt-fv/noise/build_icarus.log",
             "scope": "repo",
             "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           },
-          "random_seed": 1798666183,
+          "random_seed": 1798656689,
           "source_defines": [],
           "env": {},
           "parameters": {},
@@ -731,9 +731,9 @@
       "test_module_sha256": "83c375adb48f9dbdb9e0f4e784a1c93676282ac187e583abfb1a7577516b22bc",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "e7385e4986b5492e6fde984ce23bccf1bf09d4ed1bafff2804de80dccfd3e2da",
-        "tb/lane_noise.py": "05b34033e4d54059ed66e0d8674045a33f08bc8b8fe45f8dcddff9f7c2cccae1",
-        "tb/run_tb.py": "45df3d6904f0e73dd926695de3e2543caf909ea3179bad9fcbaeb796371064a6",
-        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
+        "tb/lane_noise.py": "47f29d4372a63bb255dfc174cf9b2a8d77aa7766b0ed50ba6f6e479cf8f6dd86",
+        "tb/run_tb.py": "8920e66ed04adc2ac33e7bb5dfa989496925e639208edde5c09c6ea8aac92e03",
+        "tb/tb_harness.py": "b96310d31f9a62ca3f3c65da0dbbdc887f22a8cba2c1614444fad99bdcd429fc"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
@@ -770,7 +770,7 @@
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
       "plusargs": [],
-      "results_xml_sha256": "3d5329186fc30a11f78427abbadd24b6370b3ddc1e9438192a2008b37de7811c",
+      "results_xml_sha256": "21a56999863b7c1d88a125e1d520a44aee64407eeb99b96229365f46a53f31db",
       "klt_report": {
         "schema_version": 4,
         "engine": "icarus",
@@ -786,7 +786,7 @@
             "name": "test_normreplay_sample_exact",
             "status": "passed",
             "sim_time_ns": 52921230.0,
-            "real_time_s": 58.435
+            "real_time_s": 73.395
           }
         ],
         "coverage": null,
@@ -797,21 +797,21 @@
           "tools": [],
           "cocotb_version": "2.1.0",
           "results_xml": {
-            "path": "out/klt-current/normreplay/results_icarus.xml",
+            "path": "out/klt-fv/normreplay/results_icarus.xml",
             "scope": "repo",
-            "sha256": "sha256:3d5329186fc30a11f78427abbadd24b6370b3ddc1e9438192a2008b37de7811c"
+            "sha256": "sha256:21a56999863b7c1d88a125e1d520a44aee64407eeb99b96229365f46a53f31db"
           },
           "test_log": {
-            "path": "out/klt-current/normreplay/test_icarus.log",
+            "path": "out/klt-fv/normreplay/test_icarus.log",
             "scope": "repo",
-            "sha256": "sha256:49ce530a22d810d88d950510974aa2d626f3bd0990bcbd0b6a6c0e83ae37e504"
+            "sha256": "sha256:c33859f411b0959eb438b60a5f425558194e1162d15f3e35d5882704128f7f65"
           },
           "build_log": {
-            "path": "out/klt-current/normreplay/build_icarus.log",
+            "path": "out/klt-fv/normreplay/build_icarus.log",
             "scope": "repo",
             "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           },
-          "random_seed": 1798666185,
+          "random_seed": 1798657703,
           "source_defines": [],
           "env": {},
           "parameters": {},
@@ -855,11 +855,11 @@
       "harness_sha256": {
         "tb/klt/klt_lane.py": "e7385e4986b5492e6fde984ce23bccf1bf09d4ed1bafff2804de80dccfd3e2da",
         "tb/klt/normreplay_plan.py": "741f3a197041aedb3f8a71e57374af5bb14db1e1f9a452356ed5d950d43fd520",
-        "tb/lane_noise.py": "05b34033e4d54059ed66e0d8674045a33f08bc8b8fe45f8dcddff9f7c2cccae1",
-        "tb/lane_normreplay.py": "a25e7a2d91d8a59001d9e8281574a558ccbb8bfe3b74eb659e07f657cf3b6132",
-        "tb/lane_patch.py": "d6513775fd387c913698b429188f16ae7e99e2bc590ac305194965ee9fb8c264",
-        "tb/run_tb.py": "45df3d6904f0e73dd926695de3e2543caf909ea3179bad9fcbaeb796371064a6",
-        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
+        "tb/lane_noise.py": "47f29d4372a63bb255dfc174cf9b2a8d77aa7766b0ed50ba6f6e479cf8f6dd86",
+        "tb/lane_normreplay.py": "7d07637a2474387168c6b53345f91a69d52c4d0549a2a602c2da880e2b086825",
+        "tb/lane_patch.py": "953cf14781e2544eeb4110bcfbca92426ff7950e9cc2b8f344b7152b315b7cc7",
+        "tb/run_tb.py": "8920e66ed04adc2ac33e7bb5dfa989496925e639208edde5c09c6ea8aac92e03",
+        "tb/tb_harness.py": "b96310d31f9a62ca3f3c65da0dbbdc887f22a8cba2c1614444fad99bdcd429fc"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
@@ -898,7 +898,7 @@
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
       "plusargs": [],
-      "results_xml_sha256": "5d238d5820f2d023d46ef448b2c31a0534234c2cc73ab578fb4e2b39766755f3",
+      "results_xml_sha256": "015b760c3410affa5eb220f31edd2cc2fe496a2b36db6e50130dea080943d277",
       "klt_report": {
         "schema_version": 4,
         "engine": "icarus",
@@ -914,7 +914,7 @@
             "name": "test_patch_mirror_exact",
             "status": "passed",
             "sim_time_ns": 19574128.0,
-            "real_time_s": 41.422
+            "real_time_s": 56.821
           }
         ],
         "coverage": null,
@@ -925,21 +925,21 @@
           "tools": [],
           "cocotb_version": "2.1.0",
           "results_xml": {
-            "path": "out/klt-current/patch/results_icarus.xml",
+            "path": "out/klt-fv/patch/results_icarus.xml",
             "scope": "repo",
-            "sha256": "sha256:5d238d5820f2d023d46ef448b2c31a0534234c2cc73ab578fb4e2b39766755f3"
+            "sha256": "sha256:015b760c3410affa5eb220f31edd2cc2fe496a2b36db6e50130dea080943d277"
           },
           "test_log": {
-            "path": "out/klt-current/patch/test_icarus.log",
+            "path": "out/klt-fv/patch/test_icarus.log",
             "scope": "repo",
-            "sha256": "sha256:803c64f6e65816719d6b2af30673e7834ea1a48f47dea1c3be9e2d40cd0ccebc"
+            "sha256": "sha256:cb3d223aa3c086c5d21d3416219001f5898b0d0c4c3ce493b8c6c06c59b66b5e"
           },
           "build_log": {
-            "path": "out/klt-current/patch/build_icarus.log",
+            "path": "out/klt-fv/patch/build_icarus.log",
             "scope": "repo",
             "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           },
-          "random_seed": 1798666183,
+          "random_seed": 1798657838,
           "source_defines": [],
           "env": {},
           "parameters": {},
@@ -955,12 +955,12 @@
             {
               "path": "tb/sv/patch_control.sv",
               "scope": "repo",
-              "sha256": "8f21c1743a8f9f05d41bcd4ca71c96bf4a240baf874fbeea0a84733283e84184"
+              "sha256": "322919135cd8ca6b32318742911c0980c548fe7090d2f7e8150adceb12130646"
             },
             {
               "path": "tb/sv/tb_patch_control.sv",
               "scope": "repo",
-              "sha256": "057e40957971337f1041456daa84c54226165ef3f0b696fcc5607c510fa85ade"
+              "sha256": "7c90a993a627f60810d43d5292c171272b0fc32dc9049279f6f41ffab0453b4c"
             }
           ]
         },
@@ -973,7 +973,7 @@
           "deck": null,
           "input": {
             "role": "source",
-            "content_hash": "sha256:b33f14a00d1668f09a23348e8fa4d58e0a2ad1185904ac452a45c13f72eb8f2b"
+            "content_hash": "sha256:6940714ffc73d91585cd06b4f99b301ff133db789090c52c5ff2aeeb9632a158"
           },
           "request_sha256": "4b6d607cbaa9c46c6edfde8138bb0b4d031692d1d81cba395986e451b431ad2b"
         }
@@ -983,14 +983,14 @@
       "harness_sha256": {
         "tb/klt/klt_lane.py": "e7385e4986b5492e6fde984ce23bccf1bf09d4ed1bafff2804de80dccfd3e2da",
         "tb/klt/patch_lane.py": "62d2f66d0c5d12d1290cf1717e53f2d0a59197a0d6c52be9e68a1dc207793ecd",
-        "tb/lane_patch.py": "d6513775fd387c913698b429188f16ae7e99e2bc590ac305194965ee9fb8c264",
-        "tb/run_tb.py": "45df3d6904f0e73dd926695de3e2543caf909ea3179bad9fcbaeb796371064a6",
-        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
+        "tb/lane_patch.py": "953cf14781e2544eeb4110bcfbca92426ff7950e9cc2b8f344b7152b315b7cc7",
+        "tb/run_tb.py": "8920e66ed04adc2ac33e7bb5dfa989496925e639208edde5c09c6ea8aac92e03",
+        "tb/tb_harness.py": "b96310d31f9a62ca3f3c65da0dbbdc887f22a8cba2c1614444fad99bdcd429fc"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
-        "tb/sv/patch_control.sv": "8f21c1743a8f9f05d41bcd4ca71c96bf4a240baf874fbeea0a84733283e84184",
-        "tb/sv/tb_patch_control.sv": "057e40957971337f1041456daa84c54226165ef3f0b696fcc5607c510fa85ade",
+        "tb/sv/patch_control.sv": "322919135cd8ca6b32318742911c0980c548fe7090d2f7e8150adceb12130646",
+        "tb/sv/tb_patch_control.sv": "7c90a993a627f60810d43d5292c171272b0fc32dc9049279f6f41ffab0453b4c",
         "tb/sv/gf180_patch_table.svh": "814edf5244763a87beb678b7bef3eda453a58412f724461cca3f86a1f7d6ab5c"
       },
       "vector_sha256": {
@@ -1013,7 +1013,7 @@
       "engine_version": "13.0",
       "cocotb_version": "2.1.0",
       "plusargs": [],
-      "results_xml_sha256": "922161fa0cbbbf243a5e9971d52c0ed667ec56cc8b65290d7fb7765c0a61b9ec",
+      "results_xml_sha256": "2d90f98c738476f6f844ed3f043a36c837df75cf4a51ed30243add8bfab5c9d0",
       "klt_report": {
         "schema_version": 4,
         "engine": "icarus",
@@ -1029,7 +1029,7 @@
             "name": "test_patch_small_mirror_exact",
             "status": "passed",
             "sim_time_ns": 2757488.0,
-            "real_time_s": 2.411
+            "real_time_s": 4.17
           }
         ],
         "coverage": null,
@@ -1040,21 +1040,21 @@
           "tools": [],
           "cocotb_version": "2.1.0",
           "results_xml": {
-            "path": "out/klt-current/patch_small/results_icarus.xml",
+            "path": "out/klt-fv/patch_small/results_icarus.xml",
             "scope": "repo",
-            "sha256": "sha256:922161fa0cbbbf243a5e9971d52c0ed667ec56cc8b65290d7fb7765c0a61b9ec"
+            "sha256": "sha256:2d90f98c738476f6f844ed3f043a36c837df75cf4a51ed30243add8bfab5c9d0"
           },
           "test_log": {
-            "path": "out/klt-current/patch_small/test_icarus.log",
+            "path": "out/klt-fv/patch_small/test_icarus.log",
             "scope": "repo",
-            "sha256": "sha256:35233173888923014cc1d90f97f26275f41d5b4c9beda9dfc113b25c6c975569"
+            "sha256": "sha256:a11114712780487bf05a34afd9930588957f33c0c3609db8597724635730c394"
           },
           "build_log": {
-            "path": "out/klt-current/patch_small/build_icarus.log",
+            "path": "out/klt-fv/patch_small/build_icarus.log",
             "scope": "repo",
             "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           },
-          "random_seed": 1798666183,
+          "random_seed": 1798657907,
           "source_defines": [],
           "env": {},
           "parameters": {
@@ -1072,12 +1072,12 @@
             {
               "path": "tb/sv/patch_control.sv",
               "scope": "repo",
-              "sha256": "8f21c1743a8f9f05d41bcd4ca71c96bf4a240baf874fbeea0a84733283e84184"
+              "sha256": "322919135cd8ca6b32318742911c0980c548fe7090d2f7e8150adceb12130646"
             },
             {
               "path": "tb/sv/tb_patch_control.sv",
               "scope": "repo",
-              "sha256": "057e40957971337f1041456daa84c54226165ef3f0b696fcc5607c510fa85ade"
+              "sha256": "7c90a993a627f60810d43d5292c171272b0fc32dc9049279f6f41ffab0453b4c"
             }
           ]
         },
@@ -1090,7 +1090,7 @@
           "deck": null,
           "input": {
             "role": "source",
-            "content_hash": "sha256:b33f14a00d1668f09a23348e8fa4d58e0a2ad1185904ac452a45c13f72eb8f2b"
+            "content_hash": "sha256:6940714ffc73d91585cd06b4f99b301ff133db789090c52c5ff2aeeb9632a158"
           },
           "request_sha256": "a170d79c413955dc72a76463c32eccdb93c91069a32db819dfb5b3db58d2bcf3"
         }
@@ -1100,14 +1100,14 @@
       "harness_sha256": {
         "tb/klt/klt_lane.py": "e7385e4986b5492e6fde984ce23bccf1bf09d4ed1bafff2804de80dccfd3e2da",
         "tb/klt/patch_lane.py": "62d2f66d0c5d12d1290cf1717e53f2d0a59197a0d6c52be9e68a1dc207793ecd",
-        "tb/lane_patch.py": "d6513775fd387c913698b429188f16ae7e99e2bc590ac305194965ee9fb8c264",
-        "tb/run_tb.py": "45df3d6904f0e73dd926695de3e2543caf909ea3179bad9fcbaeb796371064a6",
-        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
+        "tb/lane_patch.py": "953cf14781e2544eeb4110bcfbca92426ff7950e9cc2b8f344b7152b315b7cc7",
+        "tb/run_tb.py": "8920e66ed04adc2ac33e7bb5dfa989496925e639208edde5c09c6ea8aac92e03",
+        "tb/tb_harness.py": "b96310d31f9a62ca3f3c65da0dbbdc887f22a8cba2c1614444fad99bdcd429fc"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
-        "tb/sv/patch_control.sv": "8f21c1743a8f9f05d41bcd4ca71c96bf4a240baf874fbeea0a84733283e84184",
-        "tb/sv/tb_patch_control.sv": "057e40957971337f1041456daa84c54226165ef3f0b696fcc5607c510fa85ade",
+        "tb/sv/patch_control.sv": "322919135cd8ca6b32318742911c0980c548fe7090d2f7e8150adceb12130646",
+        "tb/sv/tb_patch_control.sv": "7c90a993a627f60810d43d5292c171272b0fc32dc9049279f6f41ffab0453b4c",
         "tb/sv/gf180_patch_table.svh": "814edf5244763a87beb678b7bef3eda453a58412f724461cca3f86a1f7d6ab5c"
       },
       "vector_sha256": {
@@ -1132,7 +1132,7 @@
       "plusargs": [
         "+lut=lut_quarter_cos.memh"
       ],
-      "results_xml_sha256": "40881f7d8675cb1507d45aa0ba9956476748f6b7c982c6a32dc597c8e2f7b9bc",
+      "results_xml_sha256": "3f47b2a8c79075013d476b99e1e856ce7d4439e0352693b4663332d89dfe25dc",
       "klt_report": {
         "schema_version": 4,
         "engine": "icarus",
@@ -1148,7 +1148,7 @@
             "name": "test_vco_sample_exact",
             "status": "passed",
             "sim_time_ns": 91729040.0,
-            "real_time_s": 552.64
+            "real_time_s": 752.702
           }
         ],
         "coverage": null,
@@ -1159,21 +1159,21 @@
           "tools": [],
           "cocotb_version": "2.1.0",
           "results_xml": {
-            "path": "out/klt-current/vco/results_icarus.xml",
+            "path": "out/klt-fv/vco/results_icarus.xml",
             "scope": "repo",
-            "sha256": "sha256:40881f7d8675cb1507d45aa0ba9956476748f6b7c982c6a32dc597c8e2f7b9bc"
+            "sha256": "sha256:3f47b2a8c79075013d476b99e1e856ce7d4439e0352693b4663332d89dfe25dc"
           },
           "test_log": {
-            "path": "out/klt-current/vco/test_icarus.log",
+            "path": "out/klt-fv/vco/test_icarus.log",
             "scope": "repo",
-            "sha256": "sha256:0698e84718a8a7a46df22c093626e714cb63272156a382da411f137670ccd0d2"
+            "sha256": "sha256:2834bba2615de0d97ab87ac6aac11be874db5da7e88af07863ca81e4eda7b837"
           },
           "build_log": {
-            "path": "out/klt-current/vco/build_icarus.log",
+            "path": "out/klt-fv/vco/build_icarus.log",
             "scope": "repo",
             "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           },
-          "random_seed": 1798666183,
+          "random_seed": 1798657922,
           "source_defines": [],
           "env": {},
           "parameters": {},
@@ -1218,9 +1218,9 @@
       "test_module_sha256": "c4474c1e309684e16d4c9891969eea2a29b53d7b26ba3075449a1cf681ec1c04",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "e7385e4986b5492e6fde984ce23bccf1bf09d4ed1bafff2804de80dccfd3e2da",
-        "tb/lane_vco.py": "e10048532245dd8e6ad8896f488e4f71dd1149dd8417c35fb396c020be55ac36",
-        "tb/run_tb.py": "45df3d6904f0e73dd926695de3e2543caf909ea3179bad9fcbaeb796371064a6",
-        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
+        "tb/lane_vco.py": "7ff5a0ef7f18854a951686a02dd875d1d9082825289ee4b53f9ff6010dd91d65",
+        "tb/run_tb.py": "8920e66ed04adc2ac33e7bb5dfa989496925e639208edde5c09c6ea8aac92e03",
+        "tb/tb_harness.py": "b96310d31f9a62ca3f3c65da0dbbdc887f22a8cba2c1614444fad99bdcd429fc"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
@@ -1285,7 +1285,7 @@
       "plusargs": [
         "+lut=lut_quarter_cos.memh"
       ],
-      "results_xml_sha256": "b16af4a494e1fac98683e6034207cf47edeb92c13b8579aaf761fb0d46031777",
+      "results_xml_sha256": "a3f068d45db3675ea35e928278dbea764beacc12a73bdbf0c5579937e9096a64",
       "klt_report": {
         "schema_version": 4,
         "engine": "icarus",
@@ -1301,7 +1301,7 @@
             "name": "test_vco2_sample_exact",
             "status": "passed",
             "sim_time_ns": 28224320.0,
-            "real_time_s": 329.534
+            "real_time_s": 675.896
           }
         ],
         "coverage": null,
@@ -1312,21 +1312,21 @@
           "tools": [],
           "cocotb_version": "2.1.0",
           "results_xml": {
-            "path": "out/klt-current/vco2/results_icarus.xml",
+            "path": "out/klt-fv/vco2/results_icarus.xml",
             "scope": "repo",
-            "sha256": "sha256:b16af4a494e1fac98683e6034207cf47edeb92c13b8579aaf761fb0d46031777"
+            "sha256": "sha256:a3f068d45db3675ea35e928278dbea764beacc12a73bdbf0c5579937e9096a64"
           },
           "test_log": {
-            "path": "out/klt-current/vco2/test_icarus.log",
+            "path": "out/klt-fv/vco2/test_icarus.log",
             "scope": "repo",
-            "sha256": "sha256:8ce8652686a65e47ccd3cd350de4b3a4ab6e429d70158266751743de8d13cc21"
+            "sha256": "sha256:003033e18d2bc9fa2026aa7e07e289117c21c2bae0538c6a644ad005b85d4b60"
           },
           "build_log": {
-            "path": "out/klt-current/vco2/build_icarus.log",
+            "path": "out/klt-fv/vco2/build_icarus.log",
             "scope": "repo",
             "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           },
-          "random_seed": 1798666183,
+          "random_seed": 1798658889,
           "source_defines": [],
           "env": {},
           "parameters": {},
@@ -1376,9 +1376,9 @@
       "test_module_sha256": "42d14f5b9b507b9647592efb41e75df30f16a11eeb1c4d39b3b22dfc67961903",
       "harness_sha256": {
         "tb/klt/klt_lane.py": "e7385e4986b5492e6fde984ce23bccf1bf09d4ed1bafff2804de80dccfd3e2da",
-        "tb/lane_vco2.py": "ee5d716738417e89da2f048046cf45d813005993230b6c7fb6ebd96d4319efe2",
-        "tb/run_tb.py": "45df3d6904f0e73dd926695de3e2543caf909ea3179bad9fcbaeb796371064a6",
-        "tb/tb_harness.py": "1b78e07d187be7a83923a97b9b9a1a062d0f14ed170b47e1f4e6eed24ca0c625"
+        "tb/lane_vco2.py": "ab875210db7c804feb08e987dc05da69b339fbb99ad8355af85576200326727a",
+        "tb/run_tb.py": "8920e66ed04adc2ac33e7bb5dfa989496925e639208edde5c09c6ea8aac92e03",
+        "tb/tb_harness.py": "b96310d31f9a62ca3f3c65da0dbbdc887f22a8cba2c1614444fad99bdcd429fc"
       },
       "rtl_sha256": {
         "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
@@ -1429,12 +1429,12 @@
       "expected": "fail",
       "observed": "fail",
       "detected": true,
-      "input_sha256": "29db97ba366cdcd23c7877d36d6d5e90dcca942793c1d00bea778567db4f5b86",
+      "input_sha256": "3e96ebc790d8e31f402d051046a7db771a49b8283c8389f663958360cb9be727",
       "failure": {
         "test": "test_adsr_sample_exact",
         "type": "RtlMismatch",
         "message": "RTL disagrees with golden vectors:\nattack-sweep: first mismatch:\n  cycle | sample | trace | expected | actual\n  4 | 4 | adsr_1.output | 1937712 | 1937711\nboundary-tie: first mismatch:\n  cycle | sample | trace | expected | actual\n  4 | 4 | adsr_1.output | 1937712 | 1937711\ndecay-release-sweep: first mismatch:\n  cycle | sample | trace | expected | actual\n  4 | 4 | adsr_1.output | 1937712 | 1937711\nfrozen-envelope-receipt: first mismatch:\n  cycle | sample | trace | expected | actual\n  4 | 4 | adsr_1.output | 1937712 | 1937711\nmin-max-degenerate: first mismatch:\n  cycle | sample | trace | expected | actual\n  4 | 4 | adsr_1.output | 1937712 | 1937711\nsustain-alpha-sweep: first mismatch:\n  cycle | sample | trace | expected | actual\n  4 | 4 | adsr_1.output | 1937712 | 1937711",
-        "results_xml_sha256": "d1c8bdb20907783e0294c8c70e76e7435fd0afcc6692a7e88305399b6bc58489"
+        "results_xml_sha256": "65e4db51b90b2e0b67c301625c3faac674b677a8c201f1f7ffdc69d96b98fa73"
       }
     },
     {
@@ -1447,12 +1447,12 @@
       "expected": "fail",
       "observed": "fail",
       "detected": true,
-      "input_sha256": "689fc8d3d2c5dacfa4ff01c66f1e74778d298df5988eb2915b4111dbd40bce98",
+      "input_sha256": "703435fcb3f04d479d20c27e3da3eb87cc743117e4ea2b55b3470f90273b586d",
       "failure": {
         "test": "test_anchor_sample_exact",
         "type": "RtlMismatch",
         "message": "RTL vs vector:\nfirst mismatch:\n  cycle | sample | trace | expected | actual\n  19 | 19 | vco_1.raw | 653737 | 653736",
-        "results_xml_sha256": "4bbbe3f5b12bad196cd213244378069b213423979be43369d4a2aecb3b9db730"
+        "results_xml_sha256": "f76faf3e91140e1506ff3f87c344f0ce1a5ac72070187bda28d1facc32ce4364"
       }
     },
     {
@@ -1465,12 +1465,12 @@
       "expected": "fail",
       "observed": "fail",
       "detected": true,
-      "input_sha256": "065067183199dba19f157c166b7622cb1fb4ae60835028e156f0a99163111df0",
+      "input_sha256": "d0b32cfa2759033a0c3242529214f1d847954c41aabc344f7b410d3b4088e65c",
       "failure": {
         "test": "test_lfo_sample_exact",
         "type": "RtlMismatch",
         "message": "RTL disagrees with golden vectors:\ndepth-extremes: first mismatch:\n  cycle | sample | trace | expected | actual\n  55 | 55 | lfo_1.raw | 1073465 | 1028078\ndepth-negative-clamp: first mismatch:\n  cycle | sample | trace | expected | actual\n  954 | 954 | lfo_1.raw | 1053124 | 1044831\nfrequency-phase-extremes: first mismatch:\n  cycle | sample | trace | expected | actual\n  0 | 0 | lfo_1.raw | 2097152 | 276637\nfrozen-lfo-receipt: first mismatch:\n  cycle | sample | trace | expected | actual\n  19 | 19 | lfo_1.raw | 1098951 | 1007091\nmin-max-degenerate: first mismatch:\n  cycle | sample | trace | expected | actual\n  0 | 0 | lfo_1.raw | 1486286 | 690534\nphase-boundary: first mismatch:\n  cycle | sample | trace | expected | actual\n  8 | 8 | lfo_1.raw | 1050826 | 1046723\nrate-amp-modulation: first mismatch:\n  cycle | sample | trace | expected | actual\n  39 | 39 | lfo_1.raw | 1075441 | 1026451\nshape-blend-boundary: first mismatch:\n  cycle | sample | trace | expected | actual\n  19 | 19 | lfo_1.raw | 1091879 | 1038970\nshape-blend-mixed: first mismatch:\n  cycle | sample | trace | expected | actual\n  19 | 19 | lfo_1.raw | 1955774 | 49167\nshape-rsaw-dominant: first mismatch:\n  cycle | sample | trace | expected | actual\n  13 | 13 | lfo_2.raw | 1056943 | 1040209\nshape-single-sweep: first mismatch:\n  cycle | sample | trace | expected | actual\n  19 | 19 | lfo_1.raw | 1101485 | 995667\nshape-square-equal-blend: first mismatch:\n  cycle | sample | trace | expected | actual\n  19 | 19 | lfo_1.raw | 2097152 | 0",
-        "results_xml_sha256": "49f5ce60001935a81c48cd4eeab77687053f094836063bff394145de48c9d58d"
+        "results_xml_sha256": "041ac1076888cfa99e2618bbceffc0b92ce0cde7320630a3e718dee5cfc7146b"
       }
     },
     {
@@ -1483,12 +1483,12 @@
       "expected": "fail",
       "observed": "fail",
       "detected": true,
-      "input_sha256": "2ccd6a3f9ea53a0d4727347df9aaf0b3b3be2ce67ad266adf2f1fe967bbdeef7",
+      "input_sha256": "b4c7c768ad3ce3c8b347b596c992978a543e21325f3f9813a7d78afc54043ff0",
       "failure": {
         "test": "test_mix_sample_exact",
         "type": "RtlMismatch",
         "message": "RTL disagrees with the model for ['boundary:adsr_1.alpha:lower', 'boundary:adsr_2.decay:lower', 'boundary:lfo_1.mod_depth:center', 'boundary:lfo_1_amp_adsr.alpha:near-lower', 'boundary:lfo_1_rate_adsr.decay:near-lower', 'boundary:lfo_2.rsaw:near-upper', 'boundary:lfo_2_amp_adsr.decay:near-upper', 'boundary:lfo_2_rate_adsr.sustain:near-upper', 'boundary:mod_matrix.adsr_1->vco_2_amp:near-upper', 'boundary:mod_matrix.lfo_1->noise_amp:near-upper', 'boundary:mod_matrix.lfo_2->vco_1_pitch:near-upper', 'boundary:vco_1.initial_phase:upper', 'boundary:vco_1.mod_depth:upper', 'boundary:vco_1.tuning:upper', 'boundary:vco_2.initial_phase:upper', 'boundary:vco_2.mod_depth:upper', 'envelope:lfo_1_rate_adsr:cut-attack', 'normalization-stress:anchor-3.9478583336', 'normalization:above', 'normalization:below', 'normalization:tie', 'route:mod_matrix.lfo_1->vco_2_amp', 'source:noise', 'source:vco_1', 'source:vco_2', 'waveform:vco_2:saw', 'special:silence', 'special:near-silence', 'special:stress']:\nAUDIO-MIX FAILED: mixer.pre_normalization differs (boundary:adsr_1.alpha:lower[0]: expected 132856 got 132857)\nAUDIO-MIX FAILED: abs differs (boundary:adsr_1.alpha:lower[0]: expected 132856 got 132857)\nAUDIO-MIX FAILED: peak differs (boundary:adsr_1.alpha:lower[0]: expected 132856 got 132857)\nAUDIO-MIX FAILED: mixer.pre_normalization differs (boundary:adsr_2.decay:lower[0]: expected 0 got 1)\nAUDIO-MIX FAILED: abs differs (boundary:adsr_2.decay:lower[0]: expected 0 got 1)\nAUDIO-MIX FAILED: peak differs (boundary:adsr_2.decay:lower[0]: expected 0 got 1)\nAUDIO-MIX FAILED: mixer.pre_normalization differs (boundary:lfo_1.mod_depth:center[0]: expected 0 got 1)\nAUDIO-MIX FAILED: abs differs (boundary:lfo_1.mod_depth:center[0]: expected 0 got 1)\nAUDIO-MIX FAILED: peak differs (boundary:lfo_1.mod_depth:center[0]: expected 0 got 1)\nAUDIO-MIX FAILED: mixer.pre_normalization differs (boundary:lfo_1_amp_adsr.alpha:near-lower[0]: expected 0 got 1)\nAUDIO-MIX FAILED: abs differs (boundary:lfo_1_amp_adsr.al",
-        "results_xml_sha256": "f269eef6b93481d2f8e8fd02e1f80bd653d39d0dd2cc2c21082faf2fcb460b49"
+        "results_xml_sha256": "19e29792df382da86b93c82724f47da999f3c3f1e142a31f193cbb48d3601cfd"
       }
     },
     {
@@ -1501,12 +1501,12 @@
       "expected": "fail",
       "observed": "fail",
       "detected": true,
-      "input_sha256": "42c6391f52fe52a1bc066d8c6cac6f36936ff737259588dfb70b9761335e93da",
+      "input_sha256": "37275f40db9f142af749222900c7eea07b128966eb13d6dcfee98364fcb95050",
       "failure": {
         "test": "test_modmatrix_sample_exact",
         "type": "RtlMismatch",
         "message": "RTL disagrees with golden vectors ['mixed-sign-routes', 'route-extremes-positive']:\nMOD-MATRIX FAILED: RTL disagrees with the golden vector (mixed-sign-routes):\nfirst mismatch:\n  cycle | sample | trace | expected | actual\n  6 | 6 | mod_matrix.vco_1_pitch | 2140909 | 2097151\nMOD-MATRIX FAILED: audio stream differs (mixed-sign-routes control_upsample.vco_1_pitch[501]: expected 1786958 got 1786643)\nMOD-MATRIX FAILED: audio digest differs (mixed-sign-routes control_upsample.vco_1_pitch)\nMOD-MATRIX FAILED: audio digest differs (mixed-sign-routes control_upsample.noise_amp)\nMOD-MATRIX FAILED: RTL disagrees with the golden vector (route-extremes-positive):\nfirst mismatch:\n  cycle | sample | trace | expected | actual\n  5 | 5 | mod_matrix.vco_1_pitch | 2478242 | 2097151\nMOD-MATRIX FAILED: audio stream differs (route-extremes-positive control_upsample.vco_1_pitch[401]: expected 1956486 got 1953533)\nMOD-MATRIX FAILED: audio digest differs (route-extremes-positive control_upsample.vco_1_pitch)\nMOD-MATRIX FAILED: audio digest differs (route-extremes-positive control_upsample.vco_1_amp)\nMOD-MATRIX FAILED: audio digest differs (route-extremes-positive control_upsample.vco_2_pitch)\nMOD-MATRIX FAILED: audio digest differs (route-extremes-positive control_upsample.vco_2_amp)\nMOD-MATRIX FAILED: audio digest differs (route-extremes-positive control_upsample.noise_amp)\n",
-        "results_xml_sha256": "2a115479e588681fc53920d22ece47bb455f457c677e9735b0fca0be7ec38807"
+        "results_xml_sha256": "3f5b5e1734c65b98151844110f35ed59141a5973d90c52ed3033f01935bcc49b"
       }
     },
     {
@@ -1519,12 +1519,12 @@
       "expected": "fail",
       "observed": "fail",
       "detected": true,
-      "input_sha256": "cda2d36f3abc1bd794441519055f1128c33097caa2a58fb80bea2aada8531950",
+      "input_sha256": "e825691f5e72eeb0dcebac800e1a3494e06165abb516f6308faf059fae12bb20",
       "failure": {
         "test": "test_noise_sample_exact",
         "type": "RtlMismatch",
         "message": "boundary:adsr_1.alpha:lower: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nboundary:adsr_2.decay:lower: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nboundary:lfo_1.mod_depth:center: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nboundary:lfo_1_amp_adsr.alpha:near-lower: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nboundary:lfo_1_rate_adsr.decay:near-lower: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nboundary:lfo_2.rsaw:near-upper: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nboundary:lfo_2_amp_adsr.decay:near-upper: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nboundary:lfo_2_rate_adsr.sustain:near-upper: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nboundary:mod_matrix.adsr_1->vco_2_amp:near-upper: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nboundary:mod_matrix.lfo_1->noise_amp:near-upper: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nboundary:mod_matrix.lfo_2->vco_1_pitch:near-upper: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nboundary:vco_2.initial_phase:upper: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nenvelope:lfo_1_rate_adsr:cut-attack: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nroute:mod_matrix.lfo_1->vco_2_amp: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nboundary:vco_1.initial_phase:upper: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nboundary:vco_1.tuning:upper: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nboundary:vco_1.mod_depth:upper: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nboundary:vco_2.mod_depth:upper: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nwaveform:vco_2:saw: capture != golden lane (first mismatch 0, lengths 176400 vs 176400)\nsource",
-        "results_xml_sha256": "075946804076d94629039a6158b11f034aa24e861787b483b330796a464dab97"
+        "results_xml_sha256": "7a023d6c663d5c6b90b84a67ee898010a4128abf6e39125bee9fd3a92c220cdb"
       }
     },
     {
@@ -1537,12 +1537,12 @@
       "expected": "fail",
       "observed": "fail",
       "detected": true,
-      "input_sha256": "9e4d770272a887c383c34fc7911fb61b54fb98da0cdf5c7a25a8cc9546e7e2c5",
+      "input_sha256": "53c1800ea3ad03ae0496263c8deae38142ecb486882ff3f37652937f86504cd3",
       "failure": {
         "test": "test_normreplay_sample_exact",
         "type": "RtlMismatch",
         "message": "8 problem(s):\nfixed:below-one-max: capture != mirror (first mismatch 21; lengths 176400/176400)\nfixed:silence: status [0, 0, 0, 0, 1, 1, 3] != [0, 0, 0, 4194304, 0, 1, 3]\nfixed:tie: status [0, 0, 2097152, 4194304, 1, 1, 3] != [0, 0, 2097152, 4194304, 0, 1, 3]\nfixed:anchor-quiet: capture != mirror (first mismatch 0; lengths 176400/176400)\nnormalization:above: status [0, 0, 2097152, 4194304, 1, 1, 3] != [0, 0, 2097152, 4194304, 0, 1, 3]\nnormalization:below: status [0, 0, 2097152, 4194304, 1, 1, 3] != [0, 0, 2097152, 4194304, 0, 1, 3]\nnormalization:tie: status [0, 0, 2097152, 4194304, 1, 1, 3] != [0, 0, 2097152, 4194304, 0, 1, 3]\nnormalization-stress:anchor-3.9478583336: capture != mirror (first mismatch 1; lengths 176400/176400)",
-        "results_xml_sha256": "5c976fc2a5c9ecabc2b28e0b245a72c1964ba71b8e81b74d012f5eadd3e1ecf8"
+        "results_xml_sha256": "85c5391c2522510b55fb0053d4490cfa603e1cd9b35a81aa768e6c5f323ce228"
       }
     },
     {
@@ -1555,12 +1555,12 @@
       "expected": "fail",
       "observed": "fail",
       "detected": true,
-      "input_sha256": "74ce7a7db3eeed69d3649ba1f240459bfe1ab15452a6e1a9fb69c37c0d2ed47a",
+      "input_sha256": "276eb319ffcf2e42f85e6928083aab2ac16c4fd3ba46e0f608eb7a0de9eeaed6",
       "failure": {
         "test": "test_patch_mirror_exact",
         "type": "RtlMismatch",
         "message": "RTL disagrees with the patch-control mirror for ['s1-full', 's2-negative', 's4-busy', 's5-timeout', 's9-render-full-clip']:\nfull-78 shuffled load + reset + re-load: RESPONSE STREAM MISMATCH\n  first differing frame #158: mirror RSP(cmd=0x13 seq=158) vs rtl ERR(cmd=0x13 seq=158 PATCH_HASH_MISMATCH)\nfull-78 shuffled load + reset + re-load: final state mismatch patch_active: mirror True vs rtl False\nfull-78 shuffled load + reset + re-load: final state mismatch kbd_midi_word: mirror 144703482 vs rtl 0\nfull-78 shuffled load + reset + re-load: final state mismatch kbd_duration_word: mirror 1610612736 vs rtl 0\nfull-78 shuffled load + reset + re-load: final state mismatch identity_len: mirror 20 vs rtl 0\nfull-78 shuffled load + reset + re-load: final state mismatch identity_hex: mirror '6964656e746974792d676f6c64656e2d30303031' vs rtl ''\nfull-78 shuffled load + reset + re-load: active bank mismatch at slot 0: mirror 2097152 vs rtl 0\n  keyboard.midi_f0 word 0 != anchor trace 144703482\n  keyboard.duration word 0 != exact wire-word widening 1610612736\n  full patch commit did not assert the render gate\nfull-78 shuffled load + reset + re-load: FAIL\nnegative battery (13 controls): RESPONSE STREAM MISMATCH\n  first differing frame #12: mirror RSP(cmd=0x13 seq=12) vs rtl ERR(cmd=0x13 seq=12 PATCH_HASH_MISMATCH)\nnegative battery (13 controls): active bank mismatch at slot 0: mirror 2097152 vs rtl 0\n  stale-state control: adsr_1.alpha bank word wrong\nnegative battery (13 controls): FAIL\nfatal negotiation gate: OK\nbackpressure ERR_BUSY + identical retry: RESPONSE STREAM MISMATCH\n  first differing frame #5: mirror RSP(cmd=0x13 seq=4) vs rtl ERR(cmd=0x13 seq=4 PATCH_HASH_MISMATCH)\nbackpressure ERR_BUSY + identical retry: FAIL\npatch timeout + continuation refusal: RESPONSE STREAM MISMATCH\n  first differing frame #7: mirror RSP(cmd=0x13 seq=6) vs rtl ERR(cmd=0x13 seq=6 PATCH_HASH_MISMATCH)\npatch timeout + continuation refusal: final state mismatch kbd_duration_word: mirror 1610612736 vs rtl",
-        "results_xml_sha256": "d9e8d0d76389e3a32d8a4d60aceffb449e9302a055582da7313ed374fb357aab"
+        "results_xml_sha256": "0e5b9a80363a73801c98a4e3a6ca74f513193abade3bac317bdcbafcdd8c6f13"
       }
     },
     {
@@ -1573,12 +1573,12 @@
       "expected": "fail",
       "observed": "fail",
       "detected": true,
-      "input_sha256": "5d3cae117659b15ad408976fdc54025ae6236c140f173dbf1e698a8a6d318e1f",
+      "input_sha256": "59c67937a9909ba4883cf682a7e3bb07902ee7decef083eda7938268ea8997a3",
       "failure": {
         "test": "test_patch_small_mirror_exact",
         "type": "RtlMismatch",
         "message": "RTL disagrees with the patch-control mirror for ['s8-render-negative']:\n  render lifecycle: bind, re-feed, complete (clip 2048 B): 0 bind_reject pulse(s) reached the replay engine's discard input, each exactly one cycle wide\nrender lifecycle: bind, re-feed, complete (clip 2048 B): OK\nrender lifecycle: every rejection row (clip 2048 B): RESPONSE STREAM MISMATCH\n  first differing frame #188: mirror ERR(cmd=0x15 seq=186 RENDER_BINDING) vs rtl RSP(cmd=0x15 seq=186)\nrender lifecycle: every rejection row (clip 2048 B): final state mismatch bind_pulses: mirror 9 vs rtl 8\n  render lifecycle: every rejection row (clip 2048 B): 8 bind_reject pulse(s), expected 9\nrender lifecycle: every rejection row (clip 2048 B): FAIL\n",
-        "results_xml_sha256": "4be70a9c6468fe587c73eaacb283a83d64f9aff5f466585efc5d9112ead2a743"
+        "results_xml_sha256": "4e49284fc81b33dbcad918fdc838f447fa660882db9742059942def850c97fbe"
       }
     },
     {
@@ -1591,12 +1591,12 @@
       "expected": "fail",
       "observed": "fail",
       "detected": true,
-      "input_sha256": "25b0f05930cc4095904ee12b56dbd50c850e0778227d8817f6ea6e11a0a8055c",
+      "input_sha256": "78d6213f77f0c63bbd27b69d33252f54b4c3268b4b7aeaad629e8853c70c80d1",
       "failure": {
         "test": "test_vco_sample_exact",
         "type": "RtlMismatch",
         "message": "52/52 cases failed:\nboundary:adsr_1.alpha:lower: sample mismatch\nboundary:adsr_2.decay:lower: sample mismatch\nboundary:lfo_1.mod_depth:center: sample mismatch\nboundary:lfo_1_amp_adsr.alpha:near-lower: sample mismatch\nboundary:lfo_1_rate_adsr.decay:near-lower: sample mismatch\nboundary:lfo_2.rsaw:near-upper: sample mismatch\nboundary:lfo_2_amp_adsr.decay:near-upper: sample mismatch\nboundary:lfo_2_rate_adsr.sustain:near-upper: sample mismatch\nboundary:mod_matrix.adsr_1->vco_2_amp:near-upper: sample mismatch\nboundary:mod_matrix.lfo_1->noise_amp:near-upper: sample mismatch\nboundary:mod_matrix.lfo_2->vco_1_pitch:near-upper: sample mismatch\nboundary:vco_1.initial_phase:upper: sample mismatch\nboundary:vco_1.mod_depth:upper: sample mismatch\nboundary:vco_1.tuning:upper: sample mismatch\nboundary:vco_2.initial_phase:upper: sample mismatch\nboundary:vco_2.mod_depth:upper: sample mismatch\nenvelope:lfo_1_rate_adsr:cut-attack: sample mismatch\nnormalization-stress:anchor-3.9478583336: sample mismatch\nnormalization:above: sample mismatch\nnormalization:below: sample mismatch\nnormalization:tie: sample mismatch\nroute:mod_matrix.lfo_1->vco_2_amp: sample mismatch\nsource:noise: sample mismatch\nsource:vco_1: sample mismatch\nsource:vco_2: sample mismatch\nwaveform:vco_2:saw: sample mismatch\ncorner:depth-min-freq-min: sample mismatch\ncorner:depth-min-lfo-freq-max: sample mismatch\ncorner:tuning-max-freq-max: sample mismatch\ncorner:tuning-min-freq-min: sample mismatch\nfreq:max-phase:max-mod: sample mismatch\nfreq:max-phase:max-unmod: sample mismatch\nfreq:max-phase:mid-mod: sample mismatch\nfreq:max-phase:mid-unmod: sample mismatch\nfreq:max-phase:min-mod: sample mismatch\nfreq:max-phase:min-unmod: sample mismatch\nfreq:mid-phase:max-mod: sample mismatch\nfreq:mid-phase:max-unmod: sample mismatch\nfreq:mid-phase:mid-mod: sample mismatch\nfreq:mid-phase:mid-unmod: sample mismatch\nfreq:mid-phase:min-mod: sample mismatch\nfreq:mid-phase:min-unmod: sample mismatch\nfreq:min-phase:max-mod: sample mismatch\nfreq:mi",
-        "results_xml_sha256": "a02fb50ff3f593ff3312f550b629d0adab8bb6901a021df7b1d182abdaf8178a"
+        "results_xml_sha256": "ba5668389395fb4f0878ff34a1748601f0917e4945e460b794aafecf5d3f31a5"
       }
     },
     {
@@ -1609,12 +1609,12 @@
       "expected": "fail",
       "observed": "fail",
       "detected": true,
-      "input_sha256": "353014fd210f426f90b0a4ff4f88dcfffb884973cabd4a3ffe310b5654068a25",
+      "input_sha256": "0f087a292fe27e266131b9db31f379bfc28091b31a7be3fc08011a19967de4e9",
       "failure": {
         "test": "test_vco2_sample_exact",
         "type": "RtlMismatch",
         "message": "14/16 cases failed:\nfrozen:boundary:vco_1.initial_phase:upper: sample mismatch\nfrozen:boundary:vco_1.mod_depth:upper: sample mismatch\nfrozen:boundary:vco_1.tuning:upper: sample mismatch\nfrozen:boundary:vco_2.mod_depth:upper: sample mismatch\nfrozen:waveform:vco_2:saw: sample mismatch\nphase:near-full-turn: sample mismatch\nphase:near-top: sample mismatch\nphase:quarter-turn: sample mismatch\nshape:intermediate-quarter: sample mismatch\nshape:lsb-step: sample mismatch\nshape:lsb-tie-down: sample mismatch\nshape:lsb-tie-up: sample mismatch\nshape:one-minus-lsb: sample mismatch\nshape:three-quarters: sample mismatch",
-        "results_xml_sha256": "64e8b88cbd57341b88243465df9c09bf57ba6534cb17058ecdaa02f6d9041bde"
+        "results_xml_sha256": "24985b0baa1572ae95544ac84e270bf5c38cab15776df6fba8c349d02c5ec59e"
       }
     }
   ],

@@ -3,11 +3,8 @@ out by #585).
 
 Moved verbatim from ``tb/run_tb.py``, which re-exports every public name here
 so ``import run_tb`` / ``from run_tb import VCO2_DUT_SV`` consumers keep
-working. ``tb/run_tb.py`` stays the lane registry plus the shared core; it
-calls :func:`bind_core` right after defining the shared symbols this lane
-needs (``CONSTANTS_PKG_SV``, ``check_clip_budget``), so the lane reads
-them from the one live ``run_tb`` module (including when it runs as
-``__main__``) instead of copying them or importing a second copy.
+working. The constants package path and clip-budget check come from
+``tb/tb_harness.py``.
 
 ``vc`` (``torchsynth_voice.vco2_golden``) moves with the lane -- its only
 reader inside ``tb/run_tb.py`` was this lane -- and is re-exported alongside
@@ -28,8 +25,10 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(TB_ROOT))
 
 from tb_harness import (  # noqa: E402
+    CONSTANTS_PKG_SV,
     _compile_iverilog,
     _run,
+    check_clip_budget,
     load_golden_vectors,
     mutate_sv,
     run_rtl_mutation,
@@ -41,16 +40,6 @@ from torchsynth_voice.fixed_voice import AcceptedFormats  # noqa: E402
 from torchsynth_voice.fixedpoint import schedule as sched  # noqa: E402
 from torchsynth_voice.fixedpoint.choices import ChoiceNotAccepted  # noqa: E402
 from torchsynth_voice.fixedpoint.schedule import ScheduleNotAccepted  # noqa: E402
-
-_core = None
-
-
-def bind_core(core) -> None:
-    """Bind the ``run_tb`` module that owns the shared core symbols."""
-
-    global _core
-    _core = core
-
 
 #: Committed square/saw VCO golden vectors (issue #74).
 VCO2_DUT_SV = TB_ROOT / "sv/square_saw_vco_engine.sv"
@@ -208,7 +197,7 @@ def vco2_simulate(workdir: Path, simulator: str, runs: int, formats,
     write_lut_memh(formats.table, lut_memh)
     vvp = _compile_iverilog(
         workdir, simulator, "square_saw_vco.vvp",
-        [_core.CONSTANTS_PKG_SV, VCO_LUT_SV, dut_sv or VCO2_DUT_SV, VCO2_TB_SV],
+        [CONSTANTS_PKG_SV, VCO_LUT_SV, dut_sv or VCO2_DUT_SV, VCO2_TB_SV],
     )
     _run(
         ["vvp", "-n", str(vvp), "+lut=%s" % lut_memh.name],
@@ -495,7 +484,7 @@ def vco2(workdir: Path, simulator: str) -> int:
         "+ two LUT interps + shape row; sats = the model mirror's sticky "
         "saturation total)" % ("OK" if ops_ok else "FAIL")
     )
-    ok = ok and ops_ok and _core.check_clip_budget(
+    ok = ok and ops_ok and check_clip_budget(
         solo_captures[0]["cycles"], len(solo_captures[0]["rows"])
     )
 

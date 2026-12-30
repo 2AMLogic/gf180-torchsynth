@@ -207,15 +207,14 @@ def vector_files(lane: str) -> list:
 def _references(tree: ast.AST) -> tuple:
     """``(shared-core names, lane modules)`` that ``tree`` reaches into.
 
-    An attribute of ``rt`` or ``run_tb`` (in the lanes) or of ``_core``
-    (``tb/lane_*.py`` calling back into ``run_tb``) names a shared-core
+    An attribute of ``rt`` or ``run_tb`` (in the lanes) names a shared-core
     symbol; an attribute of, or ``from`` import of, a ``lane_*`` module names
     that module directly.
     """
     names, modules = set(), set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
-            if node.value.id in ("rt", "run_tb", "_core"):
+            if node.value.id in ("rt", "run_tb"):
                 names.add(node.attr)
             elif node.value.id.startswith("lane_"):
                 modules.add(node.value.id)

@@ -1,11 +1,9 @@
 """Modulation-matrix lane of the gf180 testbench harness (issue #72, split
 out by #573).
 
-``tb/run_tb.py`` re-exports selected names such as ``MM_DUT_SV`` and
-calls :func:`bind_core` right after defining the shared symbols this lane
-needs (``CONSTANTS_PKG_SV``, ``_emitted_constants_match``), so the lane reads
-them from the one live ``run_tb`` module (including when it runs as
-``__main__``) instead of copying them or importing a second copy.
+``tb/run_tb.py`` re-exports selected names such as ``MM_DUT_SV``.
+The constants package path and emission check come from
+``tb/tb_harness.py``.
 
 ``MM_MUTATION_WALK_CAP`` (the ``+max_j`` mutation-run walk cap) is defined
 here and nowhere else: this lane is its sole producer
@@ -26,7 +24,9 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(TB_ROOT))
 
 from tb_harness import (  # noqa: E402
+    CONSTANTS_PKG_SV,
     _compile_iverilog,
+    _emitted_constants_match,
     _run,
     load_golden_vectors,
     mutate_sv,
@@ -45,16 +45,6 @@ from torchsynth_voice.format_sweep import (  # noqa: E402
     FixedControlPath,
     quantize_params,
 )
-
-_core = None
-
-
-def bind_core(core) -> None:
-    """Bind the ``run_tb`` module that owns the shared core symbols."""
-
-    global _core
-    _core = core
-
 
 #: Committed modulation-matrix + endpoint-aligned-upsample golden vectors
 #: (issue #72).
@@ -245,7 +235,7 @@ def mm_simulate(workdir: Path, simulator: str, runs: int, dut_sv: Path,
     (workdir / "runs.txt").write_text("%d\n" % runs, encoding="utf-8")
     vvp = _compile_iverilog(
         workdir, simulator, "mod_matrix_upsample.vvp",
-        [_core.CONSTANTS_PKG_SV, dut_sv, up_sv or MM_UP_DUT_SV, MM_TB_SV],
+        [CONSTANTS_PKG_SV, dut_sv, up_sv or MM_UP_DUT_SV, MM_TB_SV],
     )
     vvp_cmd = ["vvp", "-n", str(vvp)]
     if max_j is not None:
@@ -457,7 +447,7 @@ def check_mm_budget(schedule) -> bool:
             % (actual, name, limit, verdict)
         )
     try:
-        matches = _core._emitted_constants_match(schedule)
+        matches = _emitted_constants_match(schedule)
         ok = ok and matches
     except Exception as error:  # noqa: BLE001 - reported, never a silent pass
         print("  budget constants: emission failed -> %s" % error)

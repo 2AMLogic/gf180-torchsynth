@@ -1,11 +1,9 @@
 """Sine VCO lane of the gf180 testbench harness (issue #73, split out by
 #589).
 
-``tb/run_tb.py`` re-exports selected names such as ``VCO_DUT_SV`` and
-calls :func:`bind_core` right after defining the shared symbols this lane
-needs (``CONSTANTS_PKG_SV``, ``_emitted_constants_match``), so the lane reads
-them from the one live ``run_tb`` module (including when it runs as
-``__main__``) instead of copying them or importing a second copy.
+``tb/run_tb.py`` re-exports selected names such as ``VCO_DUT_SV``.
+The constants package path and emission check come from
+``tb/tb_harness.py``.
 
 The ``mm`` (``mod_matrix_golden``) and ``vg`` (``golden_vectors``) module
 aliases travel with the lane: ``tb/run_voice.py`` imports both off
@@ -27,7 +25,9 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(TB_ROOT))
 
 from tb_harness import (  # noqa: E402
+    CONSTANTS_PKG_SV,
     _compile_iverilog,
+    _emitted_constants_match,
     load_golden_vectors,
     mutate_sv,
     run_rtl_mutation,
@@ -45,16 +45,6 @@ from torchsynth_voice.fixedpoint.choices import ChoiceNotAccepted  # noqa: E402
 from torchsynth_voice.fixedpoint.counters import StickyCounters  # noqa: E402
 from torchsynth_voice.fixedpoint.schedule import ScheduleNotAccepted  # noqa: E402
 from torchsynth_voice.format_sweep import FixedControlPath  # noqa: E402
-
-_core = None
-
-
-def bind_core(core) -> None:
-    """Bind the ``run_tb`` module that owns the shared core symbols."""
-
-    global _core
-    _core = core
-
 
 # ======================================================================
 # Sine VCO flow (issue #73): the bit-exact sine source lane against the
@@ -178,7 +168,7 @@ def vco_load_receipt():
             "binds %s" % (live_lut, bindings.get("lut_sha256"))
         )
     package_digest = hashlib.sha256(
-        _core.CONSTANTS_PKG_SV.read_bytes()
+        CONSTANTS_PKG_SV.read_bytes()
     ).hexdigest()
     if bindings.get("constants_package_sha256") != package_digest:
         raise SystemExit(
@@ -694,7 +684,7 @@ def vco_simulate(workdir: Path, simulator: str, runs: int, dut_sv: Path,
     (workdir / "runs.txt").write_text("%d\n" % runs, encoding="utf-8")
     vvp = _compile_iverilog(
         workdir, simulator, "sine_vco.vvp",
-        [_core.CONSTANTS_PKG_SV, dut_sv, VCO_TB_SV],
+        [CONSTANTS_PKG_SV, dut_sv, VCO_TB_SV],
     )
     # The bare name, resolved by the simulator against cwd=workdir: an
     # absolute path can overflow the DUT's 128-char plusarg buffer
@@ -798,7 +788,7 @@ def check_vco_budget(schedule, walked: int, case: dict, ops_row: list) -> bool:
             % (actual, name, limit, verdict)
         )
     try:
-        matches = _core._emitted_constants_match(schedule)
+        matches = _emitted_constants_match(schedule)
         ok = ok and matches
     except Exception as error:  # noqa: BLE001 - reported, never a silent pass
         print("  budget constants: emission failed -> %s" % error)

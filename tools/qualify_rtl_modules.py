@@ -62,7 +62,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import importlib.util
 import json
 import re
 import shutil
@@ -74,6 +73,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable, Optional, Sequence
 
+if __package__:
+    from .run_fast_tests import LANES, run_lanes
+else:
+    from run_fast_tests import LANES, run_lanes
+
 ROOT = Path(__file__).resolve().parents[1]
 SV_DIR = "tb/sv"
 BASELINE_PATH = "tb/rtl-lint-baseline.json"
@@ -82,15 +86,6 @@ CHECK_NAME = "rtl-module-qualification-v1"
 NODE_ID = "rtl-modules"
 
 PKG = "gf180_rtl_constants_pkg.sv"
-
-#: Lane names, in the exact order ``tb/run_tb.py``'s ``command`` argument
-#: declares them. ``tests/test_rtl_module_qualification.py`` re-derives this
-#: from ``tb/run_tb.py``'s own ``choices=[...]`` list and fails if it drifts,
-#: so a newly added lane cannot silently escape this gate.
-LANES: tuple[str, ...] = (
-    "selftest", "anchor", "adsr", "patch", "lfo", "modmatrix",
-    "vco", "vco2", "noise", "mix", "normreplay",
-)
 
 #: The lanes CI runs as the *bounded* aggregate regression (AC6). Measured
 #: wall-clock on this repo's own hosts is minutes, not hours; the long lanes
@@ -751,18 +746,6 @@ def gate_diagnostics(
 # --------------------------------------------------------------------------
 # Lane execution and coverage
 # --------------------------------------------------------------------------
-
-
-def _load_run_fast_tests():
-    """Import ``tools/run_fast_tests.py`` without requiring a package."""
-
-    path = ROOT / "tools" / "run_fast_tests.py"
-    spec = importlib.util.spec_from_file_location("run_fast_tests", path)
-    if spec is None or spec.loader is None:  # pragma: no cover - defensive
-        raise SystemExit("ERROR: cannot load %s" % path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 _MUTATION = re.compile(r"\bmutation\b.*?:\s*(NOT DETECTED|DETECTED)")
@@ -1542,11 +1525,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:  # noqa: C901
             )
 
     if lanes:
-        module = _load_run_fast_tests()
         transcript.append("")
         transcript.append("== lane tier ==")
         started = time.monotonic()
-        results = module.run_lanes(
+        results = run_lanes(
             lanes, root / "tb" / "run_tb.py", "iverilog", None,
             args.parallel, args.jobs,
         )

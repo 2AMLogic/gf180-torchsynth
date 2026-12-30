@@ -1,10 +1,8 @@
 """ADSR lane of the gf180 testbench harness (issue #70, split out by #476).
 
-``tb/run_tb.py`` re-exports selected names such as ``ADSR_DUT_SV`` and
-calls :func:`bind_core` right after defining the shared symbols this lane
-needs (``CONSTANTS_PKG_SV``, ``_emitted_constants_match``), so the lane reads
-them from the one live ``run_tb`` module (including when it runs as
-``__main__``) instead of copying them or importing a second copy.
+``tb/run_tb.py`` re-exports selected names such as ``ADSR_DUT_SV``.
+The constants package path and emission check come from
+``tb/tb_harness.py``.
 """
 
 from __future__ import annotations
@@ -19,7 +17,9 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(TB_ROOT))
 
 from tb_harness import (  # noqa: E402
+    CONSTANTS_PKG_SV,
     _compile_iverilog,
+    _emitted_constants_match,
     _run,
     check_owner_row_budget,
     load_golden_vectors,
@@ -35,16 +35,6 @@ from torchsynth_voice.fixedpoint.counters import StickyCounters  # noqa: E402
 from torchsynth_voice.fixedpoint.schedule import ScheduleNotAccepted  # noqa: E402
 from torchsynth_voice.fixedpoint.rounding import RoundingMode  # noqa: E402
 from torchsynth_voice.format_sweep import FixedControlPath  # noqa: E402
-
-_core = None
-
-
-def bind_core(core) -> None:
-    """Bind the ``run_tb`` module that owns the shared core symbols."""
-
-    global _core
-    _core = core
-
 
 ADSR_DUT_SV = TB_ROOT / "sv/adsr_engine.sv"
 ADSR_TB_SV = TB_ROOT / "sv/tb_adsr_engine.sv"
@@ -185,7 +175,7 @@ def adsr_simulate(workdir: Path, simulator: str, runs: int, dut_sv: Path) -> lis
     (workdir / "runs.txt").write_text("%d\n" % runs, encoding="utf-8")
     vvp = _compile_iverilog(
         workdir, simulator, "adsr_engine.vvp",
-        [_core.CONSTANTS_PKG_SV, dut_sv, ADSR_TB_SV],
+        [CONSTANTS_PKG_SV, dut_sv, ADSR_TB_SV],
     )
     _run(["vvp", "-n", str(vvp)], cwd=workdir)
     captures = []
@@ -225,7 +215,7 @@ def check_adsr_budget(schedule) -> bool:
         "ramp divisions (declared extra)": (18, None),
     }
     return check_owner_row_budget(
-        schedule, per_tick, "DR-0010", _core._emitted_constants_match
+        schedule, per_tick, "DR-0010", _emitted_constants_match
     )
 
 
