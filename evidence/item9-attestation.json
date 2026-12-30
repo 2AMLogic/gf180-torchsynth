@@ -80,7 +80,7 @@
         "role": "testbench",
         "path": "tb/run_fpgaio.py",
         "passed": true,
-        "content_hash": "sha256:c07ecb039632e6075f149761acbfc77d0007be1351ba940d458014f221fee51f"
+        "content_hash": "sha256:64b6d1604a33c2178ccb1065aceb2e4bf6f5f739b949a67cfd62bdd67ea37b3e"
       },
       {
         "check": "present",

@@ -217,9 +217,7 @@ class PatchControlModel:
             raise ValueError("noise_clip_bytes must be >= 1")
         self.noise_clip_bytes = noise_clip_bytes
         self.granted_caps = CAP_NAME_KEYED_PATCH_LOAD | CAP_RESET | CAP_RENDER
-        self._session_caps = 0
-        self._bind_pulses = 0
-        self._reset_all()
+        self.reset()
 
     # ------------------------------------------------------------------
     # state
@@ -269,11 +267,8 @@ class PatchControlModel:
     # ------------------------------------------------------------------
     # cycle-domain simulation
     # ------------------------------------------------------------------
-    def run(self, schedule: Sequence[Optional[int]]) -> Tuple[bytes, dict]:
-        """Run one reset-to-reset simulation over a per-cycle schedule.
-
-        Returns ``(response_bytes, observables)``.
-        """
+    def reset(self) -> None:
+        """Start a fresh receiver session, including the byte-level pipeline."""
         self._reset_all()
         # Session-scoped, not reset-scoped: the negotiated capability word
         # survives RESET (refinement 8). bind_reject pulses are counted for
@@ -304,9 +299,20 @@ class PatchControlModel:
         self._rsp: List[int] = []
         self._builder_cycles = 0
 
+    def receive(self, data: bytes) -> bytes:
+        """Receive bytes, finish admitted work and return just this exchange's replies."""
+        self._rsp.clear()
+        for byte in data:
+            self._cycle(byte)
+        while self._frame_full or self._engine_busy or self._req_queue:
+            self._cycle(None)
+        return bytes(self._rsp)
+
+    def run(self, schedule: Sequence[Optional[int]]) -> Tuple[bytes, dict]:
+        """Run one reset-to-reset simulation, returning response bytes and observables."""
+        self.reset()
         for byte in schedule:
             self._cycle(byte)
-
         return bytes(self._rsp), self.observables()
 
     def observables(self) -> dict:

@@ -13,7 +13,6 @@ from pathlib import Path
 import lane_patch as patch
 import run_voice as voice
 from torchsynth_voice import core_protocol as protocol
-from torchsynth_voice.core_protocol_mock import MockCore
 from torchsynth_voice.protocol_client import HostClient, ProtocolError
 
 ROOT = voice.ROOT
@@ -76,9 +75,8 @@ class Script:
     """HostClient transport. Save each request and its independent reply for the pin bench."""
     max_frame_bytes = 1035
 
-    def __init__(self, values):
-        self.names = sorted(values)
-        self.table_sha = hashlib.sha256(patch.gv.INVENTORY_PATH.read_bytes()).digest()
+    def __init__(self):
+        self.receiver = patch.patch_build_model()
         self.commands = []
         self.tx = bytearray()
         self.rx = bytearray()
@@ -86,30 +84,22 @@ class Script:
         self.pipeline_reset = False
 
     def reset_model(self):
-        self.patch_active = False
-        self.mock = MockCore(name_table=self.names, name_table_sha256=self.table_sha,
-                             rx_queue_depth=1, patch_timeout_s=0.002, clock=lambda: 0)
-        return HostClient(self, name_table_sha256=self.table_sha, profile_id=patch.CORE_PROFILE_ID,
+        self.receiver.reset()
+        return HostClient(self, name_table_sha256=self.receiver.table_sha256, profile_id=patch.CORE_PROFILE_ID,
                           source_version=patch.SOURCE_VERSION, capabilities=7)
 
     def exchange(self, data, response):
-        state = ["closed", "ready", "patch_open", "rendering"].index(self.mock.state.value)
-        active = int(self.patch_active)
+        state = self.receiver.session
+        active = int(self.receiver.patch_active)
         self.commands.append(f"F {len(data)} {len(response)} {state} {active} {self.noise_count}")
         self.tx.extend(data)
         self.rx.extend(response)
 
     def send(self, data):
-        self.reply = self.mock.handle_frame(data)
-        frame = protocol.decode_frame(data)
-        # Full-patch render gate is receiver-specific. MockCore retains its
-        # last applied mapping for inspection even across a wire RESET.
-        if protocol.decode_frame(self.reply).kind == protocol.KIND_RESPONSE:
-            if frame.command in (protocol.CMD_RESET, protocol.CMD_HELLO):
-                self.patch_active = False
-            elif frame.command == protocol.CMD_PATCH_COMMIT:
-                self.patch_active = True
-            elif frame.command == protocol.CMD_NOISE_STREAM:
+        self.reply = self.receiver.receive(data)
+        if self.reply and protocol.decode_frame(self.reply).kind == protocol.KIND_RESPONSE:
+            frame = protocol.decode_frame(data)
+            if frame.command == protocol.CMD_NOISE_STREAM:
                 self.noise_count += len(protocol.decode_noise_stream(frame.payload).data)
         if self.pipeline_reset:
             # A RESET behind the chunk, unawaited: the receiver is still
@@ -127,13 +117,10 @@ class Script:
 
     def bad_crc(self, frame):
         bad = frame[:-1] + bytes([frame[-1] ^ 1])
-        # For CRC failure the byte receiver retains the header's cmd/seq.
-        # The complete-frame MockCore cannot locate a frame on this path.
-        reply, _ = patch.patch_build_model().run([*bad, *([None] * 200)])
-        decoded = protocol.decode_frame(reply)
+        self.send(bad)
+        decoded = protocol.decode_frame(self.reply)
         if decoded.kind != protocol.KIND_ERROR or decoded.payload != bytes([protocol.ErrorCode.BAD_FRAME]):
             raise ValueError("receiver mirror did not reject the corrupted CRC")
-        self.exchange(bad, reply)
 
     def save(self, directory):
         (directory / "commands.txt").write_text("\n".join(self.commands + ["END"]) + "\n")
@@ -165,33 +152,38 @@ def feed_peak_pass(client, noise, start=0):
 
 
 def host_script(directory, scenario, values, noise):
-    script = Script(values)
+    script = Script()
     client = script.reset_model()
     digest = hashlib.sha256(noise).digest()
     if scenario == "binding-mismatch":
-        # Junk before sync and a stale peer. The mock can decode this CRC-valid
-        # envelope and independently supplies the protocol-version rejection.
-        script.exchange(b"\x00\xf1\x67\xff", b"")
+        # Junk before sync, then a stale peer.
+        script.send(b"\x00\xf1\x67\xff")
         script.send(patch.frame_v1(protocol.CMD_HELLO, 0))
         client.negotiate()
+        client.reset()
+        name = min(values)
+        subpatch = {name: values[name]}
+        stage(client, subpatch, b"one-name")
+        client.commit_patch(subpatch)
+        expect_error(protocol.ErrorCode.BAD_STATE, client.render_trigger, 1, IDENTITY, digest)
         stage(client, values, b"partial")
         commit = patch.frame(protocol.CMD_PATCH_COMMIT, 500, protocol.encode_patch_commit(
             protocol.patch_hash(values, numeric_contract_version=client.numeric_contract_version)))
-        script.exchange(commit[:-1], b"")
+        script.send(commit[:-1])
         script.commands.append("HARD")
         client = script.reset_model()
     client.negotiate()
     if scenario == "binding-mismatch":
-        # Two answered HELLO retries place the collision below on the response
-        # queue's wrap.
+        # Two answered HELLO retries place the collision on the queue wrap.
+        # Send the second after commit to exercise replay with the gate open.
         hello = client.frames_sent[-1]
-        script.send(hello)
         script.send(hello)
     stage(client, values, b"main")
     if scenario == "binding-mismatch":
         script.bad_crc(commit)
     client.commit_patch(values)
     if scenario == "binding-mismatch":
+        script.send(hello)
         client.render_trigger(1, IDENTITY, digest)
         client.send_noise(1, 0, noise[:17])
         expect_error(protocol.ErrorCode.NOISE_STREAM, client.send_noise, 1, 0, noise[:17])
@@ -226,12 +218,14 @@ def host_script(directory, scenario, values, noise):
         stale = client.frames_sent[-1]
         script.commands.append("PARTIAL")
         client.reset()
+        reset = client.frames_sent[-1]
         script.send(stale)  # same sequence, offset and actual payload as before RESET
         if protocol.decode_frame(script.reply).payload != bytes([protocol.ErrorCode.BAD_SEQUENCE]):
             raise ValueError("stale pass-2 frame unexpectedly resumed the render")
         script.commands.append("RESET_PARTIAL")
         stage(client, values, b"recovery")
         client.commit_patch(values)
+        script.send(reset)  # cached ACK must preserve the recovered patch
         for _ in range(2):
             client.render_clip(IDENTITY, noise)
             script.commands.append("COMPLETE")
@@ -376,7 +370,7 @@ def source_hashes():
                patch.gv.INVENTORY_PATH, protocol.CHOICES_PATH, voice.dr.MANIFEST_PATH,
                voice.VCO_RECEIPT_PATH]
     sources.extend(ROOT / "src/torchsynth_voice" / f"{name}.py" for name in (
-        "fixed_voice", "core_protocol", "core_protocol_mock", "patch_control_model", "protocol_client"))
+        "fixed_voice", "core_protocol", "patch_control_model", "protocol_client"))
     return {str(p.relative_to(ROOT)): sha(p.read_bytes()) for p in sources}
 
 
