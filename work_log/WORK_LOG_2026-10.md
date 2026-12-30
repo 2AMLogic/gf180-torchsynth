@@ -2,6 +2,11 @@
 
 Sections moved byte-for-byte from [WORK_LOG.md](../WORK_LOG.md) by `loom-daemon work-docs archive`.
 
+### 2026-10-29
+
+- **PR #426**: fix(evidence): re-pin T1 item 10 manifest hash and re-render signoff report
+- **Issue #425** (closed): main CI red: sim-selftest (3.11/3.12/3.13) failing
+
 ### 2026-10-28
 
 - **PR #424**: docs: add T1 spec table and reproduction sections to README
