@@ -620,12 +620,12 @@ module patch_control #(
     // READY: the only response whose payload is not a pure function of
     // bound constants — it carries the negotiated capability word, so the
     // request snapshots it at enqueue (refinement 7).
-    task enq_rsp_ready(input [7:0] cmd, input [15:0] seq,
+    task enq_rsp_ready(input [15:0] seq,
                        input [15:0] caps);
         begin
             if ((req_wptr - req_rptr) < REQ_SLOTS) begin
                 req_kind[req_wptr] <= KIND_RSP;
-                req_cmd[req_wptr] <= cmd;
+                req_cmd[req_wptr] <= CMD_READY;
                 req_seq[req_wptr] <= seq;
                 req_plen[req_wptr] <= 8'd71;
                 req_code[req_wptr] <= 8'h00;
@@ -1702,7 +1702,7 @@ module patch_control #(
             else if (hit) begin
                 // an identical replay carries identical caps by construction
                 caps_r <= cap_count & CAPS_GRANTED;
-                enq_rsp_ready(e_cmd, e_seq, cap_count & CAPS_GRANTED);
+                enq_rsp_ready(e_seq, cap_count & CAPS_GRANTED);
             end else if (cap_c != NUMERIC_CONTRACT_VERSION) begin
                 clear_session(S_CLOSED);  // fatal (refinement 1)
                 caps_r <= 16'd0;          // renegotiate (refinement 7)
@@ -1711,7 +1711,7 @@ module patch_control #(
                 clear_session(S_READY);
                 caps_r <= cap_count & CAPS_GRANTED;  // negotiated
                 cache_store(e_cmd, e_seq);
-                enq_rsp_ready(e_cmd, e_seq, cap_count & CAPS_GRANTED);
+                enq_rsp_ready(e_seq, cap_count & CAPS_GRANTED);
             end
         end
     endtask

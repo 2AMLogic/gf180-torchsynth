@@ -107,6 +107,7 @@ from .core_protocol import (
     CAP_NAME_KEYED_PATCH_LOAD,
     CAP_RENDER,
     CAP_RESET,
+    CMD_READY,
     CMD_HELLO,
     CMD_NOISE_STREAM,
     CMD_PATCH_ABORT,
@@ -689,7 +690,7 @@ class PatchControlModel:
             self._reset_all()
             self.session = READY
             self._session_caps = caps & self.granted_caps  # negotiated
-            request = self._ready_rsp(cmd, seq, caps)
+            request = self._ready_rsp(seq, caps)
             self._cache_idempotent(cmd, seq, payload, request)
             self._enqueue(request)
             return
@@ -1001,7 +1002,7 @@ class PatchControlModel:
     def _empty_rsp(self, cmd: int, seq: int) -> dict:
         return {"kind": KIND_RESPONSE, "cmd": cmd, "seq": seq, "payload": b""}
 
-    def _ready_rsp(self, cmd: int, seq: int, caps: int) -> dict:
+    def _ready_rsp(self, seq: int, caps: int) -> dict:
         payload = encode_ready(
             Ready(
                 profile_id=self.profile_id,
@@ -1013,7 +1014,7 @@ class PatchControlModel:
                 patch_timeout_ms=self.adv_timeout_ms,
             )
         )
-        return {"kind": KIND_RESPONSE, "cmd": cmd, "seq": seq, "payload": payload}
+        return {"kind": KIND_RESPONSE, "cmd": CMD_READY, "seq": seq, "payload": payload}
 
     def _enqueue_error(self, cmd: int, seq: int, code: int) -> None:
         self._enqueue(
