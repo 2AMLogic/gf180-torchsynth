@@ -33,6 +33,8 @@ class HostScriptTest(unittest.TestCase):
         script = io.Script()
         script.reset_model()
 
+        # Same order as the pin scenario, which leaves replay caches behind.
+        io.check_patch_recovery(script)
         io.check_session_guards(script)
 
         self.assertEqual(script.receiver.session, READY)

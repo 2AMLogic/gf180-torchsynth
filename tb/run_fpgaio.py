@@ -297,12 +297,13 @@ def check_session_guards(script):
     half, one, none = protocol.encode_param_word(0.5), protocol.encode_param_word(1), bytes(4)
     errors = protocol.ErrorCode
     # A mismatched contract is fatal even when it reuses the HELLO sequence.
-    hello(0)
-    open_one(1, b"stale")
-    stage_word(2, half)
-    hello(0)  # identical retry replays READY and keeps the transaction
-    hello(0, version=bytes(32), error=errors.PROTOCOL_VERSION)
-    commit(4, half, errors.BAD_STATE)
+    # Sequence 100 differs from any HELLO an earlier check left in the cache.
+    hello(100)
+    open_one(101, b"stale")
+    stage_word(102, half)
+    hello(100)  # identical retry replays READY and keeps the transaction
+    hello(100, version=bytes(32), error=errors.PROTOCOL_VERSION)
+    commit(104, half, errors.BAD_STATE)
     bank(none)
 
     # IDs compare by length and bytes, independently of earlier frames.
