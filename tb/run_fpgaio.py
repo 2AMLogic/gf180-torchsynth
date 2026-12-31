@@ -169,7 +169,7 @@ def reject_incomplete_patch(script, client, values, transaction):
     expect_error(protocol.ErrorCode.PATCH_INCOMPLETE, client.commit_patch, staged)
     script.commands.append("PATCH_UNCHANGED")
     # The rejection discarded the transaction: a fresh one opens without RESET.
-    client.open_patch(transaction + b"-next", b"incomplete-patch", len(values))
+    client.open_patch(transaction.replace(b"incomplete", b"fresh"), b"incomplete-patch", len(values))
     client.abort_patch()
 
 
