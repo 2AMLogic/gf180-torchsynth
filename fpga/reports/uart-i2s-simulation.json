@@ -1,10 +1,10 @@
 {
   "scope": "PDK-free source RTL simulation",
   "command": "python3 tb/run_fpgaio.py --workdir out/fpgaio --record fpga/reports/uart-i2s-simulation.json",
-  "git_head": "44c84db731d5f52e0829918aa35959c5dfaef11d",
+  "git_head": "944f41a129688014ea985251d1af6571c0bf5541",
   "git_tree_dirty": false,
   "tools": {
-    "verilator": "Verilator 5.050 2026-07-01 rev vUNKNOWN-built20261226",
+    "verilator": "Verilator 5.050 2026-07-01 rev vUNKNOWN-built20261229",
     "cxx": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
     "iverilog": "Icarus Verilog version 13.0 (stable) (v13_0)",
     "vvp": "Icarus Verilog runtime version 13.0 (stable) (v13_0)",
@@ -24,25 +24,25 @@
     "tb/sv/audio_mix_engine.sv": "9c2b043880a164ff2f3f42158dcca66d691bf240944a8c17a78346467440dc60",
     "tb/sv/normalization_replay_engine.sv": "eba4d47a0bab5886319e0f7f3f9f12e613d5ad9acfdd8c42810c1b78587a57f1",
     "tb/sv/one_shot_voice_top.sv": "cba7aa50592dd8ce7215471744528a782add4b4579f225ed81bec606b30b1e95",
-    "tb/sv/patch_control.sv": "6b694ebcbc55ae4d9ec52c2064dedae528926bd3666603d04ef9e60b47800783",
+    "tb/sv/patch_control.sv": "961b20dbfdeef8493b4d806904e41e02d0e7f67823fb5ecdf5c8ee73dbd7f51f",
     "fpga/rtl/uart_8n1.sv": "a7cb3dda12697dd6a8ed1bfd39d53c4b44e26ae9d1905daa4a3c65cf43ca5a7d",
     "fpga/rtl/i2s_clip_tx.sv": "047638b17f050f75c580fbf260f30bce6e9724fe9d8680f26fe93ea94e966677",
     "fpga/rtl/uart_voice_i2s.sv": "afc11b5fedbdc526fe93c9b91255832f169cbbfbcf3f15de6740a31298a2f8fc",
     "tb/sv/i2s_slot_monitor.sv": "1c6af7a077ff11cce687268c72ffd6331ed3b66452586cb84a465d05c097a627",
-    "tb/sv/tb_fpgaio.sv": "2333a17e344d546cd61da4e6d7fa7a8b370c2afaa5c5e1d00be80d4045fe57c5",
+    "tb/sv/tb_fpgaio.sv": "f959e554a9b223199b48ed894da2fadb029bc6ea4f990834b5498911c423fbbb",
     "tb/sv/tb_i2s_clip.sv": "cadda45e1db22283fbf2d44f227f288a284b01085fd7e1ecbd1a6dcee6304491",
     "tb/sv/gf180_patch_table.svh": "814edf5244763a87beb678b7bef3eda453a58412f724461cca3f86a1f7d6ab5c",
-    "tb/run_fpgaio.py": "14fbaa56b8dc9509fb57ce2da1b1395b2c34b7859d6b437e37c35ae5a733b5ff",
+    "tb/run_fpgaio.py": "bf386c21bd7e80bb168c62a879c77241e61a04870d514c74ff31166a06546511",
     "tb/run_voice.py": "f9f5ac9ad23781a40355f741cad58f373a5e3f74b9fd00e431c9e7c795cef943",
-    "tb/lane_patch.py": "953cf14781e2544eeb4110bcfbca92426ff7950e9cc2b8f344b7152b315b7cc7",
+    "tb/lane_patch.py": "c956ea8f71baf88ab994278501eeb78433e78ef96df73bcff9a2842cabe1bb46",
     "spec/reference/parameter-inventory-v1.json": "b360bbab2860e672a6d709296c4d88a900861fbaa30b2099d4dbd39f3399a3e6",
     "spec/reference/fixedpoint-choices-v1.json": "f8ca537de81e62eae2e8504468d81e5000e7e55cdd889e34c352bcb2d6a4248d",
     "spec/reference/directed-voice-v1.json": "f1c3e36eb464561faa32d190e6317e06a62f0f7b409d17b7f97f56120c569d6c",
     "sim/reference/fixed-voice-golden-v1.json": "e257103d7a8230b958bb084c11e0c73de8c0261a5e5601257a4e4bedd2036b07",
     "src/torchsynth_voice/fixed_voice.py": "e3ce00fd93a61939e8d2741a2a8be311c774b95cce45ddbba2e62a81bfb79052",
     "src/torchsynth_voice/core_protocol.py": "4f8179c30bd33cd3e18a4423f2a5f32ea62f169fc031f82e9ad89ac17a2e930c",
-    "src/torchsynth_voice/core_protocol_mock.py": "f016f130ead34929e65a06a13a27f9ccd8ac95fa60c5b927664229d4f4fe2d8a",
-    "src/torchsynth_voice/patch_control_model.py": "56601cd3e80698761d69cb75d517bdb23740e327bfe9e69d3a4646249b53fe0a",
+    "src/torchsynth_voice/core_protocol_mock.py": "889d5acbebf8e9e360ac40da408e06832befb322efdeee8eb8910c7d80ae81b1",
+    "src/torchsynth_voice/patch_control_model.py": "03255a71c189b9de561da8e4bb724869cf9e6e9f3d202aa9e964a6e5d3e4f89b",
     "src/torchsynth_voice/protocol_client.py": "456d8c8d1b752af7418a797895a6b3bc8a8a5ddf1372c50c97e50676c62fb9a6"
   },
   "sentinel": {
@@ -80,11 +80,11 @@
       "underrun_after_frames": 1,
       "underrun_clip_complete": false,
       "capture_sha256": "69e905c9e5d9ba78091fffe37e40c437f1a30e321195205afe90daadf4c77401",
-      "runtime_seconds": 0.168
+      "runtime_seconds": 0.225
     },
     "binding-mismatch": {
       "result": "pass",
-      "uart_response_bytes": 15428,
+      "uart_response_bytes": 15981,
       "events": [
         {
           "event": "PATCH_UNCHANGED",
@@ -95,7 +95,7 @@
           "core_words": 0,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 26831450
+          "sim_time_ns": 33616290
         },
         {
           "event": "STALE_OFFSET",
@@ -106,7 +106,7 @@
           "core_words": 0,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 33492820
+          "sim_time_ns": 40277660
         },
         {
           "event": "STALE_CHUNK",
@@ -117,7 +117,7 @@
           "core_words": 0,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 33550460
+          "sim_time_ns": 40335300
         },
         {
           "event": "COLLIDED",
@@ -128,7 +128,7 @@
           "core_words": 0,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 33711180
+          "sim_time_ns": 40496020
         },
         {
           "event": "peak",
@@ -139,7 +139,7 @@
           "core_words": 0,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 331214735
+          "sim_time_ns": 337999575
         },
         {
           "event": "REJECTED",
@@ -150,7 +150,7 @@
           "core_words": 0,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 331277320
+          "sim_time_ns": 338062160
         },
         {
           "event": "PATCH_UNCHANGED",
@@ -161,7 +161,7 @@
           "core_words": 0,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 334384730
+          "sim_time_ns": 341169570
         },
         {
           "event": "PATCH_UNCHANGED",
@@ -172,7 +172,7 @@
           "core_words": 0,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 337616290
+          "sim_time_ns": 344401130
         },
         {
           "event": "END",
@@ -183,23 +183,23 @@
           "core_words": 0,
           "left_words": 0,
           "right_words": 0,
-          "sim_time_ns": 337692470
+          "sim_time_ns": 344477310
         }
       ],
       "sha256": {
-        "commands.txt": "9b57d2ace99b7aa224dd57c85fd543b49d7aadd7c773c8145ea6c3049b116d43",
+        "commands.txt": "f3232a32953455e64de63b51b848e2b90cdf9574433db6e66fd12510d5695172",
         "core1.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "core2.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "left1.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "left2.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "right1.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "right2.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "status.txt": "2f3701ce78e1b9f71bf9533c7fed86fb59fa7f6bbbde179e6fd01a30c582367b",
-        "uart_capture.bin": "ec718d7100626e0d06357902d851f90e2649f92233860405082b0ec538e068ab",
-        "uart_expected.bin": "ec718d7100626e0d06357902d851f90e2649f92233860405082b0ec538e068ab",
-        "uart_in.bin": "dcd82a630c960c6a1ed4f1303d8c802adffc4285af3dfb1abac7d48b6799738d"
+        "status.txt": "15cf67bdb3e0774035683628d6f683a2cd67947aa3a77493fef17dc6bd76ef4a",
+        "uart_capture.bin": "2748cd95f48bd843043f4c4936c64b717575abae8cf9b8f94e9e2daaeb66c721",
+        "uart_expected.bin": "2748cd95f48bd843043f4c4936c64b717575abae8cf9b8f94e9e2daaeb66c721",
+        "uart_in.bin": "e062137fc75f679ef742c12d59ab3d2d867011e40f8c0a70a184ee8b23650a05"
       },
-      "runtime_seconds": 92.684
+      "runtime_seconds": 210.11
     },
     "reset-repeat": {
       "result": "pass",
@@ -396,10 +396,10 @@
         "uart_expected.bin": "c6762339df387da46f213da47cde1db2aaa80a21e64ad01d5a8ee0566cf1ae04",
         "uart_in.bin": "6bb0782e257c32cbdb10894726c0199d59bce9a3611123842a12c37ba51f5686"
       },
-      "runtime_seconds": 527.822
+      "runtime_seconds": 856.131
     }
   },
-  "runtime_seconds": 558.782,
+  "runtime_seconds": 911.825,
   "not_run": [
     "FPGA synthesis and netlist simulation of this wrapper",
     "board playback",
