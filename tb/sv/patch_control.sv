@@ -1046,9 +1046,9 @@ module patch_control #(
             // Refinement 7: the capability gate is outermost. In `closed`
             // nothing is granted and the lifecycle rule answers instead.
             if (session != S_CLOSED &&
-                (((cmd == CMD_RESET) && !(caps_r & CAP_RESET)) ||
+                (((cmd == CMD_RESET) && ((caps_r & CAP_RESET) == 16'd0)) ||
                  ((cmd >= CMD_PATCH_OPEN) && (cmd <= CMD_PATCH_ABORT) &&
-                  !(caps_r & CAP_PATCH_LOAD)))) begin
+                  ((caps_r & CAP_PATCH_LOAD) == 16'd0)))) begin
                 e_err <= ERR_UNSUPPORTED;
                 e_state <= E_DECIDE;
             end else case (cmd)
