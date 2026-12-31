@@ -163,6 +163,31 @@ def stage(client, values, transaction):
         client.stage_value(name, word)
 
 
+def check_patch_replay(script, client, name, word):
+    original = {name: word}
+    stage(client, original, b"replay-old")
+    old_name, old_value = client.frames_sent[-2:]
+    for retry in (old_name, old_value):
+        script.send(retry)
+        if protocol.decode_frame(script.reply).kind != protocol.KIND_RESPONSE:
+            raise ValueError("identical patch retry in the open transaction was not acknowledged")
+    client.declare_name(name)  # duplicate declaration counts only once
+    client.commit_patch(original)
+    old_commit = client.frames_sent[-1]
+
+    client.open_patch(b"one-name", IDENTITY, 1)
+    script.reject_replay(old_name)
+    expect_error(protocol.ErrorCode.UNKNOWN_NAME, client.stage_value, name, word)
+    client.declare_name(name)
+    script.reject_replay(old_value)
+    # A different fresh word must stage successfully. If the rejected frame
+    # filled this slot, the receiver would reject it as a conflicting retry.
+    fresh_word = bytes([word[0] ^ 1]) + word[1:]
+    client.stage_value(name, fresh_word)
+    script.reject_replay(old_commit)
+    client.commit_patch({name: fresh_word})
+
+
 def reject_incomplete_patch(script, client, values, transaction):
     script.commands.append("SAVE_PATCH")
     client.open_patch(transaction, b"incomplete-patch", len(values))
@@ -207,9 +232,7 @@ def host_script(directory, scenario, values, noise):
         client.reset()
         name = min(values)
         subpatch = {name: values[name]}
-        stage(client, subpatch, b"one-name")
-        client.declare_name(name)  # duplicate declaration counts only once
-        client.commit_patch(subpatch)
+        check_patch_replay(script, client, name, values[name])
         # A one-name commit from cold leaves the render gate closed.
         expect_error(protocol.ErrorCode.BAD_STATE, client.render_trigger, 1, IDENTITY, digest)
         client.reset()

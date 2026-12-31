@@ -14,6 +14,22 @@ from torchsynth_voice.patch_control_model import READY
 
 
 class HostScriptTest(unittest.TestCase):
+    def test_patch_replay_leaves_fresh_slot_available_across_rollover(self):
+        script = io.Script()
+        client = script.reset_model(65532)
+        client.negotiate()
+        client.reset()
+        name = min(script.receiver.names)
+        original = io.protocol.encode_param_word(1)
+
+        io.check_patch_replay(script, client, name, original)
+
+        self.assertEqual(script.receiver.session, READY)
+        fresh = script.mock.active_patch["values"][name]
+        self.assertNotEqual(fresh, original)
+        self.assertEqual(script.receiver.active_bank[script.receiver.slot_of[name]],
+                         int.from_bytes(fresh, "little", signed=True))
+
     def test_gate_written_to_pin_script_tracks_applied_patch(self):
         script = io.Script()
         client = script.reset_model()

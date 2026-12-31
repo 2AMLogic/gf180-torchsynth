@@ -265,6 +265,9 @@ class MockCore:
             and command not in IDEMPOTENT_COMMANDS
             and not sequence_follows(frame.sequence, self._last_sequence)
         ):
+            if self._is_patch_retry(frame):
+                self._touch()
+                return self._success_frame(command, frame.sequence)
             return self._respond(command, frame.sequence, ErrorCode.BAD_SEQUENCE)
 
         handler = {
@@ -382,6 +385,7 @@ class MockCore:
         self._expired_transaction_id = None
         self._transaction = {
             "transaction_id": opened.transaction_id,
+            "first_sequence": frame.sequence,
             "sound_identity": opened.sound_identity,
             "declared_count": opened.declared_name_count,
             "declared": [],
@@ -400,6 +404,23 @@ class MockCore:
 
     def _touch(self):
         self._transaction["last_activity"] = self._clock()
+
+    def _is_patch_retry(self, frame):
+        transaction = self._transaction
+        if transaction is None or frame.command not in (CMD_PATCH_NAME, CMD_PATCH_VALUE):
+            return False
+        first = transaction["first_sequence"]
+        offset = (frame.sequence - first) & 0xffff
+        span = (self._last_sequence - first) & 0xffff
+        if not 0 < offset <= span:
+            return False
+        try:
+            if frame.command == CMD_PATCH_NAME:
+                return decode_patch_name(frame.payload) in transaction["declared"]
+            name, value = decode_patch_value(frame.payload)
+        except FrameError:
+            return False
+        return transaction["staged"].get(name) == value
 
     def _handle_patch_name(self, frame):
         if not self.granted_capabilities & CAP_NAME_KEYED_PATCH_LOAD:

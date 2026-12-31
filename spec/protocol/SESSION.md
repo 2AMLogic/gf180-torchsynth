@@ -75,10 +75,14 @@ Rules:
   nothing.
 - Patch frames are idempotent within an open transaction: a repeated
   `PATCH_NAME` or `PATCH_VALUE` with the same transaction id, name, and bytes
-  is accepted as a no-op rewrite of the same staged slot. A repetition with
-  different bytes for a name already staged is rejected with
-  `ERR_DUPLICATE_NAME` and leaves the staged slot unchanged — a conflicting
-  retry can never mix two versions of a value.
+  is acknowledged as a no-op. A sequence that does not advance the session
+  can only acknowledge an existing declaration or identical staged value,
+  and only if it falls after the open and within the processed sequence
+  range of that transaction, including across rollover. Other stale
+  declarations or values, and stale opens or commits, answer
+  `ERR_BAD_SEQUENCE` and leave the transaction unchanged.
+  A fresh request with different bytes for a name already staged answers
+  `ERR_DUPLICATE_NAME` and leaves the staged slot unchanged.
 - After a transaction ends (commit, abort, timeout, or reset), replay of any
   of its `sequence` values answers `ERR_BAD_SEQUENCE` and applies nothing.
 - `PATCH_COMMIT` is atomic: it applies the staged patch only if every

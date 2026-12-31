@@ -336,8 +336,19 @@ module patch_control #(
     reg [7:0]  e_cmd;
     reg [15:0] e_seq, e_len, e_ptr, e_skip;
     reg [15:0] last_seq;
-    wire [15:0] seq_delta = e_seq - last_seq;
-    wire seq_fresh = seq_delta != 0 && !seq_delta[15];
+    function sequence_follows(input [15:0] seq, previous);
+        reg [15:0] delta;
+        begin
+            delta = seq - previous;
+            sequence_follows = delta != 0 && !delta[15];
+        end
+    endfunction
+    wire seq_fresh = sequence_follows(e_seq, last_seq);
+    // A stale declaration or value can only acknowledge an existing slot
+    // in this transaction. Frames from before the open cannot be retries.
+    wire [15:0] tx_seq_offset = e_seq - tx_seq_first;
+    wire [15:0] tx_seq_span = last_seq - tx_seq_first;
+    wire tx_retry = tx_seq_offset != 0 && tx_seq_offset <= tx_seq_span;
     reg [5:0]  e_phase;
     reg [15:0] e_cnt;
     reg [7:0]  e_err;
@@ -1105,7 +1116,7 @@ module patch_control #(
                         e_state <= E_WALK;
                 end
                 CMD_PATCH_COMMIT: begin
-                    if (session != S_PATCH)
+                    if (session != S_PATCH || !sequence_follows(f_seq, last_seq))
                         e_state <= E_DECIDE;
                     else if (f_len != 16'd34) begin
                         e_err <= ERR_PAYLOAD_LENGTH;
@@ -1763,10 +1774,12 @@ module patch_control #(
 
     task decide_open;
         begin
-            if (session == S_PATCH)
-                enq_rsp_err(e_cmd, e_seq, ERR_TX_ACTIVE);
-            else if (session == S_CLOSED)
+            if (session == S_CLOSED)
                 enq_rsp_err(e_cmd, e_seq, ERR_BAD_STATE);
+            else if (!seq_fresh)
+                enq_rsp_err(e_cmd, e_seq, ERR_BAD_SEQUENCE);
+            else if (session == S_PATCH)
+                enq_rsp_err(e_cmd, e_seq, ERR_TX_ACTIVE);
             else if (session == S_RENDER)
                 // refinement 8 / RENDER-TRIGGER.md ordering rule: render
                 // and patch-transaction frames never interleave.
@@ -1804,7 +1817,12 @@ module patch_control #(
             else if (session != S_PATCH)
                 // ready or rendering: no transaction is open (refinement 8)
                 enq_rsp_err(e_cmd, e_seq, expired_or_bad_seq(e_seq));
-            else begin
+            else if (!seq_fresh) begin
+                if (tx_retry && e_err == 0 && lu_hit && tx_declared_mask[lu_hit_slot])
+                    enq_rsp(e_cmd, e_seq, 8'd0);
+                else
+                    enq_rsp_err(e_cmd, e_seq, ERR_BAD_SEQUENCE);
+            end else begin
                 tx_seq_last <= e_seq;
                 if (e_err == ERR_PAYLOAD_LENGTH)
                     enq_rsp_err(e_cmd, e_seq, ERR_PAYLOAD_LENGTH);
@@ -1828,7 +1846,13 @@ module patch_control #(
             else if (session != S_PATCH)
                 // ready or rendering: no transaction is open (refinement 8)
                 enq_rsp_err(e_cmd, e_seq, expired_or_bad_seq(e_seq));
-            else begin
+            else if (!seq_fresh) begin
+                if (tx_retry && e_err == 0 && e_flen_b == 16'd4 && lu_hit &&
+                    tx_staged_mask[lu_hit_slot] && staged_bank[lu_hit_slot] == v_word)
+                    enq_rsp(e_cmd, e_seq, 8'd0);
+                else
+                    enq_rsp_err(e_cmd, e_seq, ERR_BAD_SEQUENCE);
+            end else begin
                 tx_seq_last <= e_seq;
                 if (e_err == ERR_PAYLOAD_LENGTH)
                     enq_rsp_err(e_cmd, e_seq, ERR_PAYLOAD_LENGTH);
@@ -1857,6 +1881,8 @@ module patch_control #(
             else if (session != S_PATCH)
                 // ready or rendering: no transaction is open (refinement 8)
                 enq_rsp_err(e_cmd, e_seq, expired_or_bad_seq(e_seq));
+            else if (!seq_fresh)
+                enq_rsp_err(e_cmd, e_seq, ERR_BAD_SEQUENCE);
             else if ((e_len != 16'd34) ||
                      ({frame_ram[1], frame_ram[0]} != 16'd32))
                 enq_rsp_err(e_cmd, e_seq, ERR_PAYLOAD_LENGTH);

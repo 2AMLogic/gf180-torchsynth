@@ -600,7 +600,7 @@ class PatchControlModel:
             nl, vl = self._value_lens(payload)
             self._engine_busy = self._walk_value(nl, vl)
         else:  # PATCH_COMMIT
-            if self.session != PATCH:
+            if self.session != PATCH or not sequence_follows(seq, self._last_sequence):
                 self._engine_busy = 1
                 return
             if len(payload) != 34:
@@ -661,8 +661,16 @@ class PatchControlModel:
         if self.session != CLOSED and cmd not in (CMD_HELLO, CMD_RESET):
             if self._last_sequence is None or sequence_follows(seq, self._last_sequence):
                 self._last_sequence = seq
-            elif cmd in (CMD_RENDER_TRIGGER, CMD_NOISE_STREAM):
+            elif cmd in (CMD_PATCH_OPEN, CMD_RENDER_TRIGGER, CMD_NOISE_STREAM) or (
+                self.session == PATCH and cmd == CMD_PATCH_COMMIT
+            ):
                 self._enqueue_error(cmd, seq, ERR_BAD_SEQUENCE)
+                return
+            elif self.session == PATCH and cmd in (CMD_PATCH_NAME, CMD_PATCH_VALUE):
+                if self._is_patch_retry(cmd, seq, payload):
+                    self._enqueue(self._empty_rsp(cmd, seq))
+                else:
+                    self._enqueue_error(cmd, seq, ERR_BAD_SEQUENCE)
                 return
 
         if cmd == CMD_RESET:
@@ -1010,6 +1018,20 @@ class PatchControlModel:
         return payload[0], int.from_bytes(payload[1:5], "little"), data_len
 
     # ---- shared helpers --------------------------------------------------
+    def _is_patch_retry(self, cmd: int, seq: int, payload: bytes) -> bool:
+        offset = (seq - self._tx_seq_first) & 0xffff
+        span = (self._last_sequence - self._tx_seq_first) & 0xffff
+        if not 0 < offset <= span:
+            return False
+        if cmd == CMD_PATCH_NAME:
+            shape_ok, name = self._parse_name(payload)
+            return shape_ok and self.slot_of.get(name) in self._declared
+        shape_ok, name, value = self._parse_value(payload)
+        if not shape_ok or name not in self.slot_of:
+            return False
+        word = int.from_bytes(value, "little", signed=True)
+        return self._staged.get(self.slot_of[name]) == word
+
     @staticmethod
     def _frame_bytes(cmd: int, seq: int, payload: bytes) -> bytes:
         body = (
