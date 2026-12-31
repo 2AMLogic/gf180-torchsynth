@@ -9,6 +9,13 @@ Merged PRs and closed issues from the initial 30-day maintenance window. These e
 
 ## Entries
 
+### 2026-12-30
+
+- **PR #634**: refactor(tb): replace the lane bind_core indirection with direct imports
+- **PR #632**: Share the module lane inventory with RTL qualification
+- **Issue #622** (closed): Remove the testbench lane bind_core indirection
+- **Issue #627** (closed): Share the local test runner lane inventory with RTL qualification
+
 ### 2026-12-29
 
 - **PR #629**: fix(fpga): name the #80 comparison without implying a clean checkout
