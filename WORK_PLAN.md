@@ -3,7 +3,7 @@
 This snapshot records workflow state. Issue closure and Loom labels do not establish technical qualification; consult the committed evidence and capability reports for claim status.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-30T05:00:36Z (snapshot; compare against live labels)_
+_Generated: 2026-12-31T13:47:14Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -44,6 +44,7 @@ _None._
 
 Issues currently being built (`loom:building`).
 
+- **#81**: [Epic #2] Verify FPGA UART control and I2S output in RTL simulation
 - **#298**: [Part of #9] Add explicit contract-wrong-but-perceptually-similar rows (small gain, one-sample delay) asserting identity/property failure
 - **#454**: Measure Spot shards and regenerate the three whole-voice evidence records for PR #275
 
@@ -65,7 +66,7 @@ Issues carrying `loom:curated`.
 
 - **#7**: [Epic #1] Phase plan: observable named Voice traces *(curated)* *(held)*
 - **#55**: [Epic #1] Unseal and run the 32-case blind holdout once *(curated)* *(held)*
-- **#81**: [Epic #2] Integrate FPGA control and audio I/O and capture playback *(curated)*
+- **#81**: [Epic #2] Verify FPGA UART control and I2S output in RTL simulation *(curated)*
 - **#82**: [Epic #2] Run reproducible gf180mcu synthesis and timing feasibility *(curated)*
 - **#263**: [Epic #2] Give the whole-voice vco-pitch-wire-swap control a trace-level kill *(curated)*
 - **#264**: [Epic #2] Fold both one-shot lanes into the #78 aggregate RTL-qualification gate *(curated)* *(held)*
@@ -89,10 +90,8 @@ Issues carrying `loom:curated`.
 - **#58**: [Epic #2] Phase plan: FPGA and gf180mcu feasibility evidence *(architect)* *(held)*
 - **#59**: [Epic #2] Phase plan: generate-audition-repeat-save-vary instrument *(architect)* *(held)*
 - **#67**: [Epic #2] Demonstrate and archive the end-to-end hardware sound explorer *(architect)* *(held)*
-- **#81**: [Epic #2] Integrate FPGA control and audio I/O and capture playback *(architect)*
 - **#83**: [Epic #2] Measure gf180mcu floorplan, place, route, and timing feasibility *(architect)* *(held)*
-- **#622**: Remove the testbench lane bind_core indirection *(hermit)* *(held)*
-- **#627**: Share the local test runner lane inventory with RTL qualification *(hermit)*
+- **#633**: Share the identical stdlib helpers of signal_voice_ops and timing_voice_ops *(hermit)*
 
 ## Epics
 
@@ -107,11 +106,11 @@ Issues carrying `loom:curated`.
 | Very important | 1 |
 | Important | 5 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 2 |
+| In Progress (`loom:building`) | 3 |
 | Held, no other bucket | 11 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
 | Curated | 15 |
-| Architect / Hermit proposals | 12 |
+| Architect / Hermit proposals | 10 |
 | Active epics | 2 |
 <!-- guide:plan-body:end -->
