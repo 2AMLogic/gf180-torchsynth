@@ -15,15 +15,29 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tests"))
+sys.path.insert(0, str(ROOT / "tb"))
 
+import lane_patch  # noqa: E402
 from hw_tools import has_iverilog  # noqa: E402
 
 from torchsynth_voice import golden_vectors as gv  # noqa: E402
 from torchsynth_voice.core_protocol import (  # noqa: E402
+    CMD_HELLO,
+    CMD_PATCH_COMMIT,
+    CMD_PATCH_NAME,
+    CMD_PATCH_OPEN,
+    CMD_PATCH_VALUE,
     ErrorCode,
+    encode_hello,
     encode_param_word,
+    encode_patch_commit,
+    encode_patch_name,
+    encode_patch_open,
+    encode_patch_value,
+    numeric_contract_version_bound,
     patch_hash,
 )
+from torchsynth_voice.core_protocol_mock import MockCore  # noqa: E402
 from torchsynth_voice.patch_control_model import (  # noqa: E402
     PatchControlModel,
     decode_rsp_frames,
@@ -183,6 +197,82 @@ class TestMirrorSemantics(unittest.TestCase):
 
 @unittest.skipUnless(has_iverilog(), "Icarus Verilog is not installed here")
 class TestRtlFlow(unittest.TestCase):
+    @unittest.skipUnless(has_iverilog(), "Icarus Verilog not installed")
+    def test_long_lived_transaction_rtl_and_mock_agree(self):
+        """Time advances: rejected frames restart the timeout, and an
+        immediate value retry survives a full 16-bit sequence lap."""
+        model = lane_patch.patch_build_model()
+        now = [0]
+        mock = MockCore(
+            name_table=model.names,
+            name_table_sha256=model.table_sha256,
+            rx_queue_depth=1,
+            patch_timeout_s=0.002,
+            # 5000 bench cycles are the advertised 2 ms.
+            clock=lambda: now[0] * 0.002 / 5000,
+        )
+        name = model.names[0]
+        word = encode_param_word(0.5)
+        other = encode_param_word(0.25)
+        digest = patch_hash(
+            {name: word},
+            numeric_contract_version=numeric_contract_version_bound(),
+        )
+        schedule, replies = [], []
+
+        def send(command, seq, payload, gap=300):
+            frame = lane_patch.frame(command, seq, payload)
+            schedule.extend(frame)
+            now[0] = len(schedule)
+            replies.append(mock.handle_frame(frame))
+            schedule.extend([None] * gap)
+
+        def open_one(seq, transaction):
+            send(CMD_PATCH_OPEN, seq, encode_patch_open(
+                transaction, b"lap", model.table_sha256, 1))
+
+        send(CMD_HELLO, 0, encode_hello(
+            lane_patch.CORE_PROFILE_ID, lane_patch.SOURCE_VERSION,
+            numeric_contract_version_bound(), 3))
+        # One full lap, then an immediate identical retry of the value.
+        open_one(1, b"lap")
+        send(CMD_PATCH_NAME, 30001, encode_patch_name(name))
+        send(CMD_PATCH_NAME, 60001, encode_patch_name(name))
+        send(CMD_PATCH_VALUE, 1, encode_patch_value(name, word))
+        send(CMD_PATCH_VALUE, 1, encode_patch_value(name, word))
+        send(CMD_PATCH_COMMIT, 2, encode_patch_commit(digest))
+        # A retired value stays rejected in the next transaction.
+        open_one(3, b"next")
+        send(CMD_PATCH_NAME, 4, encode_patch_name(name))
+        send(CMD_PATCH_VALUE, 1, encode_patch_value(name, word))
+        # A rejected conflict restarts the timeout: 1.2 ms + 1.2 ms.
+        send(CMD_PATCH_VALUE, 5, encode_patch_value(name, other), gap=3000)
+        send(CMD_PATCH_VALUE, 5, encode_patch_value(name, word), gap=3000)
+        send(CMD_PATCH_COMMIT, 6, encode_patch_commit(patch_hash(
+            {name: other},
+            numeric_contract_version=numeric_contract_version_bound())))
+
+        mirrored, mirror_obs = model.run(schedule)
+        with tempfile.TemporaryDirectory(prefix="tb-patch-lap-") as tmp:
+            stim = Path(tmp) / "stimulus.txt"
+            lane_patch.write_schedule(stim, schedule)
+            rsp, obs = lane_patch.patch_simulate(
+                Path(tmp), "iverilog", stim,
+                ROOT / "tb" / "sv" / "patch_control.sv")
+
+        frames = decode_rsp_frames(bytes(rsp))
+        errors = [f[3][0] if f[0] == 3 else None for f in frames]
+        self.assertEqual(errors, [
+            None, None, None, None, None, None, None, None, None,
+            ErrorCode.BAD_SEQUENCE, None, ErrorCode.BAD_SEQUENCE, None])
+        self.assertEqual(rsp, list(mirrored))
+        self.assertEqual(bytes(rsp), b"".join(replies))
+        self.assertEqual(obs["bank"], lane_patch.obs_from_mirror(mirror_obs)["bank"])
+        slot = model.names.index(name)
+        self.assertEqual(obs["bank"][slot],
+                         int.from_bytes(other, "little", signed=True))
+        self.assertEqual(mock.active_patch["values"], {name: other})
+
     def test_full_patch_tb_flow(self):
         with tempfile.TemporaryDirectory(prefix="tb-patch-test-") as tmp:
             result = subprocess.run(

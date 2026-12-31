@@ -1,0 +1,410 @@
+{
+  "scope": "PDK-free source RTL simulation",
+  "command": "python3 tb/run_fpgaio.py --workdir out/fpgaio --record fpga/reports/uart-i2s-simulation.json",
+  "git_head": "77b6277ac5586096ae10ffcbb7df1dd4435d2e7f",
+  "git_tree_dirty": false,
+  "tools": {
+    "verilator": "Verilator 5.050 2026-07-01 rev vUNKNOWN-built20261122",
+    "cxx": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "iverilog": "Icarus Verilog version 13.0 (stable) (v13_0)",
+    "vvp": "Icarus Verilog runtime version 13.0 (stable) (v13_0)",
+    "python": "3.12.3"
+  },
+  "source_sha256": {
+    "tb/fpgaio.vlt": "ed71536cee940dee5b71d21896a51d7aeec7a811769a48d527eed1eaa9f0c994",
+    "tb/sv/gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
+    "tb/sv/adsr_engine.sv": "d3d1dc8404cd0ed3949372814b49dd6d721e96cfc64b890448c42c4ec0a054c2",
+    "tb/sv/lfo_vca_engine.sv": "fdd347eba0150822bd485444e1209a686df6c9741a664c06fcc7357392ae7021",
+    "tb/sv/mod_matrix_engine.sv": "de2f162e548804c7e236d3ec8ae4e944e8bc62f8ff4588cf2588ad7be741a7c9",
+    "tb/sv/upsample_engine.sv": "0224a1283eaac23a2435c7b29b46d6f19256356d36ecf6086cf50c62488ac679",
+    "tb/sv/quarter_wave_lut.sv": "ce933d1ba7f7d54342f9442054897e5023ccd4ff481358195d9b3f1499bea8a4",
+    "tb/sv/sine_vco_engine.sv": "a8eaa792a678b56b96a4cab03728ddd1da4c2333d191ad0dbedf93657ca9ffbd",
+    "tb/sv/square_saw_vco_engine.sv": "5f2b8d4eaa1b385abddea47c84698b05fdf92a351c2de60ac05a3b47b3e446e3",
+    "tb/sv/noise_stream_dut.sv": "a20da409081056c60b892cfb7d1fddc3a13d89f5ac921ad67c936f97bc919c4d",
+    "tb/sv/audio_mix_engine.sv": "9c2b043880a164ff2f3f42158dcca66d691bf240944a8c17a78346467440dc60",
+    "tb/sv/normalization_replay_engine.sv": "eba4d47a0bab5886319e0f7f3f9f12e613d5ad9acfdd8c42810c1b78587a57f1",
+    "tb/sv/one_shot_voice_top.sv": "cba7aa50592dd8ce7215471744528a782add4b4579f225ed81bec606b30b1e95",
+    "tb/sv/patch_control.sv": "32b2b53a35f5a8842006661a0c615c07f19ad6ceaa8c185aca136729cc8943e8",
+    "fpga/rtl/uart_8n1.sv": "a7cb3dda12697dd6a8ed1bfd39d53c4b44e26ae9d1905daa4a3c65cf43ca5a7d",
+    "fpga/rtl/i2s_clip_tx.sv": "047638b17f050f75c580fbf260f30bce6e9724fe9d8680f26fe93ea94e966677",
+    "fpga/rtl/uart_voice_i2s.sv": "afc11b5fedbdc526fe93c9b91255832f169cbbfbcf3f15de6740a31298a2f8fc",
+    "tb/sv/i2s_slot_monitor.sv": "1c6af7a077ff11cce687268c72ffd6331ed3b66452586cb84a465d05c097a627",
+    "tb/sv/tb_fpgaio.sv": "f959e554a9b223199b48ed894da2fadb029bc6ea4f990834b5498911c423fbbb",
+    "tb/sv/tb_i2s_clip.sv": "cadda45e1db22283fbf2d44f227f288a284b01085fd7e1ecbd1a6dcee6304491",
+    "tb/sv/gf180_patch_table.svh": "814edf5244763a87beb678b7bef3eda453a58412f724461cca3f86a1f7d6ab5c",
+    "tb/run_fpgaio.py": "defeb8eede645ecc8e605ce8ea27a0bc4bc1c7fbe2569cb1cc80442edca3311c",
+    "tb/run_voice.py": "f9f5ac9ad23781a40355f741cad58f373a5e3f74b9fd00e431c9e7c795cef943",
+    "tb/lane_patch.py": "c956ea8f71baf88ab994278501eeb78433e78ef96df73bcff9a2842cabe1bb46",
+    "spec/reference/parameter-inventory-v1.json": "b360bbab2860e672a6d709296c4d88a900861fbaa30b2099d4dbd39f3399a3e6",
+    "spec/reference/fixedpoint-choices-v1.json": "f8ca537de81e62eae2e8504468d81e5000e7e55cdd889e34c352bcb2d6a4248d",
+    "spec/reference/directed-voice-v1.json": "f1c3e36eb464561faa32d190e6317e06a62f0f7b409d17b7f97f56120c569d6c",
+    "sim/reference/fixed-voice-golden-v1.json": "e257103d7a8230b958bb084c11e0c73de8c0261a5e5601257a4e4bedd2036b07",
+    "src/torchsynth_voice/fixed_voice.py": "e3ce00fd93a61939e8d2741a2a8be311c774b95cce45ddbba2e62a81bfb79052",
+    "src/torchsynth_voice/core_protocol.py": "4f8179c30bd33cd3e18a4423f2a5f32ea62f169fc031f82e9ad89ac17a2e930c",
+    "src/torchsynth_voice/core_protocol_mock.py": "50743cdf1789388fcbe909df69b664326fd0b6b795a8013efd636d7827dd3c71",
+    "src/torchsynth_voice/patch_control_model.py": "2eb357e452844d98bfb4dc826f65fbda1e6294414b3d1570b34c7ac1d2c0a8b3",
+    "src/torchsynth_voice/protocol_client.py": "456d8c8d1b752af7418a797895a6b3bc8a8a5ddf1372c50c97e50676c62fb9a6"
+  },
+  "sentinel": {
+    "case": "voice:binding-distinct",
+    "derivative": "voice:binding-distinct/q10.21/slot0",
+    "sample_rate_hz": 44100,
+    "signed_q2_21_words": 176400,
+    "c8_bytes_per_pass": 705600,
+    "patch_entries": 78,
+    "sound_index": 0,
+    "patch_hash": "50de034f30f5bd105ec9885d7246893150883ec2c88ae8be5d6468fbdd41acb3",
+    "host_inputs": [
+      "C8 bytes via admitted UART frames",
+      "ADSR powers and Q2.60 epsilon",
+      "LFO shape weights",
+      "initial turns for LFOs and VCOs",
+      "both exp2 frequency streams",
+      "VCO2 partials constant and tanh square/left streams"
+    ],
+    "fixture_sha256": {
+      "audio.hex": "4fb7c4eba4b434d3f88d0891050413278a63116ceb67dcfaec74726289f5e94b",
+      "audio_lut.hex": "8818e98fbfcbdb1e179bfabce25bcaab010efade4292abc4fdd6c952aecd25a5",
+      "bank.hex": "f7c793cb51e8dffd7a8fb2c3ac63f99572e9e92b7f854ead50898648eb59f3d9",
+      "ctl.hex": "1d7890af0cae33f486ae84bf54818a80b6d67e3e976a18174495bed6b1feb25e",
+      "ctl_lut.hex": "c4e8d2b852309dca659c724096ce383c8b9a5a752d0ff12e8f8cfcd26d7a6f7a",
+      "expected.s24le": "01701b963db8585c1e9dd6d8437e8e14843fca11b1d4fd4fb8db72f0131334bb",
+      "noise.bin": "dbc4c21b9d0198e539032073b95dbbf6fec17721ae09c67517d963fdff3eb6d2",
+      "static.hex": "f302b73d0241eb6a392b4830bb7398cd9abec053e8814e905e5386ab3bfcdb0b"
+    }
+  },
+  "cases": {
+    "i2s-pattern-underrun": {
+      "result": "pass",
+      "frames": 3,
+      "underrun_after_frames": 1,
+      "underrun_clip_complete": false,
+      "capture_sha256": "69e905c9e5d9ba78091fffe37e40c437f1a30e321195205afe90daadf4c77401",
+      "runtime_seconds": 1.368
+    },
+    "binding-mismatch": {
+      "result": "pass",
+      "uart_response_bytes": 16721,
+      "events": [
+        {
+          "event": "PATCH_UNCHANGED",
+          "render_number": 0,
+          "pass2_triggers": 0,
+          "bind_rejects": 0,
+          "pass_bytes": 0,
+          "core_words": 0,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 38655060
+        },
+        {
+          "event": "STALE_OFFSET",
+          "render_number": 1,
+          "pass2_triggers": 0,
+          "bind_rejects": 1,
+          "pass_bytes": 17,
+          "core_words": 0,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 45316430
+        },
+        {
+          "event": "STALE_CHUNK",
+          "render_number": 2,
+          "pass2_triggers": 0,
+          "bind_rejects": 1,
+          "pass_bytes": 0,
+          "core_words": 0,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 45374070
+        },
+        {
+          "event": "COLLIDED",
+          "render_number": 2,
+          "pass2_triggers": 0,
+          "bind_rejects": 1,
+          "pass_bytes": 351,
+          "core_words": 0,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 45534790
+        },
+        {
+          "event": "peak",
+          "render_number": 2,
+          "pass2_triggers": 0,
+          "bind_rejects": 1,
+          "pass_bytes": 705600,
+          "core_words": 0,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 343038345
+        },
+        {
+          "event": "REJECTED",
+          "render_number": 2,
+          "pass2_triggers": 0,
+          "bind_rejects": 2,
+          "pass_bytes": 705600,
+          "core_words": 0,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 343100930
+        },
+        {
+          "event": "PATCH_UNCHANGED",
+          "render_number": 2,
+          "pass2_triggers": 0,
+          "bind_rejects": 2,
+          "pass_bytes": 705600,
+          "core_words": 0,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 346208340
+        },
+        {
+          "event": "PATCH_UNCHANGED",
+          "render_number": 2,
+          "pass2_triggers": 0,
+          "bind_rejects": 2,
+          "pass_bytes": 705600,
+          "core_words": 0,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 349439900
+        },
+        {
+          "event": "END",
+          "render_number": 2,
+          "pass2_triggers": 0,
+          "bind_rejects": 2,
+          "pass_bytes": 705600,
+          "core_words": 0,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 349516080
+        }
+      ],
+      "sha256": {
+        "commands.txt": "96d2a67a7814f277a309f400a8f5810ec317e161d7c4cf7afca30f86dcb751a3",
+        "core1.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "core2.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "left1.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "left2.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "right1.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "right2.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status.txt": "7a97d1675d97582dcbbc610265ca1d03f8bb0ba1045c7f73d32c76cc1aa9f422",
+        "uart_capture.bin": "74b51e58f8937d8daf40892729f18548ee3eecd8a0bad884a6bd46f372001149",
+        "uart_expected.bin": "74b51e58f8937d8daf40892729f18548ee3eecd8a0bad884a6bd46f372001149",
+        "uart_in.bin": "174000b44de17838ae53ac2bcd41e83ad3daf682b8a12c26bcc4410fba4af5ca"
+      },
+      "runtime_seconds": 152.247
+    },
+    "reset-repeat": {
+      "result": "pass",
+      "uart_response_bytes": 58902,
+      "events": [
+        {
+          "event": "peak",
+          "render_number": 1,
+          "pass2_triggers": 0,
+          "bind_rejects": 0,
+          "pass_bytes": 705600,
+          "core_words": 0,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 300839935
+        },
+        {
+          "event": "replay",
+          "render_number": 1,
+          "pass2_triggers": 1,
+          "bind_rejects": 0,
+          "pass_bytes": 705600,
+          "core_words": 176399,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 598426135
+        },
+        {
+          "event": "STALL",
+          "render_number": 1,
+          "pass2_triggers": 1,
+          "bind_rejects": 0,
+          "pass_bytes": 705600,
+          "core_words": 176400,
+          "left_words": 13,
+          "right_words": 13,
+          "sim_time_ns": 598448670
+        },
+        {
+          "event": "DISCARDED",
+          "render_number": 1,
+          "pass2_triggers": 1,
+          "bind_rejects": 0,
+          "pass_bytes": 705600,
+          "core_words": 176400,
+          "left_words": 13,
+          "right_words": 13,
+          "sim_time_ns": 598515740
+        },
+        {
+          "event": "peak",
+          "render_number": 2,
+          "pass2_triggers": 1,
+          "bind_rejects": 0,
+          "pass_bytes": 705600,
+          "core_words": 0,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 899271945
+        },
+        {
+          "event": "PARTIAL",
+          "render_number": 2,
+          "pass2_triggers": 2,
+          "bind_rejects": 0,
+          "pass_bytes": 1017,
+          "core_words": 254,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 899743880
+        },
+        {
+          "event": "RESET_PARTIAL",
+          "render_number": 2,
+          "pass2_triggers": 2,
+          "bind_rejects": 0,
+          "pass_bytes": 1017,
+          "core_words": 254,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 900172000
+        },
+        {
+          "event": "peak",
+          "render_number": 3,
+          "pass2_triggers": 2,
+          "bind_rejects": 0,
+          "pass_bytes": 705600,
+          "core_words": 0,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 1200937225
+        },
+        {
+          "event": "replay",
+          "render_number": 3,
+          "pass2_triggers": 3,
+          "bind_rejects": 0,
+          "pass_bytes": 705600,
+          "core_words": 176399,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 1498523425
+        },
+        {
+          "event": "COMPLETE",
+          "render_number": 3,
+          "pass2_triggers": 3,
+          "bind_rejects": 0,
+          "pass_bytes": 705600,
+          "core_words": 176400,
+          "left_words": 176400,
+          "right_words": 176400,
+          "sim_time_ns": 1667867440
+        },
+        {
+          "event": "peak",
+          "render_number": 4,
+          "pass2_triggers": 3,
+          "bind_rejects": 0,
+          "pass_bytes": 705600,
+          "core_words": 0,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 1965449105
+        },
+        {
+          "event": "replay",
+          "render_number": 4,
+          "pass2_triggers": 4,
+          "bind_rejects": 0,
+          "pass_bytes": 705600,
+          "core_words": 176399,
+          "left_words": 0,
+          "right_words": 0,
+          "sim_time_ns": 2263035305
+        },
+        {
+          "event": "COMPLETE",
+          "render_number": 4,
+          "pass2_triggers": 4,
+          "bind_rejects": 0,
+          "pass_bytes": 705600,
+          "core_words": 176400,
+          "left_words": 176400,
+          "right_words": 176400,
+          "sim_time_ns": 2432379320
+        },
+        {
+          "event": "END",
+          "render_number": 4,
+          "pass2_triggers": 4,
+          "bind_rejects": 0,
+          "pass_bytes": 705600,
+          "core_words": 176400,
+          "left_words": 176400,
+          "right_words": 176400,
+          "sim_time_ns": 2432379320
+        }
+      ],
+      "capture_faults": {
+        "missing_core_word": {
+          "result": "detected",
+          "word_index": 1,
+          "comparison": "missing_core_word: 529197 bytes, expected 529200"
+        },
+        "duplicate_i2s_word": {
+          "result": "detected",
+          "word_index": 1,
+          "comparison": "duplicate_i2s_word: 529203 bytes, expected 529200"
+        },
+        "stale_i2s_word_same_count": {
+          "result": "detected",
+          "word_index": 1,
+          "comparison": "stale_i2s_word_same_count: sample 1 is 0, expected 501"
+        }
+      },
+      "sha256": {
+        "commands.txt": "c6a0d324cfc265d88ae9202bf42ec9d5ee407be151b05f26d6da7bf3c3fee548",
+        "core1.s24le": "01701b963db8585c1e9dd6d8437e8e14843fca11b1d4fd4fb8db72f0131334bb",
+        "core2.s24le": "e3752df0e680ce3a1dba67751d9abbe0e0cefc838f46f4bf612040b401c621c7",
+        "core3.s24le": "01701b963db8585c1e9dd6d8437e8e14843fca11b1d4fd4fb8db72f0131334bb",
+        "core4.s24le": "01701b963db8585c1e9dd6d8437e8e14843fca11b1d4fd4fb8db72f0131334bb",
+        "left1.s24le": "8577fd661bebce1a8a91b5fcc0608e40a99a95b0200675c47c2b675d540955b6",
+        "left2.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "left3.s24le": "01701b963db8585c1e9dd6d8437e8e14843fca11b1d4fd4fb8db72f0131334bb",
+        "left4.s24le": "01701b963db8585c1e9dd6d8437e8e14843fca11b1d4fd4fb8db72f0131334bb",
+        "right1.s24le": "94c11ed3c3c73016adb92416352678e169cbe47bb48bc27e5e9d466115b06252",
+        "right2.s24le": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "right3.s24le": "a7dd386052b0a3b0245d01a8654e27597601a7fd82556f31b1a5d8f455feff2b",
+        "right4.s24le": "a7dd386052b0a3b0245d01a8654e27597601a7fd82556f31b1a5d8f455feff2b",
+        "status.txt": "fd673020470658a74a52d8ec340effbc951c1d0b96b7408197ba5ead80ee42d6",
+        "uart_capture.bin": "c6762339df387da46f213da47cde1db2aaa80a21e64ad01d5a8ee0566cf1ae04",
+        "uart_expected.bin": "c6762339df387da46f213da47cde1db2aaa80a21e64ad01d5a8ee0566cf1ae04",
+        "uart_in.bin": "6bb0782e257c32cbdb10894726c0199d59bce9a3611123842a12c37ba51f5686"
+      },
+      "runtime_seconds": 748.133
+    }
+  },
+  "runtime_seconds": 823.966,
+  "not_run": [
+    "FPGA synthesis and netlist simulation of this wrapper",
+    "board playback",
+    "analog capture",
+    "gf180mcu implementation",
+    "sound fidelity"
+  ]
+}

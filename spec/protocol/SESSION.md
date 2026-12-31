@@ -31,7 +31,10 @@ Rules:
 - The core processes commands in arrival order. There is one command stream;
   no out-of-order or parallel execution is defined in this subset.
 - The host must send `sequence` values strictly increasing within a session,
-  wrapping modulo 65536.
+  wrapping modulo 65536. For serial-number comparison, a forward step has
+  a modulo-65536 difference of 1 through 32767. A host incrementing by one
+  therefore advances normally from 65535 to 0. A stale render trigger or
+  noise chunk answers `ERR_BAD_SEQUENCE` without affecting the open clip.
 - Patch transaction frames of one transaction must not interleave with frames
   of another; a second `PATCH_OPEN` while a transaction is open is rejected
   with `ERR_PATCH_TX_ACTIVE` and changes nothing.
@@ -52,12 +55,14 @@ Rules:
 - Host side: the host owns a per-command retransmission timeout. A retry
   re-sends the identical frame with the identical `sequence`; the
   idempotency rules make this safe.
-- Core side: an open patch transaction that receives no transaction frame for
-  `patch_timeout_ms` (from `READY`) expires: all staged state is discarded
-  and the core returns to `ready`. The expiry is recorded as `ERR_TX_TIMEOUT`
-  in the response to the next non-transaction command's error field only if
-  the host attempts to continue the expired transaction; expiry itself is
-  silent.
+- Core side: measure inactivity from the final CRC byte of each admitted,
+  CRC-valid patch command, starting with `PATCH_OPEN`. Before the deadline
+  even a subsequently rejected patch command restarts the interval. At or
+  after `patch_timeout_ms` the transaction expires **before** the arriving
+  command is processed. Expiry silently discards staged state and returns
+  the core to `ready`. Attempts to continue that transaction receive
+  `ERR_TX_TIMEOUT`, including a commit at the next sequence number.
+  A fresh open with a new transaction id starts a new interval.
 - A timeout must never leave partial patch state behind. Repeat and retry
   therefore cannot reuse stale state: a transaction resumed after expiry
   requires a fresh `PATCH_OPEN` with a fresh transaction id and full re-send
@@ -69,15 +74,25 @@ Rules:
   each idempotent class (`HELLO`, `RESET`, `PATCH_ABORT`) keyed by
   `sequence`. A re-received frame with an already-answered idempotent
   `sequence` and identical bytes replays the cached response and applies
-  nothing.
+  nothing. The next processed command of that class replaces its entry,
+  including an error response. An identical abort retry in `ready` can
+  therefore recover a lost ACK. After a different abort has been answered,
+  a forward sequence that wraps to the old number identifies a new abort.
 - Patch frames are idempotent within an open transaction: a repeated
   `PATCH_NAME` or `PATCH_VALUE` with the same transaction id, name, and bytes
-  is accepted as a no-op rewrite of the same staged slot. A repetition with
-  different bytes for a name already staged is rejected with
-  `ERR_DUPLICATE_NAME` and leaves the staged slot unchanged — a conflicting
-  retry can never mix two versions of a value.
-- After a transaction ends (commit, abort, timeout, or reset), replay of any
-  of its `sequence` values answers `ERR_BAD_SEQUENCE` and applies nothing.
+  is acknowledged as a no-op. A sequence that does not advance the session
+  can only acknowledge an existing declaration or identical staged value,
+  and only if it falls after the open and within the processed sequence
+  range of that transaction, including across rollover and after the
+  transaction has advanced more than one full lap. Other stale
+  declarations or values, and stale opens or commits, answer
+  `ERR_BAD_SEQUENCE` and leave the transaction unchanged.
+  A fresh request with different bytes for a name already staged answers
+  `ERR_DUPLICATE_NAME` and leaves the staged slot unchanged.
+- After a transaction ends, its staged values cannot be replayed. A
+  continuation after expiry receives `ERR_TX_TIMEOUT`, and idempotent
+  commands follow the response-cache rule above. Other retired patch
+  frames receive `ERR_BAD_SEQUENCE`.
 - `PATCH_COMMIT` is atomic: it applies the staged patch only if every
   declared name is staged and the computed patch hash matches the declared
   hash ([PATCH-LOAD.md](PATCH-LOAD.md)). Otherwise nothing is applied. A
@@ -104,10 +119,10 @@ one-byte error code as the entire payload.
 | `0x05` | `ERR_BUSY` | command queue full | host re-sends identical frame later |
 | `0x06` | `ERR_BAD_STATE` | command not allowed in the current state | host follows the lifecycle table; core state unchanged |
 | `0x07` | `ERR_PATCH_TX_ACTIVE` | `PATCH_OPEN` while a transaction is open | host aborts or resets first |
-| `0x08` | `ERR_PATCH_INCOMPLETE` | commit with names declared but not staged | host completes or aborts the transaction |
+| `0x08` | `ERR_PATCH_INCOMPLETE` | commit with a distinct name count different from `PATCH_OPEN` or with an unstaged name | transaction discarded; host may open a fresh transaction |
 | `0x09` | `ERR_PATCH_HASH_MISMATCH` | computed patch hash differs from declared | transaction discarded; host may open a fresh transaction |
 | `0x0A` | `ERR_UNKNOWN_NAME` | name not present in the negotiated name table | host corrects the name; staged state unchanged |
-| `0x0B` | `ERR_DUPLICATE_NAME` | name staged twice with conflicting bytes, or duplicate in the declaration | host re-sends the intended single value |
+| `0x0B` | `ERR_DUPLICATE_NAME` | name staged twice with conflicting bytes | host re-sends the intended single value |
 | `0x0C` | `ERR_TX_TIMEOUT` | attempt to continue an expired transaction | fresh `PATCH_OPEN` required |
 | `0x0D` | `ERR_PAYLOAD_LENGTH` | payload not the shape the command defines | host corrects the frame; core state unchanged |
 | `0x0E` | `ERR_RENDER_BINDING` | render trigger's sound identity or declared noise-stream digest differs from the binding ([RENDER-TRIGGER.md](RENDER-TRIGGER.md)) | open clip discarded entire; host re-triggers from pass 1 |

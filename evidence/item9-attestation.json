@@ -3,15 +3,22 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 9,
-  "summary": "T1 item 9 (Testbenches shipped): 30/30 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 9 (Testbenches shipped): 35/35 attestation checks passed (klt signoff --attest)",
   "source": "evidence/item9-inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 30,
-    "passed_count": 30,
+    "check_count": 35,
+    "passed_count": 35,
     "checks": [
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/fpgaio.vlt",
+        "passed": true,
+        "content_hash": "sha256:ed71536cee940dee5b71d21896a51d7aeec7a811769a48d527eed1eaa9f0c994"
+      },
       {
         "check": "present",
         "role": "testbench",
@@ -59,7 +66,7 @@
         "role": "testbench",
         "path": "tb/lane_patch.py",
         "passed": true,
-        "content_hash": "sha256:953cf14781e2544eeb4110bcfbca92426ff7950e9cc2b8f344b7152b315b7cc7"
+        "content_hash": "sha256:c956ea8f71baf88ab994278501eeb78433e78ef96df73bcff9a2842cabe1bb46"
       },
       {
         "check": "present",
@@ -74,6 +81,13 @@
         "path": "tb/lane_vco2.py",
         "passed": true,
         "content_hash": "sha256:ab875210db7c804feb08e987dc05da69b339fbb99ad8355af85576200326727a"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/run_fpgaio.py",
+        "passed": true,
+        "content_hash": "sha256:defeb8eede645ecc8e605ce8ea27a0bc4bc1c7fbe2569cb1cc80442edca3311c"
       },
       {
         "check": "present",
@@ -99,6 +113,13 @@
       {
         "check": "present",
         "role": "testbench",
+        "path": "tb/sv/i2s_slot_monitor.sv",
+        "passed": true,
+        "content_hash": "sha256:1c6af7a077ff11cce687268c72ffd6331ed3b66452586cb84a465d05c097a627"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
         "path": "tb/sv/tb_adsr_engine.sv",
         "passed": true,
         "content_hash": "sha256:ea62bf0ecaef2f0be6e7bae698741c9bcad531e3a77c650c5dddd71004ec3552"
@@ -109,6 +130,20 @@
         "path": "tb/sv/tb_audio_mix_engine.sv",
         "passed": true,
         "content_hash": "sha256:648565720d3f45f60616e8a38e77bc57ffed09f662b30d98dddee271ceb0654b"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_fpgaio.sv",
+        "passed": true,
+        "content_hash": "sha256:f959e554a9b223199b48ed894da2fadb029bc6ea4f990834b5498911c423fbbb"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "tb/sv/tb_i2s_clip.sv",
+        "passed": true,
+        "content_hash": "sha256:cadda45e1db22283fbf2d44f227f288a284b01085fd7e1ecbd1a6dcee6304491"
       },
       {
         "check": "present",
@@ -164,7 +199,7 @@
         "role": "testbench",
         "path": "tb/sv/tb_patch_control.sv",
         "passed": true,
-        "content_hash": "sha256:7c90a993a627f60810d43d5292c171272b0fc32dc9049279f6f41ffab0453b4c"
+        "content_hash": "sha256:057e40957971337f1041456daa84c54226165ef3f0b696fcc5607c510fa85ade"
       },
       {
         "check": "present",
@@ -243,7 +278,7 @@
         "path": "evidence/item9-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:b6f9e1541ad276b8dd9f554dee3c2dd5291352a97fac2186e6244d89f4b3d0b8"
+      "content_hash": "sha256:ed667e8157c49efdf1aa5d40221f7d00635c4a62ecf0094639d71177bc6ecaed"
     }
   }
 }

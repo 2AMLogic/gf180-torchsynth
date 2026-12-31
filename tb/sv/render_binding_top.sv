@@ -106,6 +106,7 @@ module render_binding_top #(
         .sound_identity    (sound_identity_unused),
         .probe_slot        (7'd0),
         .probe_value       (probe_value_unused),
+        .render_start_pass(), .noise_valid(), .noise_data(), .noise_ready(1'b0),
         .idle_out          (idle_out_unused)
     );
 

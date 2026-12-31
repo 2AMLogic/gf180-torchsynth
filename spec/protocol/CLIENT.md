@@ -83,9 +83,9 @@ constructor arguments; no transport is implicitly configured.
 - **Session state**: the client enforces the SESSION.md lifecycle table
   locally and fails loudly on violations (`patch` frames require
   `patch_open`, `PATCH_OPEN` requires `ready`, `RESET` requires a live
-  session). `ERR_PATCH_HASH_MISMATCH` and `ERR_TX_TIMEOUT` are tracked as
-  transaction-ending: the client returns to `ready` and never reuses the
-  staged state.
+  session). `ERR_PATCH_INCOMPLETE`, `ERR_PATCH_HASH_MISMATCH` and
+  `ERR_TX_TIMEOUT` are tracked as transaction-ending: the client returns to
+  `ready` and never reuses the staged state.
 - **Transactions**: `commit_patch` computes the bound, domain-separated patch
   hash ([PATCH-LOAD.md](PATCH-LOAD.md)) from the exact staged words and the
   negotiated `numeric_contract_version`; the host re-sends whole transactions
