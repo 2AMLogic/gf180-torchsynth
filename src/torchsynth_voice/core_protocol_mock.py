@@ -282,7 +282,7 @@ class MockCore:
 
         if command in IDEMPOTENT_COMMANDS:
             self._replay_cache[key] = (frame_bytes, response)
-        if self.state is not SessionState.CLOSED and (
+        if command != CMD_HELLO and (
             self._last_sequence is None or sequence_follows(frame.sequence, self._last_sequence)
         ):
             self._last_sequence = frame.sequence

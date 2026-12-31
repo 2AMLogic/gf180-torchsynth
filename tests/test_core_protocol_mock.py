@@ -447,6 +447,13 @@ class SessionSemanticsTests(HarnessTestCase):
         core.handle_frame(encode_frame(KIND_COMMAND, CMD_RESET, 1000))
         self.assertFalse(core.render_enabled)
 
+    def test_rejected_hello_preserves_session_sequence(self):
+        core, _ = self.make_core()
+        self.negotiate(core, sequence=1)
+        malformed = encode_frame(KIND_COMMAND, CMD_HELLO, 1000, b"")
+        self.expect_error(core.handle_frame(malformed), ErrorCode.PAYLOAD_LENGTH)
+        self.assertEqual(self.open_patch(core, 2), self.success(CMD_PATCH_OPEN, 2))
+
     def test_reset_allows_the_retired_id_and_its_retry_preserves_the_new_transaction(self):
         core, _ = self.make_core()
         self.negotiate(core, sequence=65532)
