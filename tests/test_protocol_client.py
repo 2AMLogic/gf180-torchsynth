@@ -502,6 +502,26 @@ class FramingAndRetryTests(unittest.TestCase, ClientHarness):
             },
         )
 
+    def test_repeated_or_excess_declaration_keeps_the_transaction_abortable(self):
+        core, _, client = self.make()
+        client.negotiate()
+        client.open_patch(b"tx-r", b"id", 1)
+        client.declare_name("keyboard.midi_f0")
+        client.declare_name("keyboard.midi_f0")
+        with self.assertRaises(ProtocolError) as caught:
+            client.declare_name("lfo_1.rate")
+        self.assertIs(caught.exception.code, ErrorCode.PATCH_INCOMPLETE)
+        self.assertEqual((client.state, client.transaction_id), ("patch_open", b"tx-r"))
+        client.abort_patch()
+        client.open_patch(b"tx-r2", b"id", 1)
+        client.declare_name("keyboard.midi_f0")
+        with self.assertRaises(ProtocolError) as caught:
+            client.commit_patch({"keyboard.midi_f0": bytes(4)})
+        self.assertIs(caught.exception.code, ErrorCode.PATCH_INCOMPLETE)
+        self.assertEqual((client.state, client.transaction_id), ("ready", None))
+        client.open_patch(b"tx-r3", b"id", 1)
+        self.assertEqual(core.state.value, "patch_open")
+
     def test_expired_transaction_continuation_drops_client_stale_state(self):
         class _Clock:
             now = 0.0

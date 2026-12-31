@@ -96,6 +96,7 @@ class MockCore:
         clock=time.monotonic,
         audio_source=None,
         noise_stream_bytes: int = NOISE_STREAM_CLIP_BYTES,
+        require_full_patch: bool = False,
     ):
         self._name_table = frozenset(name_table)
         self._name_table_sha256 = bytes(name_table_sha256)
@@ -127,6 +128,10 @@ class MockCore:
         self.state = SessionState.CLOSED
         self.granted_capabilities = 0
         self.active_patch = None
+        # With ``require_full_patch`` the render gate follows the RTL: a
+        # full-table commit opens it; HELLO, RESET and fatal close it.
+        self._require_full_patch = require_full_patch
+        self.render_enabled = False
         self._audio_source = None
         if audio_source is not None:
             self.set_audio_source(audio_source)
@@ -290,6 +295,7 @@ class MockCore:
         self._transaction = None
         self._finished_transaction_id = None
         self._expired_transaction_id = None
+        self.render_enabled = False
         self.granted_capabilities = 0
         self._discard_render("fatal")
 
@@ -324,6 +330,7 @@ class MockCore:
             )
 
         self._retire_transaction()
+        self.render_enabled = False
         self._discard_render("hello")
         self._replay_cache.clear()
         self._last_sequence = frame.sequence
@@ -346,6 +353,7 @@ class MockCore:
         if not self.granted_capabilities & CAP_RESET:
             return self._respond(frame.command, frame.sequence, ErrorCode.UNSUPPORTED_COMMAND)
         self._retire_transaction()
+        self.render_enabled = False
         self._discard_render("reset")
         self.state = SessionState.READY
         return self._success_frame(frame.command, frame.sequence)
@@ -399,12 +407,14 @@ class MockCore:
         except FrameError:
             return self._respond(frame.command, frame.sequence, ErrorCode.PAYLOAD_LENGTH)
         transaction = self._transaction
+        if name in transaction["declared"]:
+            # SESSION.md idempotency: a repeated declaration is a no-op.
+            self._touch()
+            return self._success_frame(frame.command, frame.sequence)
         if len(transaction["declared"]) >= transaction["declared_count"]:
             return self._respond(frame.command, frame.sequence, ErrorCode.PATCH_INCOMPLETE)
         if name not in self._name_table:
             return self._respond(frame.command, frame.sequence, ErrorCode.UNKNOWN_NAME)
-        if name in transaction["declared"]:
-            return self._respond(frame.command, frame.sequence, ErrorCode.DUPLICATE_NAME)
         transaction["declared"].append(name)
         self._touch()
         return self._success_frame(frame.command, frame.sequence)
@@ -463,6 +473,8 @@ class MockCore:
             "sound_identity": transaction["sound_identity"],
             "values": dict(transaction["staged"]),
         }
+        if transaction["declared_count"] == len(self._name_table):
+            self.render_enabled = True
         self._retire_transaction()
         self.state = SessionState.READY
         return self._success_frame(frame.command, frame.sequence)
@@ -499,7 +511,9 @@ class MockCore:
             if self.state is SessionState.RENDERING:
                 # A second trigger never joins or replaces an open clip.
                 return self._respond(frame.command, frame.sequence, ErrorCode.BAD_STATE)
-            if self.active_patch is None:
+            if self.active_patch is None or (
+                self._require_full_patch and not self.render_enabled
+            ):
                 return self._respond(frame.command, frame.sequence, ErrorCode.BAD_STATE)
             if trigger.sound_identity != self.active_patch["sound_identity"]:
                 # No clip existed yet, so nothing is discarded.

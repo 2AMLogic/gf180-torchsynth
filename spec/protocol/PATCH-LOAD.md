@@ -93,8 +93,9 @@ Transaction rules:
   computed under one contract can never validate a transaction under another.
   The 32-byte digest is carried verbatim in `PATCH_COMMIT`.
 - Names must be declared before their value arrives; a `PATCH_VALUE` for an
-  undeclared name is `ERR_UNKNOWN_NAME`. A name declared twice, or a value
-  re-staged with different bytes, is `ERR_DUPLICATE_NAME`.
+  undeclared name is `ERR_UNKNOWN_NAME`. A repeated declaration is an
+  idempotent no-op ([SESSION.md](SESSION.md)); a value re-staged with
+  different bytes is `ERR_DUPLICATE_NAME`.
 - `transaction_id` must be unique per attempt within a session. Reusing a
   finished transaction's id is `ERR_BAD_SEQUENCE` semantics: nothing is
   applied.

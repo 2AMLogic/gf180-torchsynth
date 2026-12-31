@@ -88,7 +88,8 @@ class Script:
     def reset_model(self):
         self.receiver.reset()
         self.mock = MockCore(name_table=self.receiver.names, name_table_sha256=self.receiver.table_sha256,
-                             rx_queue_depth=1, patch_timeout_s=0.002, clock=lambda: 0)
+                             rx_queue_depth=1, patch_timeout_s=0.002, clock=lambda: 0,
+                             require_full_patch=True)
         return HostClient(self, name_table_sha256=self.receiver.table_sha256, profile_id=patch.CORE_PROFILE_ID,
                           source_version=patch.SOURCE_VERSION, capabilities=7)
 
@@ -170,6 +171,9 @@ def reject_incomplete_patch(script, client, values, transaction):
     script.commands.append("PATCH_UNCHANGED")
     # The rejection discarded the transaction: a fresh one opens without RESET.
     client.open_patch(transaction.replace(b"incomplete", b"fresh"), b"incomplete-patch", len(values))
+    # A repeated declaration is a no-op; the transaction stays abortable.
+    client.declare_name(min(values))
+    client.declare_name(min(values))
     client.abort_patch()
 
 
@@ -198,6 +202,8 @@ def host_script(directory, scenario, values, noise):
         subpatch = {name: values[name]}
         stage(client, subpatch, b"one-name")
         client.commit_patch(subpatch)
+        # A one-name commit from cold leaves the render gate closed.
+        expect_error(protocol.ErrorCode.BAD_STATE, client.render_trigger, 1, IDENTITY, digest)
         stage(client, values, b"partial")
         commit = patch.frame(protocol.CMD_PATCH_COMMIT, 500, protocol.encode_patch_commit(
             protocol.patch_hash(values, numeric_contract_version=client.numeric_contract_version)))
@@ -236,6 +242,8 @@ def host_script(directory, scenario, values, noise):
         script.commands.append("REJECTED")
         reject_incomplete_patch(script, client, values, b"incomplete-warm")
         client.reset()
+        # So does RESET after a full commit.
+        expect_error(protocol.ErrorCode.BAD_STATE, client.render_trigger, 1, IDENTITY, digest)
         reject_incomplete_patch(script, client, values, b"incomplete-cold")
     elif scenario == "reset-repeat":
         client.render_clip(IDENTITY, noise)

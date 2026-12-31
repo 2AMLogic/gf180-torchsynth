@@ -366,10 +366,11 @@ class PatchLoadTests(HarnessTestCase):
         self.negotiate(core)
         self.open_patch(core, 2, count=2)
         core.handle_frame(self.name_frame(3, "lfo_1.rate"))
-        self.expect_error(
+        self.assertEqual(
             core.handle_frame(self.name_frame(4, "lfo_1.rate")),
-            ErrorCode.DUPLICATE_NAME,
+            self.success(CMD_PATCH_NAME, 4),
         )
+        self.assertIs(core.state, SessionState.PATCH_OPEN)
         core.handle_frame(self.value_frame(5, "lfo_1.rate", encode_param_word(1)))
         self.assertEqual(
             core.handle_frame(self.value_frame(6, "lfo_1.rate", encode_param_word(1))),
@@ -425,6 +426,27 @@ class PatchLoadTests(HarnessTestCase):
 
 
 class SessionSemanticsTests(HarnessTestCase):
+    def test_full_patch_render_gate_follows_commit_and_reset(self):
+        core, _ = self.make_core(require_full_patch=True)
+        self.negotiate(core)
+        names = sorted(core._name_table)
+
+        def commit(seq, count, transaction_id):
+            values = {name: encode_param_word(1) for name in names[:count]}
+            self.open_patch(core, seq, transaction_id=transaction_id, count=count)
+            for name, word in values.items():
+                core.handle_frame(self.name_frame(seq + 1, name))
+                core.handle_frame(self.value_frame(seq + 2, name, word))
+                seq += 2
+            core.handle_frame(self.commit_frame(seq + 1, values))
+
+        commit(2, 1, b"partial")
+        self.assertFalse(core.render_enabled)
+        commit(100, len(names), b"full")
+        self.assertTrue(core.render_enabled)
+        core.handle_frame(encode_frame(KIND_COMMAND, CMD_RESET, 1000))
+        self.assertFalse(core.render_enabled)
+
     def test_reset_discards_only_in_flight_state(self):
         core, _ = self.make_core()
         self.negotiate(core)

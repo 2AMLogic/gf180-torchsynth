@@ -107,7 +107,7 @@ one-byte error code as the entire payload.
 | `0x08` | `ERR_PATCH_INCOMPLETE` | commit with names declared but not staged | transaction discarded; host may open a fresh transaction |
 | `0x09` | `ERR_PATCH_HASH_MISMATCH` | computed patch hash differs from declared | transaction discarded; host may open a fresh transaction |
 | `0x0A` | `ERR_UNKNOWN_NAME` | name not present in the negotiated name table | host corrects the name; staged state unchanged |
-| `0x0B` | `ERR_DUPLICATE_NAME` | name staged twice with conflicting bytes, or duplicate in the declaration | host re-sends the intended single value |
+| `0x0B` | `ERR_DUPLICATE_NAME` | name staged twice with conflicting bytes | host re-sends the intended single value |
 | `0x0C` | `ERR_TX_TIMEOUT` | attempt to continue an expired transaction | fresh `PATCH_OPEN` required |
 | `0x0D` | `ERR_PAYLOAD_LENGTH` | payload not the shape the command defines | host corrects the frame; core state unchanged |
 | `0x0E` | `ERR_RENDER_BINDING` | render trigger's sound identity or declared noise-stream digest differs from the binding ([RENDER-TRIGGER.md](RENDER-TRIGGER.md)) | open clip discarded entire; host re-triggers from pass 1 |
