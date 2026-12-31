@@ -112,6 +112,15 @@ class FpgaIoEvidenceTest(unittest.TestCase):
                 self.assertEqual(event[tap + "_words"], 176400)
                 self.assertEqual(case["sha256"][f"{tap}{clip}.s24le"], digest)
 
+    def test_replayed_trigger_and_chunk_do_not_advance_the_render(self):
+        events = {e["event"]: e for e in self.record["cases"]["binding-mismatch"]["events"]}
+        for name, render, count in (("STALE_OFFSET", 1, 17), ("STALE_CHUNK", 2, 0)):
+            with self.subTest(event=name):
+                self.assertEqual(events[name]["render_number"], render)
+                self.assertEqual(events[name]["pass_bytes"], count)
+                self.assertEqual(events[name]["bind_rejects"], 1)
+                self.assertEqual(events[name]["core_words"], 0)
+
     def test_binding_rejection_releases_no_words(self):
         case = self.record["cases"]["binding-mismatch"]
         rejected, = [e for e in case["events"] if e["event"] == "REJECTED"]

@@ -447,6 +447,26 @@ class SessionSemanticsTests(HarnessTestCase):
         core.handle_frame(encode_frame(KIND_COMMAND, CMD_RESET, 1000))
         self.assertFalse(core.render_enabled)
 
+    def test_reset_allows_the_retired_id_and_its_retry_preserves_the_new_transaction(self):
+        core, _ = self.make_core()
+        self.negotiate(core, sequence=65532)
+        self.assertEqual(self.open_patch(core, 65533), self.success(CMD_PATCH_OPEN, 65533))
+        name = "lfo_1.rate"
+        word = encode_param_word(1)
+        for frame, command, seq in (
+            (self.name_frame(65534, name), CMD_PATCH_NAME, 65534),
+            (self.value_frame(65535, name, word), CMD_PATCH_VALUE, 65535),
+            (self.commit_frame(0, {name: word}), CMD_PATCH_COMMIT, 0),
+        ):
+            self.assertEqual(core.handle_frame(frame), self.success(command, seq))
+
+        self.expect_error(self.open_patch(core, 1), ErrorCode.BAD_SEQUENCE)
+        reset = encode_frame(KIND_COMMAND, CMD_RESET, 2)
+        self.assertEqual(core.handle_frame(reset), self.success(CMD_RESET, 2))
+        self.assertEqual(self.open_patch(core, 3), self.success(CMD_PATCH_OPEN, 3))
+        self.assertEqual(core.handle_frame(reset), self.success(CMD_RESET, 2))
+        self.assertEqual(core.handle_frame(self.name_frame(4, name)), self.success(CMD_PATCH_NAME, 4))
+
     def test_reset_discards_only_in_flight_state(self):
         core, _ = self.make_core()
         self.negotiate(core)
