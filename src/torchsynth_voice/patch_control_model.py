@@ -661,6 +661,10 @@ class PatchControlModel:
         if self.session != CLOSED and cmd not in (CMD_HELLO, CMD_RESET):
             if self._last_sequence is None or sequence_follows(seq, self._last_sequence):
                 self._last_sequence = seq
+                # Same clamp as the RTL: the open stays within half the
+                # sequence space of the newest frame.
+                if self.session == PATCH and ((seq - self._tx_seq_first) & 0xffff) > 0x8000:
+                    self._tx_seq_first = (seq - 0x8000) & 0xffff
             elif cmd in (CMD_PATCH_OPEN, CMD_RENDER_TRIGGER, CMD_NOISE_STREAM) or (
                 self.session == PATCH and cmd == CMD_PATCH_COMMIT
             ):

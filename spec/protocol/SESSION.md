@@ -56,8 +56,9 @@ Rules:
   re-sends the identical frame with the identical `sequence`; the
   idempotency rules make this safe.
 - Core side: an open patch transaction that receives no transaction frame for
-  `patch_timeout_ms` (from `READY`) expires: all staged state is discarded
-  and the core returns to `ready`. The expiry is recorded as `ERR_TX_TIMEOUT`
+  `patch_timeout_ms` (from `READY`) expires. Every CRC-valid, admitted patch
+  command restarts the interval, including one that is then rejected. On
+  expiry all staged state is discarded and the core returns to `ready`. The expiry is recorded as `ERR_TX_TIMEOUT`
   in the response to the next non-transaction command's error field only if
   the host attempts to continue the expired transaction; expiry itself is
   silent.
@@ -78,7 +79,8 @@ Rules:
   is acknowledged as a no-op. A sequence that does not advance the session
   can only acknowledge an existing declaration or identical staged value,
   and only if it falls after the open and within the processed sequence
-  range of that transaction, including across rollover. Other stale
+  range of that transaction, including across rollover and after the
+  transaction has advanced more than one full lap. Other stale
   declarations or values, and stale opens or commits, answer
   `ERR_BAD_SEQUENCE` and leave the transaction unchanged.
   A fresh request with different bytes for a name already staged answers

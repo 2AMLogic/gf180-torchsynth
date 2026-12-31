@@ -336,7 +336,7 @@ module patch_control #(
     reg [7:0]  e_cmd;
     reg [15:0] e_seq, e_len, e_ptr, e_skip;
     reg [15:0] last_seq;
-    function sequence_follows(input [15:0] seq, previous);
+    function automatic sequence_follows(input [15:0] seq, previous);
         reg [15:0] delta;
         begin
             delta = seq - previous;
@@ -1695,8 +1695,13 @@ module patch_control #(
             // rejection never reaches decide. Cached session commands keep
             // the current position, even when their original sequence wraps.
             if (session != S_CLOSED && seq_fresh && e_err != ERR_UNSUPPORTED &&
-                e_cmd != CMD_HELLO && e_cmd != CMD_RESET && e_cmd != CMD_PATCH_ABORT)
+                e_cmd != CMD_HELLO && e_cmd != CMD_RESET && e_cmd != CMD_PATCH_ABORT) begin
                 last_seq <= e_seq;
+                // Keep the open within half the sequence space, so a long
+                // transaction's retry range does not collapse after a lap.
+                if (session == S_PATCH && (e_seq - tx_seq_first) > 16'h8000)
+                    tx_seq_first <= e_seq - 16'h8000;
+            end
 
             if ((e_cmd == CMD_RENDER_TRIGGER || e_cmd == CMD_NOISE_STREAM) &&
                 e_err != ERR_UNSUPPORTED && session != S_CLOSED && !seq_fresh)

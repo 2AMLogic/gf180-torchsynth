@@ -189,7 +189,20 @@ class MockCore:
         if len(self._queue) >= self._rx_queue_depth:
             return self._error_frame(frame.command, frame.sequence, ErrorCode.BUSY)
         self._queue.append(frame_bytes)
+        self._note_patch_activity(frame)
         return None
+
+    def _note_patch_activity(self, frame):
+        """Any received transaction frame, accepted or not, restarts the timeout."""
+        self._expire()
+        if (
+            self._transaction is not None
+            and frame.version == PROTOCOL_VERSION
+            and frame.kind == KIND_COMMAND
+            and CMD_PATCH_OPEN <= frame.command <= CMD_PATCH_ABORT
+            and len(frame.payload) <= self._max_payload
+        ):
+            self._transaction["last_activity"] = self._clock()
 
     def poll(self):
         self._expire()
@@ -266,7 +279,6 @@ class MockCore:
             and not sequence_follows(frame.sequence, self._last_sequence)
         ):
             if self._is_patch_retry(frame):
-                self._touch()
                 return self._success_frame(command, frame.sequence)
             return self._respond(command, frame.sequence, ErrorCode.BAD_SEQUENCE)
 
@@ -289,6 +301,11 @@ class MockCore:
             self._last_sequence is None or sequence_follows(frame.sequence, self._last_sequence)
         ):
             self._last_sequence = frame.sequence
+            transaction = self._transaction
+            if transaction is not None and (
+                (frame.sequence - transaction["first_sequence"]) & 0xffff
+            ) > 0x8000:
+                transaction["first_sequence"] = (frame.sequence - 0x8000) & 0xffff
         return response
 
     def _fatal(self):
@@ -402,9 +419,6 @@ class MockCore:
             return self._respond(frame.command, frame.sequence, ErrorCode.BAD_SEQUENCE)
         return None
 
-    def _touch(self):
-        self._transaction["last_activity"] = self._clock()
-
     def _is_patch_retry(self, frame):
         transaction = self._transaction
         if transaction is None or frame.command not in (CMD_PATCH_NAME, CMD_PATCH_VALUE):
@@ -435,12 +449,10 @@ class MockCore:
         transaction = self._transaction
         if name in transaction["declared"]:
             # SESSION.md idempotency: a repeated declaration is a no-op.
-            self._touch()
             return self._success_frame(frame.command, frame.sequence)
         if name not in self._name_table:
             return self._respond(frame.command, frame.sequence, ErrorCode.UNKNOWN_NAME)
         transaction["declared"].append(name)
-        self._touch()
         return self._success_frame(frame.command, frame.sequence)
 
     def _handle_patch_value(self, frame):
@@ -460,11 +472,9 @@ class MockCore:
             return self._respond(frame.command, frame.sequence, ErrorCode.UNKNOWN_NAME)
         if name in transaction["staged"]:
             if transaction["staged"][name] == value:
-                self._touch()
-                return self._success_frame(frame.command, frame.sequence)
+                    return self._success_frame(frame.command, frame.sequence)
             return self._respond(frame.command, frame.sequence, ErrorCode.DUPLICATE_NAME)
         transaction["staged"][name] = value
-        self._touch()
         return self._success_frame(frame.command, frame.sequence)
 
     def _handle_patch_commit(self, frame):
