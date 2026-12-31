@@ -109,7 +109,9 @@ class FpgaIoEvidenceTest(unittest.TestCase):
                 "COLLIDED 2 0 1 351 0 0 0 1\n"
                 "peak 2 0 1 705600 0 0 0 2\n"
                 "REJECTED 2 0 2 705600 0 0 0 3\n"
-                "END 2 0 2 705600 0 0 0 4\n"
+                "PATCH_UNCHANGED 2 0 2 705600 0 0 0 4\n"
+                "PATCH_UNCHANGED 2 0 2 705600 0 0 0 5\n"
+                "END 2 0 2 705600 0 0 0 6\n"
             )
             missing = directory / "left2.s24le"
             for clip in (1, 2):

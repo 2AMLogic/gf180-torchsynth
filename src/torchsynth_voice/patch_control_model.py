@@ -514,6 +514,10 @@ class PatchControlModel:
         # costs no walk cycle: the bytes are consumed, never stored.
         return NOISE_STREAM_FIXED + 1
 
+    def _patch_complete(self) -> bool:
+        return (self._tx_have == self._tx_want and bool(self._declared)
+                and self._staged.keys() == self._declared)
+
     def _walk_commit(self, staged: Dict[int, int]) -> int:
         stream_len = 63 + sum(
             len(self.names[slot].encode("utf-8")) + 7 for slot in sorted(staged)
@@ -600,7 +604,7 @@ class PatchControlModel:
             if len(payload) != 34:
                 self._engine_busy = 1
                 return
-            if self._tx_have != self._tx_want or not self._declared:
+            if not self._patch_complete():
                 # incomplete: decided before the hash run
                 self._engine_busy = 1
                 return
@@ -823,7 +827,7 @@ class PatchControlModel:
             return
         payload = payload[2:]
         self._tx_seq_span_record(seq)
-        if self._tx_have != self._tx_want or not self._declared:
+        if not self._patch_complete():
             self._discard_transaction(seq)
             self.session = READY
             self._enqueue_error(cmd, seq, ERR_PATCH_INCOMPLETE)

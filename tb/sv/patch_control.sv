@@ -286,6 +286,8 @@ module patch_control #(
 
     reg [15:0]   tx_want, tx_have;
     reg [NUM_PARAMS-1:0] tx_declared_mask, tx_staged_mask;
+    wire tx_complete = (tx_have == tx_want) && (|tx_declared_mask) &&
+                       (tx_staged_mask == tx_declared_mask);
     reg [127:0]  tx_id;
     reg [511:0]  tx_identity;
     reg [7:0]    tx_identity_len;
@@ -1102,8 +1104,7 @@ module patch_control #(
                     else if (f_len != 16'd34) begin
                         e_err <= ERR_PAYLOAD_LENGTH;
                         e_state <= E_DECIDE;
-                    end else if ((tx_have != tx_want) ||
-                                 (tx_declared_mask == {NUM_PARAMS{1'b0}})) begin
+                    end else if (!tx_complete) begin
                         e_state <= E_DECIDE;  // incomplete, pre-hash
                     end else begin
                         // commit stream setup (blocking; the feeder starts
@@ -1839,8 +1840,7 @@ module patch_control #(
             else if ((e_len != 16'd34) ||
                      ({frame_ram[1], frame_ram[0]} != 16'd32))
                 enq_rsp_err(e_cmd, e_seq, ERR_PAYLOAD_LENGTH);
-            else if ((tx_have != tx_want) ||
-                     (tx_declared_mask == {NUM_PARAMS{1'b0}})) begin
+            else if (!tx_complete) begin
                 finish_tx;
                 session <= S_READY;
                 enq_rsp_err(e_cmd, e_seq, ERR_INCOMPLETE);

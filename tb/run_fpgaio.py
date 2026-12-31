@@ -156,6 +156,20 @@ def stage(client, values, transaction):
         client.stage_value(name, word)
 
 
+def reject_incomplete_patch(script, client, values, transaction):
+    script.commands.append("SAVE_PATCH")
+    client.open_patch(transaction, b"incomplete-patch", len(values))
+    staged = {**values, "keyboard.midi_f0": protocol.encode_param_word(0)}
+    del staged["keyboard.duration"]
+    for name in sorted(values):
+        client.declare_name(name)
+        if name in staged:
+            client.stage_value(name, staged[name])
+    # Even the correct hash of the words actually staged must be rejected.
+    expect_error(protocol.ErrorCode.PATCH_INCOMPLETE, client.commit_patch, staged)
+    script.commands.append("PATCH_UNCHANGED")
+
+
 def feed_peak_pass(client, noise, start=0):
     step = client.noise_chunk_limit()
     for offset in range(start, len(noise), step):
@@ -212,6 +226,9 @@ def host_script(directory, scenario, values, noise):
         expect_error(protocol.ErrorCode.RENDER_BINDING, client.render_trigger, 2, IDENTITY, bytes(32))
         expect_error(protocol.ErrorCode.BAD_SEQUENCE, client.send_noise, 2, 0, noise[:17])
         script.commands.append("REJECTED")
+        reject_incomplete_patch(script, client, values, b"incomplete-warm")
+        client.reset()
+        reject_incomplete_patch(script, client, values, b"incomplete-cold")
     elif scenario == "reset-repeat":
         client.render_clip(IDENTITY, noise)
         script.commands.append("STALL")  # pause BCLK after several stereo frames
@@ -311,7 +328,8 @@ def check_scenario(directory, scenario, expected):
         events.append({"event": name, **dict(zip(fields, map(int, numbers), strict=True))})
     result = {"result": "pass", "uart_response_bytes": len(comparator), "events": events}
     if scenario == "binding-mismatch":
-        names = ["STALE_OFFSET", "COLLIDED", "peak", "REJECTED", "END"]
+        names = ["STALE_OFFSET", "COLLIDED", "peak", "REJECTED",
+                 "PATCH_UNCHANGED", "PATCH_UNCHANGED", "END"]
         for clip in (1, 2):
             for tap in ("core", "left", "right"):
                 compare_words(tap, (directory / f"{tap}{clip}.s24le").read_bytes(), b"")

@@ -13,7 +13,9 @@ module tb_fpgaio;
     wire sample_valid;
     reg [575:0] envelopes [1764];
     reg [127:0] audio [N];
-    reg [31:0] statics [17], bank [78];
+    reg [31:0] statics [17], bank [78], saved_bank [78];
+    reg [519:0] saved_identity;
+    bit saved_active;
     reg [7:0] noise [4*N];
     uart_voice_i2s #(.UART_DIV(DIV)) dut (
         .clk, .rst, .uart_rx, .uart_tx, .audio_half_tick(half_tick), .bclk, .ws, .sd,
@@ -212,6 +214,21 @@ module tb_fpgaio;
                     if (rejects != 2 || renders != 2 || second_passes != 0 || core_busy ||
                         core_done || core_words != 0 || left_count != 0 || right_count != 0 || complete)
                         $fatal(1, "stale or binding-rejected render survived");
+                    log_status(op);
+                end
+                "SAVE_PATCH": begin
+                    for (integer k = 0; k < 78; k++)
+                        saved_bank[k] = dut.receiver.active_bank[k];
+                    saved_identity = {dut.receiver.sound_identity_len, dut.receiver.sound_identity};
+                    saved_active = patch_active;
+                end
+                "PATCH_UNCHANGED": begin
+                    for (integer k = 0; k < 78; k++)
+                        if (dut.receiver.active_bank[k] !== saved_bank[k])
+                            $fatal(1, "incomplete commit changed patch slot %0d", k);
+                    if ({dut.receiver.sound_identity_len, dut.receiver.sound_identity} !== saved_identity ||
+                        patch_active !== saved_active)
+                        $fatal(1, "incomplete commit changed patch identity or render gate");
                     log_status(op);
                 end
                 "STALL": begin

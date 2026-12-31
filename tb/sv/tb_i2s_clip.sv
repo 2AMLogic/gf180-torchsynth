@@ -1,5 +1,7 @@
 `timescale 1ns/1ps
 module tb_i2s_clip;
+    // 96 system clocks per stereo frame, plus startup and boundary edges.
+    localparam FRAME_WAIT_CYCLES = 100;
     reg clk = 0, rst = 1, abort = 0, start = 0;
     always #5 clk = !clk;
     wire [1:0] addr;
@@ -16,7 +18,7 @@ module tb_i2s_clip;
     wire [23:0] word_value;
     i2s_slot_monitor monitor (.reset(rst), .bclk, .ws, .sd, .word_valid(valid),
                               .right_slot, .word_value);
-    integer slots, fd;
+    integer slots, fd, drain_wait;
     bit sweeping;
     // A drained slot is some leading bits of its word, then zeros.
     function automatic bit is_prefix(input [23:0] got, input [23:0] want);
@@ -45,12 +47,19 @@ module tb_i2s_clip;
     endtask
     task play(input integer cycles, input integer want_slots,
               input logic want_complete, input logic want_underrun);
+        integer waited;
         begin
             slots = 0;
             start = 1;
             @(negedge clk);
             // A start during a drain waits for the frame boundary.
-            while (!playing || player.stopping) @(negedge clk);
+            waited = 0;
+            while ((!playing || player.stopping) && waited < FRAME_WAIT_CYCLES) begin
+                @(negedge clk);
+                waited++;
+            end
+            if (!playing || player.stopping)
+                $fatal(1, "playback did not start within %0d clocks", FRAME_WAIT_CYCLES);
             start = 0;
             repeat (cycles) @(negedge clk);
             if (slots != want_slots || complete !== want_complete || playing !== 0 ||
@@ -90,7 +99,14 @@ module tb_i2s_clip;
         pulse_abort;
         $fdisplay(fd, "RESTART");
         // slots is not cleared until the drained right word has been sampled.
-        wait (slots == 2);
+        drain_wait = 0;
+        while (slots < 2 && drain_wait < FRAME_WAIT_CYCLES) begin
+            @(negedge clk);
+            drain_wait++;
+        end
+        if (slots != 2)
+            $fatal(1, "aborted frame did not drain within %0d clocks (%0d slots)",
+                   FRAME_WAIT_CYCLES, slots);
         play(310, 6, 1, 0);
         // Abort on every clock phase, frame boundaries included: only frames
         // already loaded may reach the wire, and the next clip stays framed.
