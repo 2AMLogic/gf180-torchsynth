@@ -446,6 +446,9 @@ class MockCore:
         transaction = self._transaction
         missing = set(transaction["declared"]) - set(transaction["staged"])
         if missing or len(transaction["declared"]) != transaction["declared_count"]:
+            # PATCH-LOAD.md: any commit failure discards the transaction.
+            self._retire_transaction()
+            self.state = SessionState.READY
             return self._respond(frame.command, frame.sequence, ErrorCode.PATCH_INCOMPLETE)
         computed = patch_hash(
             transaction["staged"],

@@ -263,7 +263,9 @@ module patch_control #(
     reg [2:0]  p_state;  // 0 hunt, 1 header, 2 payload, 3 crc_lo, 4 crc_hi, 5 skip
     reg [7:0]  p_prev;
     reg [7:0]  p_version, p_kind, p_command;
-    reg [15:0] p_seq, p_len, p_pay, p_skip;
+    reg [15:0] p_seq, p_len, p_pay;
+    // A rejected frame's payload plus CRC: up to 65537 bytes, hence 17 bits.
+    reg [16:0] p_skip;
     reg [2:0]  p_cnt;
     reg [15:0] p_crc;
     reg [7:0]  p_crc_lo, p_crc_hi;
@@ -416,7 +418,7 @@ module patch_control #(
              (!hdr_oversize &&
               (frame_full || (STREAM_NOISE && e_state != E_IDLE))))) ||
         (p_state == 3'd4 && p_keep && p_crc != {cmd_byte, p_crc_lo}) ||
-        (p_state == 3'd5 && p_skip == 16'd1 && p_bad_len));
+        (p_state == 3'd5 && p_skip == 17'd1 && p_bad_len));
     wire stream_hold = (parser_enq || req_full) && stream_ptr + 1'b1 == e_len;
     assign noise_valid = STREAM_NOISE && e_state == E_STREAM && patch_active_r &&
         !stream_hold;
@@ -688,7 +690,7 @@ module patch_control #(
     always @(posedge clk) begin
         if (rst) begin
             p_state <= 3'd0; p_prev <= 8'h00; p_keep <= 1'b0;
-            p_bad_len <= 1'b0; p_cnt <= 3'd0; p_pay <= 16'd0; p_skip <= 16'd0;
+            p_bad_len <= 1'b0; p_cnt <= 3'd0; p_pay <= 16'd0; p_skip <= 17'd0;
             p_crc <= 16'hFFFF; p_crc_lo <= 8'h00; p_crc_hi <= 8'h00;
             frame_full <= 1'b0;
         end else if (cmd_valid) begin
@@ -730,19 +732,19 @@ module patch_control #(
                             clear_session(S_CLOSED);
                             caps_r <= 16'd0;  // fatal: renegotiate (refinement 7)
                             p_state <= 3'd5;
-                            p_skip <= hdr_len + 16'd2;
+                            p_skip <= {1'b0, hdr_len} + 17'd2;
                         end else if (p_kind != KIND_CMD) begin
                             enq_rsp_err(p_command, p_seq, ERR_BAD_FRAME);
                             p_state <= 3'd5;
-                            p_skip <= hdr_len + 16'd2;
+                            p_skip <= {1'b0, hdr_len} + 17'd2;
                         end else if (hdr_oversize) begin
                             p_bad_len <= 1'b1;
                             p_state <= 3'd5;
-                            p_skip <= hdr_len + 16'd2;
+                            p_skip <= {1'b0, hdr_len} + 17'd2;
                         end else if (frame_full || (STREAM_NOISE && e_state != E_IDLE)) begin
                             enq_rsp_err(p_command, p_seq, ERR_BUSY);
                             p_state <= 3'd5;
-                            p_skip <= hdr_len + 16'd2;
+                            p_skip <= {1'b0, hdr_len} + 17'd2;
                         end else begin
                             p_keep <= 1'b1;
                             p_pay <= 16'd0;
@@ -783,8 +785,8 @@ module patch_control #(
                     p_prev <= cmd_byte;
                 end
                 default: begin // SKIP the discarded bytes of a rejected frame
-                    p_skip <= p_skip - 16'd1;
-                    if (p_skip == 16'd1) begin
+                    p_skip <= p_skip - 17'd1;
+                    if (p_skip == 17'd1) begin
                         if (p_bad_len) begin
                             enq_rsp_err(p_command, p_seq, ERR_BAD_FRAME);
                             p_bad_len <= 1'b0;

@@ -168,6 +168,9 @@ def reject_incomplete_patch(script, client, values, transaction):
     # Even the correct hash of the words actually staged must be rejected.
     expect_error(protocol.ErrorCode.PATCH_INCOMPLETE, client.commit_patch, staged)
     script.commands.append("PATCH_UNCHANGED")
+    # The rejection discarded the transaction: a fresh one opens without RESET.
+    client.open_patch(transaction + b"-next", b"incomplete-patch", len(values))
+    client.abort_patch()
 
 
 def feed_peak_pass(client, noise, start=0):
@@ -184,6 +187,11 @@ def host_script(directory, scenario, values, noise):
         # Junk before sync, then a stale peer.
         script.raw(b"\x00\xf1\x67\xff")
         script.send(patch.frame_v1(protocol.CMD_HELLO, 0))
+        # The longest rejected frame: nothing is answered before its last byte.
+        oversize = patch.frame(protocol.CMD_HELLO, 600, bytes(0xFFFF))
+        if script.raw(oversize[:-1]):
+            raise ValueError("receiver mirror answered inside a rejected frame")
+        script.raw(oversize[-1:])
         client.negotiate()
         client.reset()
         name = min(values)

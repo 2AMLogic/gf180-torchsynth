@@ -337,6 +337,11 @@ class PatchLoadTests(HarnessTestCase):
             core.handle_frame(self.commit_frame(5, {"lfo_1.rate": encode_param_word(1)})),
             ErrorCode.PATCH_INCOMPLETE,
         )
+        self.assertIs(core.state, SessionState.READY)
+        self.expect_error(
+            core.handle_frame(self.value_frame(6, "lfo_1.rate", encode_param_word(1))),
+            ErrorCode.BAD_SEQUENCE,
+        )
 
     def test_unknown_name_and_unknown_table(self):
         core, _ = self.make_core()

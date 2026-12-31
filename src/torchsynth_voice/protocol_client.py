@@ -385,7 +385,11 @@ class HostClient:
                 if code is ErrorCode.PROTOCOL_VERSION:
                     self.state = "closed"
                     raise NegotiationError(code, command, response.sequence)
-                if code in (ErrorCode.PATCH_HASH_MISMATCH, ErrorCode.TX_TIMEOUT):
+                if code in (
+                    ErrorCode.PATCH_INCOMPLETE,
+                    ErrorCode.PATCH_HASH_MISMATCH,
+                    ErrorCode.TX_TIMEOUT,
+                ):
                     # SESSION.md: these errors discarded the open transaction;
                     # the core is back in ready. Track it, never reuse stale state.
                     self.state = "ready"

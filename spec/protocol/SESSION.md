@@ -104,7 +104,7 @@ one-byte error code as the entire payload.
 | `0x05` | `ERR_BUSY` | command queue full | host re-sends identical frame later |
 | `0x06` | `ERR_BAD_STATE` | command not allowed in the current state | host follows the lifecycle table; core state unchanged |
 | `0x07` | `ERR_PATCH_TX_ACTIVE` | `PATCH_OPEN` while a transaction is open | host aborts or resets first |
-| `0x08` | `ERR_PATCH_INCOMPLETE` | commit with names declared but not staged | host completes or aborts the transaction |
+| `0x08` | `ERR_PATCH_INCOMPLETE` | commit with names declared but not staged | transaction discarded; host may open a fresh transaction |
 | `0x09` | `ERR_PATCH_HASH_MISMATCH` | computed patch hash differs from declared | transaction discarded; host may open a fresh transaction |
 | `0x0A` | `ERR_UNKNOWN_NAME` | name not present in the negotiated name table | host corrects the name; staged state unchanged |
 | `0x0B` | `ERR_DUPLICATE_NAME` | name staged twice with conflicting bytes, or duplicate in the declaration | host re-sends the intended single value |
