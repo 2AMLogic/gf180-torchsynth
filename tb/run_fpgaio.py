@@ -8,13 +8,14 @@ import subprocess
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
+from fractions import Fraction
 from pathlib import Path
 
 import lane_patch as patch
 import run_voice as voice
 from torchsynth_voice import core_protocol as protocol
 from torchsynth_voice.core_protocol_mock import MockCore
-from torchsynth_voice.protocol_client import HostClient, ProtocolError
+from torchsynth_voice.protocol_client import HostClient, ProtocolError, ProtocolTimeout
 
 ROOT = voice.ROOT
 RTL = ROOT / "fpga/rtl"
@@ -79,6 +80,7 @@ class Script:
 
     def __init__(self):
         self.receiver = patch.patch_build_model()
+        self.receiver.timeout_cycles = 200_000  # 2 ms at the pin bench's 100 MHz
         self.commands = []
         self.tx = bytearray()
         self.rx = bytearray()
@@ -87,9 +89,16 @@ class Script:
 
     def reset_model(self, sequence_start=1):
         self.receiver.reset()
+        self.clock_cycles = 0
+        self.next_interval = None
+        self.drop_reply = False
         self.mock = MockCore(name_table=self.receiver.names, name_table_sha256=self.receiver.table_sha256,
-                             rx_queue_depth=1, patch_timeout_s=0.002, clock=lambda: 0,
+                             rx_queue_depth=1, patch_timeout_s=Fraction(2, 1000),
+                             clock=lambda: Fraction(self.clock_cycles, 100_000_000),
                              require_full_patch=True)
+        return self.client(sequence_start)
+
+    def client(self, sequence_start):
         return HostClient(self, name_table_sha256=self.receiver.table_sha256, profile_id=patch.CORE_PROFILE_ID,
                           source_version=patch.SOURCE_VERSION, capabilities=7, sequence_start=sequence_start)
 
@@ -107,8 +116,13 @@ class Script:
         return reply
 
     def send(self, data):
+        interval = self.next_interval
+        self.next_interval = None
+        if interval is not None:
+            self.clock_cycles += interval
+            self.commands.append(f"INTERVAL {interval}")
         self.reply = self.mock.handle_frame(data)
-        if self.receiver.receive(data) != self.reply:
+        if self.receiver.receive(data, interval_cycles=interval) != self.reply:
             raise ValueError("receiver and protocol mock disagree on the UART reply")
         if protocol.decode_frame(self.reply).kind == protocol.KIND_RESPONSE:
             frame = protocol.decode_frame(data)
@@ -126,6 +140,9 @@ class Script:
             self.exchange(data, self.reply)
 
     def recv(self):
+        if self.drop_reply:
+            self.drop_reply = False
+            raise ProtocolTimeout("deliberately dropped first abort ACK")
         return self.reply
 
     def bad_crc(self, frame):
@@ -188,6 +205,59 @@ def check_patch_replay(script, client, name, word):
     client.commit_patch({name: fresh_word})
 
 
+def check_patch_recovery(script):
+    client = script.client(0)
+    client.negotiate()
+    name = "keyboard.midi_f0"
+    slot = script.receiver.names.index(name)
+    applied = 0
+    for i, interval in enumerate((199_999, 200_000, 200_001), start=1):
+        # Different words expose any partial apply on the two expired commits.
+        word = protocol.encode_param_word(i / 2)
+        values = {name: word}
+        stage(client, values, f"edge-{i}".encode())
+        script.next_interval = interval
+        if interval < 200_000:
+            client.commit_patch(values)
+            applied = int.from_bytes(word, "little")
+        else:
+            expect_error(protocol.ErrorCode.TX_TIMEOUT, client.commit_patch, values)
+        if (script.receiver.active_bank[slot] != applied
+                or int.from_bytes(script.mock.active_patch["values"][name], "little") != applied):
+            raise ValueError(f"active bank after commit at {interval} clocks")
+        script.commands.append(f"BANK_WORD {slot} {applied}")
+        client.open_patch(f"fresh-{i}".encode(), b"recovery", 1)
+        # Exercise HostClient's normal retransmission after losing the response.
+        script.drop_reply = True
+        client.abort_patch()
+
+    # Each forward step is in [1, 32767]. A's abort has the same bytes as C's,
+    # but B's abort replaced that cache entry; C must actually close.
+    client.reset()
+    client = script.client(0)
+    client.negotiate()
+    def send_ack(command, sequence, payload=b""):
+        script.send(patch.frame(command, sequence, payload))
+        if script.reply != protocol.encode_frame(protocol.KIND_RESPONSE, command, sequence):
+            raise ValueError(f"expected ACK for command {command} at sequence {sequence}")
+
+    def open_one(tx, sequence):
+        send_ack(protocol.CMD_PATCH_OPEN, sequence, protocol.encode_patch_open(
+            tx, b"rollover", script.receiver.table_sha256, 1))
+
+    for tx, opened, aborted in ((b"A", 1, 2), (b"B", 20_000, 40_000), (b"C", 60_000, 2)):
+        open_one(tx, opened)
+        send_ack(protocol.CMD_PATCH_ABORT, aborted)
+    open_one(b"D", 3)
+    send_ack(protocol.CMD_PATCH_ABORT, 2)  # cached ACK must leave D open
+    send_ack(protocol.CMD_PATCH_ABORT, 4)
+    rejected_abort = patch.frame(protocol.CMD_PATCH_ABORT, 5)
+    script.reject_replay(rejected_abort)  # ready, no transaction
+    open_one(b"E", 6)
+    script.reject_replay(rejected_abort)  # cached error must leave E open
+    send_ack(protocol.CMD_PATCH_ABORT, 7)
+
+
 def reject_incomplete_patch(script, client, values, transaction):
     script.commands.append("SAVE_PATCH")
     client.open_patch(transaction, b"incomplete-patch", len(values))
@@ -228,6 +298,7 @@ def host_script(directory, scenario, values, noise):
         if script.raw(oversize[:-1]):
             raise ValueError("receiver mirror answered inside a rejected frame")
         script.raw(oversize[-1:])
+        check_patch_recovery(script)
         client.negotiate()
         client.reset()
         name = min(values)

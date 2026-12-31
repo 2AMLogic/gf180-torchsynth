@@ -61,8 +61,8 @@
 //      render gate: patch_active asserts only when a hash-matching commit
 //      applies a complete 78-name patch.
 //   5. Transaction ids: re-opening a finished transaction's id answers
-//      ERR_BAD_SEQUENCE; an expired one's id, or any transaction frame
-//      replaying a sequence of an expired transaction, answers
+//      ERR_BAD_SEQUENCE; an expired one's id, or an attempt to continue
+//      the expired transaction before a fresh open, answers
 //      ERR_TX_TIMEOUT; replaying a sequence of a finished transaction
 //      answers ERR_BAD_SEQUENCE.
 //   6. RESET in closed is ERR_BAD_STATE (the lifecycle table allows only
@@ -141,9 +141,8 @@
 //       its declared shape (a length the walk itself could not traverse),
 //       is answered walk-free at the decide cycle.
 //   - Patch timeout: the timer runs only while the session is
-//     patch_open, reloads on every admitted transaction frame's t0 (and
-//     when a transaction opens), and expires silently after
-//     TIMEOUT_CYCLES consecutive non-reloaded cycles (discard the staged
+//     patch_open, measured from each admitted transaction frame's t0
+//     (including PATCH_OPEN). Expiry takes priority at TIMEOUT_CYCLES (discard the staged
 //     transaction, record it for ERR_TX_TIMEOUT continuation answers,
 //     -> ready). TIMEOUT_CYCLES must exceed every command's walk length
 //     so a commit can never expire mid-processing.
@@ -237,7 +236,7 @@ module patch_control #(
 
     localparam integer PROFILE_WINDOW = 64;
     localparam integer REQ_SLOTS  = 8;
-    localparam integer CACHE_BYTES = 178; // bound idempotent frame (HELLO 64/64)
+    localparam integer CACHE_BYTES = 168; // largest legal HELLO payload (64/64 + prefixes, contract, caps)
     // Capability bits (FRAMING.md / RENDER-TRIGGER.md "Capability").
     localparam [15:0] CAP_PATCH_LOAD = 16'h0001;
     localparam [15:0] CAP_RESET      = 16'h0002;
@@ -268,7 +267,7 @@ module patch_control #(
     reg [16:0] p_skip;
     reg [2:0]  p_cnt;
     reg [15:0] p_crc;
-    reg [7:0]  p_crc_lo, p_crc_hi;
+    reg [7:0]  p_crc_lo;
     reg        p_keep, p_bad_len;
 
     reg [7:0]  frame_ram [0:MAX_PAYLOAD-1];
@@ -293,12 +292,11 @@ module patch_control #(
     reg [127:0]  tx_id;
     reg [511:0]  tx_identity;
     reg [7:0]    tx_identity_len;
-    reg [15:0]   tx_seq_first, tx_seq_last;
+    reg [15:0]   tx_seq_first;
     reg [31:0]   patch_timer;
 
     reg          done_valid, done_expired;
     reg [127:0]  done_id;
-    reg [15:0]   done_seq_first, done_seq_last;
 
     // Negotiated capability word (refinement 7): (requested & CAPS_GRANTED)
     // as of the last HELLO; 0 after rst and after a fatal.
@@ -323,8 +321,9 @@ module patch_control #(
     reg          bind_reject_r;     // one-cycle discard pulse (output)
 
     // idempotent-class replay caches (0 HELLO, 1 RESET, 2 PATCH_ABORT)
-    reg [7:0]   cache_len [0:2];
+    reg [15:0]  cache_len [0:2];
     reg [15:0]  cache_seq [0:2];
+    reg [7:0]   cache_error [0:2]; // zero for a successful response
     reg         cache_v [0:2];
     reg [7:0]   cache_bytes [0:2][0:CACHE_BYTES-1];
 
@@ -532,64 +531,34 @@ module patch_control #(
             scan_candidate = name_rom[lu_slot] >> ((NAME_BYTES - name_len_r) * 8);
         end
     endfunction
-    // Reconstructed byte k of the frame currently in the engine (used by
-    // the idempotency cache; the full frame including both CRC bytes).
-    task frame_byte_of(input [15:0] k, output [7:0] b);
-        begin
-            if (k == 16'd0)      b = 8'h67;
-            else if (k == 16'd1) b = 8'hF1;
-            else if (k == 16'd2) b = 8'h02;
-            else if (k == 16'd3) b = KIND_CMD;
-            else if (k == 16'd4) b = e_cmd;
-            else if (k == 16'd5) b = e_seq[7:0];
-            else if (k == 16'd6) b = e_seq[15:8];
-            else if (k == 16'd7) b = e_len[7:0];
-            else if (k == 16'd8) b = e_len[15:8];
-            else if (k < 9 + e_len) b = frame_ram[k - 9];
-            else if (k == 9 + e_len) b = p_crc_lo;
-            else                 b = p_crc_hi;
-        end
-    endtask
+    // Only admitted frames reach decide. Version, kind and CRC are determined
+    // by the command class, sequence and payload, so these identify all bytes.
+    wire [1:0] cache_class = (e_cmd == CMD_HELLO) ? 2'd0 :
+                             (e_cmd == CMD_RESET) ? 2'd1 : 2'd2;
+    wire cache_same_seq = cache_v[cache_class] && cache_seq[cache_class] == e_seq;
 
-    // 1 iff the current frame matches the cached entry of its idempotent
-    // class and sequence (a replay applies nothing).
-    task cache_match(input [7:0] cmd, input [15:0] seq, output reg hit);
+    function automatic cache_hit();
         integer k;
-        reg [7:0] ci;
-        reg [7:0] fb;
         begin
-            hit = 1'b0;
-            ci = (cmd == CMD_HELLO) ? 8'd0 : (cmd == CMD_RESET) ? 8'd1 : 8'd2;
-            if (cache_v[ci] && (cache_seq[ci] == seq) &&
-                (cache_len[ci] == 11 + e_len[7:0])) begin
-                hit = 1'b1;
-                for (k = 0; k < CACHE_BYTES; k = k + 1) begin
-                    if (k < 11 + e_len) begin
-                        frame_byte_of(k[15:0], fb);
-                        if (cache_bytes[ci][k] != fb)
-                            hit = 1'b0;
-                    end
-                end
-            end
+            cache_hit = cache_same_seq && cache_len[cache_class] == e_len && e_len <= 16'(CACHE_BYTES);
+            for (k = 0; k < CACHE_BYTES; k = k + 1)
+                if (k < e_len && cache_bytes[cache_class][k] != frame_ram[k])
+                    cache_hit = 1'b0;
         end
-    endtask
+    endfunction
 
-    task cache_store(input [7:0] cmd, input [15:0] seq);
+    task cache_store(input [7:0] error_code);
         integer k;
-        reg [7:0] ci;
-        reg [7:0] fb;
         begin
-            ci = (cmd == CMD_HELLO) ? 8'd0 : (cmd == CMD_RESET) ? 8'd1 : 8'd2;
-            if (11 + e_len <= CACHE_BYTES) begin
-                cache_v[ci] <= 1'b1;
-                cache_seq[ci] <= seq;
-                cache_len[ci] <= 11 + e_len[7:0];
-                for (k = 0; k < CACHE_BYTES; k = k + 1) begin
-                    if (k < 11 + e_len) begin
-                        frame_byte_of(k[15:0], fb);
-                        cache_bytes[ci][k] <= fb;
-                    end
-                end
+            // Oversized, malformed commands evict the previous entry too.
+            cache_v[cache_class] <= 1'b1;
+            cache_seq[cache_class] <= e_seq;
+            cache_error[cache_class] <= error_code;
+            cache_len[cache_class] <= e_len;
+            if (e_len <= 16'(CACHE_BYTES)) begin
+                for (k = 0; k < CACHE_BYTES; k = k + 1)
+                    if (k < e_len)
+                        cache_bytes[cache_class][k] <= frame_ram[k];
             end
         end
     endtask
@@ -616,7 +585,7 @@ module patch_control #(
             tx_want <= 16'd0; tx_have <= 16'd0;
             tx_declared_mask <= {NUM_PARAMS{1'b0}};
             tx_staged_mask <= {NUM_PARAMS{1'b0}};
-            tx_seq_first <= 16'd0; tx_seq_last <= 16'd0;
+            tx_seq_first <= 16'd0;
             done_valid <= 1'b0; done_expired <= 1'b0;
             cache_v[0] <= 1'b0; cache_v[1] <= 1'b0; cache_v[2] <= 1'b0;
             patch_active_r <= 1'b0;
@@ -626,7 +595,6 @@ module patch_control #(
                 active_bank[i] <= {C4_WIDTH{1'b0}};
                 staged_bank[i] <= {C4_WIDTH{1'b0}};
             end
-            patch_timer <= TIMEOUT_CYCLES;
         end
     endtask
 
@@ -674,29 +642,18 @@ module patch_control #(
         end
     endtask
 
-    task finish_tx;
+    task finish_tx(input expired);
         begin
             done_id <= tx_id;
-            done_seq_first <= tx_seq_first;
-            done_seq_last <= tx_seq_last;
             done_valid <= 1'b1;
-            done_expired <= 1'b0;
+            done_expired <= expired;
             tx_want <= 16'd0; tx_have <= 16'd0;
             tx_declared_mask <= {NUM_PARAMS{1'b0}};
             tx_staged_mask <= {NUM_PARAMS{1'b0}};
-            patch_timer <= TIMEOUT_CYCLES;
         end
     endtask
 
-    function [7:0] expired_or_bad_seq(input [15:0] seq);
-        begin
-            if (done_valid && done_expired &&
-                ((seq - done_seq_first) <= (done_seq_last - done_seq_first)))
-                expired_or_bad_seq = ERR_TX_TIMEOUT;
-            else
-                expired_or_bad_seq = ERR_BAD_SEQUENCE;
-        end
-    endfunction
+    wire [7:0] no_transaction_error = done_expired ? ERR_TX_TIMEOUT : ERR_BAD_SEQUENCE;
 
     // ------------------------------------------------------------------
     // parser
@@ -705,7 +662,7 @@ module patch_control #(
         if (rst) begin
             p_state <= 3'd0; p_prev <= 8'h00; p_keep <= 1'b0;
             p_bad_len <= 1'b0; p_cnt <= 3'd0; p_pay <= 16'd0; p_skip <= 17'd0;
-            p_crc <= 16'hFFFF; p_crc_lo <= 8'h00; p_crc_hi <= 8'h00;
+            p_crc <= 16'hFFFF; p_crc_lo <= 8'h00;
             frame_full <= 1'b0;
         end else if (cmd_valid) begin
             case (p_state)
@@ -780,17 +737,12 @@ module patch_control #(
                     p_state <= 3'd4;
                 end
                 3'd4: begin // CRC high = t0
-                    p_crc_hi <= cmd_byte;
                     if (p_keep) begin
                         if (p_crc == {cmd_byte, p_crc_lo}) begin
                             frame_full <= 1'b1;
                             f_command <= p_command;
                             f_seq <= p_seq;
                             f_len <= p_len;
-                            if ((session == S_PATCH) &&
-                                (p_command >= CMD_PATCH_OPEN) &&
-                                (p_command <= CMD_PATCH_ABORT))
-                                patch_timer <= TIMEOUT_CYCLES;
                         end else begin
                             enq_rsp_err(p_command, p_seq, ERR_BAD_FRAME);
                         end
@@ -941,7 +893,7 @@ module patch_control #(
             tx_staged_mask <= {NUM_PARAMS{1'b0}};
             tx_identity_len <= 8'h0;
             done_valid <= 1'b0; done_expired <= 1'b0;
-            patch_timer <= TIMEOUT_CYCLES;
+            patch_timer <= 0;
             cache_v[0] <= 1'b0; cache_v[1] <= 1'b0; cache_v[2] <= 1'b0;
             req_wptr <= 4'd0;
             sha_fill <= 7'd0; sha_busy <= 1'b0; sha_round <= 6'd0;
@@ -971,26 +923,19 @@ module patch_control #(
             bind_reject_r <= 1'b0;
 
             // ----------------------------------------------------------
-            // patch timeout (only while patch_open; reload at t0 handled
-            // in the parser; expiry is silent per SESSION)
-            // ----------------------------------------------------------
-            if ((session == S_PATCH) && !frame_completing) begin
-                if (patch_timer == 32'd1) begin
-                    done_id <= tx_id;
-                    done_seq_first <= tx_seq_first;
-                    done_seq_last <= tx_seq_last;
-                    done_valid <= 1'b1;
-                    done_expired <= 1'b1;
-                    tx_want <= 16'd0; tx_have <= 16'd0;
-                    tx_declared_mask <= {NUM_PARAMS{1'b0}};
-                    tx_staged_mask <= {NUM_PARAMS{1'b0}};
-                    patch_timer <= TIMEOUT_CYCLES;
-                    session <= S_READY;
-                end else begin
-                    patch_timer <= patch_timer - 32'd1;
-                end
+            // Measure activity from the final CRC byte, including PATCH_OPEN.
+            // On the deadline the old transaction expires before this frame
+            // is dispatched, even if it also starts a fresh interval.
+            if (frame_completing && p_command >= CMD_PATCH_OPEN && p_command <= CMD_PATCH_ABORT)
+                patch_timer <= TIMEOUT_CYCLES;
+            else if (patch_timer != 0)
+                patch_timer <= patch_timer - 32'd1;
+            if (session == S_PATCH && patch_timer == 32'd1) begin
+                finish_tx(1'b1);
+                session <= S_READY;
             end
 
+            // ----------------------------------------------------------
             // ----------------------------------------------------------
             // engine
             // ----------------------------------------------------------
@@ -1689,7 +1634,6 @@ module patch_control #(
 
     // ---------------- decide: effects + enqueue ----------------
     task decide_step;
-        reg hit;
         begin
             // Only processed frames advance the session sequence. A busy/CRC
             // rejection never reaches decide. Cached session commands keep
@@ -1707,40 +1651,7 @@ module patch_control #(
                 e_err != ERR_UNSUPPORTED && session != S_CLOSED && !seq_fresh)
                 enq_rsp_err(e_cmd, e_seq, ERR_BAD_SEQUENCE);
             else case (e_cmd)
-                CMD_RESET: begin
-                    cache_match(e_cmd, e_seq, hit);
-                    if (session == S_CLOSED)
-                        enq_rsp_err(e_cmd, e_seq, ERR_BAD_STATE);
-                    else if (hit)
-                        enq_rsp(e_cmd, e_seq, 8'd0);
-                    else begin
-                        clear_session(S_READY);
-                        last_seq <= e_seq;
-                        cache_store(e_cmd, e_seq);
-                        enq_rsp(e_cmd, e_seq, 8'd0);
-                    end
-                end
-                CMD_PATCH_ABORT: begin
-                    cache_match(e_cmd, e_seq, hit);
-                    if (!hit && session != S_CLOSED && seq_fresh)
-                        last_seq <= e_seq;
-                    if (session == S_CLOSED)
-                        enq_rsp_err(e_cmd, e_seq, ERR_BAD_STATE);
-                    else if (session == S_RENDER)
-                        // refinement 8: an abort must not silently end a
-                        // render; RESET does that.
-                        enq_rsp_err(e_cmd, e_seq, ERR_BAD_STATE);
-                    else if (session == S_READY)
-                        enq_rsp_err(e_cmd, e_seq, expired_or_bad_seq(e_seq));
-                    else if (hit)
-                        enq_rsp(e_cmd, e_seq, 8'd0);
-                    else begin
-                        finish_tx;
-                        session <= S_READY;
-                        cache_store(e_cmd, e_seq);
-                        enq_rsp(e_cmd, e_seq, 8'd0);
-                    end
-                end
+                CMD_RESET, CMD_PATCH_ABORT: decide_reset_or_abort;
                 CMD_HELLO: decide_hello;
                 CMD_PATCH_OPEN: decide_open;
                 CMD_PATCH_NAME: decide_name;
@@ -1753,17 +1664,63 @@ module patch_control #(
         end
     endtask
 
-    task decide_hello;
+    task cached_error(input [7:0] code);
+        begin
+            if (session != S_CLOSED)
+                cache_store(code);
+            enq_rsp_err(e_cmd, e_seq, code);
+        end
+    endtask
+
+    task decide_reset_or_abort;
         reg hit;
         begin
-            cache_match(e_cmd, e_seq, hit);
-            if (e_err == ERR_PAYLOAD_LENGTH)
-                enq_rsp_err(e_cmd, e_seq, ERR_PAYLOAD_LENGTH);
+            hit = cache_hit();
+            if (e_cmd == CMD_PATCH_ABORT && !hit && session != S_CLOSED && seq_fresh)
+                last_seq <= e_seq;
+            if (session == S_CLOSED)
+                enq_rsp_err(e_cmd, e_seq, ERR_BAD_STATE);
+            else if (e_cmd == CMD_PATCH_ABORT && session == S_RENDER)
+                cached_error(ERR_BAD_STATE);
             else if (hit) begin
-                // an identical replay carries identical caps by construction
-                caps_r <= cap_count & CAPS_GRANTED;
-                enq_rsp_ready(e_seq, cap_count & CAPS_GRANTED);
-            end else if (cap_c != NUMERIC_CONTRACT_VERSION) begin
+                if (cache_error[cache_class] != 0)
+                    enq_rsp_err(e_cmd, e_seq, cache_error[cache_class]);
+                else
+                    enq_rsp(e_cmd, e_seq, 8'd0);
+            end else if (e_len != 0)
+                cached_error(ERR_PAYLOAD_LENGTH);
+            else if (cache_same_seq)
+                cached_error(ERR_BAD_SEQUENCE);
+            else if (e_cmd == CMD_RESET) begin
+                clear_session(S_READY);
+                last_seq <= e_seq;
+                cache_store(0);
+                enq_rsp(e_cmd, e_seq, 8'd0);
+            end else if (session == S_READY)
+                cached_error(no_transaction_error);
+            else if (!seq_fresh)
+                cached_error(ERR_BAD_SEQUENCE);
+            else begin
+                finish_tx(1'b0);
+                session <= S_READY;
+                cache_store(0);
+                enq_rsp(e_cmd, e_seq, 8'd0);
+            end
+        end
+    endtask
+
+    task decide_hello;
+        begin
+            if (cache_hit()) begin
+                if (cache_error[cache_class] != 0)
+                    enq_rsp_err(e_cmd, e_seq, cache_error[cache_class]);
+                else
+                    enq_rsp_ready(e_seq, caps_r);
+            end else if (e_err == ERR_PAYLOAD_LENGTH)
+                cached_error(ERR_PAYLOAD_LENGTH);
+            else if (cache_same_seq)
+                cached_error(ERR_BAD_SEQUENCE);
+            else if (cap_c != NUMERIC_CONTRACT_VERSION) begin
                 clear_session(S_CLOSED);  // fatal (refinement 1)
                 caps_r <= 16'd0;          // renegotiate (refinement 7)
                 enq_rsp_err(e_cmd, e_seq, ERR_VERSION);
@@ -1771,7 +1728,7 @@ module patch_control #(
                 clear_session(S_READY);
                 last_seq <= e_seq;
                 caps_r <= cap_count & CAPS_GRANTED;  // negotiated
-                cache_store(e_cmd, e_seq);
+                cache_store(0);
                 enq_rsp_ready(e_seq, cap_count & CAPS_GRANTED);
             end
         end
@@ -1807,8 +1764,6 @@ module patch_control #(
                 tx_identity <= cap_b;
                 tx_identity_len <= e_flen_b[7:0];
                 tx_seq_first <= e_seq;
-                tx_seq_last <= e_seq;
-                patch_timer <= TIMEOUT_CYCLES;
                 session <= S_PATCH;
                 enq_rsp(e_cmd, e_seq, 8'd0);
             end
@@ -1821,14 +1776,13 @@ module patch_control #(
                 enq_rsp_err(e_cmd, e_seq, ERR_BAD_STATE);
             else if (session != S_PATCH)
                 // ready or rendering: no transaction is open (refinement 8)
-                enq_rsp_err(e_cmd, e_seq, expired_or_bad_seq(e_seq));
+                enq_rsp_err(e_cmd, e_seq, no_transaction_error);
             else if (!seq_fresh) begin
                 if (tx_retry && e_err == 0 && lu_hit && tx_declared_mask[lu_hit_slot])
                     enq_rsp(e_cmd, e_seq, 8'd0);
                 else
                     enq_rsp_err(e_cmd, e_seq, ERR_BAD_SEQUENCE);
             end else begin
-                tx_seq_last <= e_seq;
                 if (e_err == ERR_PAYLOAD_LENGTH)
                     enq_rsp_err(e_cmd, e_seq, ERR_PAYLOAD_LENGTH);
                 else if (!lu_hit)
@@ -1850,7 +1804,7 @@ module patch_control #(
                 enq_rsp_err(e_cmd, e_seq, ERR_BAD_STATE);
             else if (session != S_PATCH)
                 // ready or rendering: no transaction is open (refinement 8)
-                enq_rsp_err(e_cmd, e_seq, expired_or_bad_seq(e_seq));
+                enq_rsp_err(e_cmd, e_seq, no_transaction_error);
             else if (!seq_fresh) begin
                 if (tx_retry && e_err == 0 && e_flen_b == 16'd4 && lu_hit &&
                     tx_staged_mask[lu_hit_slot] && staged_bank[lu_hit_slot] == v_word)
@@ -1858,7 +1812,6 @@ module patch_control #(
                 else
                     enq_rsp_err(e_cmd, e_seq, ERR_BAD_SEQUENCE);
             end else begin
-                tx_seq_last <= e_seq;
                 if (e_err == ERR_PAYLOAD_LENGTH)
                     enq_rsp_err(e_cmd, e_seq, ERR_PAYLOAD_LENGTH);
                 else if (e_flen_b != 16'd4)
@@ -1885,18 +1838,18 @@ module patch_control #(
                 enq_rsp_err(e_cmd, e_seq, ERR_BAD_STATE);
             else if (session != S_PATCH)
                 // ready or rendering: no transaction is open (refinement 8)
-                enq_rsp_err(e_cmd, e_seq, expired_or_bad_seq(e_seq));
+                enq_rsp_err(e_cmd, e_seq, no_transaction_error);
             else if (!seq_fresh)
                 enq_rsp_err(e_cmd, e_seq, ERR_BAD_SEQUENCE);
             else if ((e_len != 16'd34) ||
                      ({frame_ram[1], frame_ram[0]} != 16'd32))
                 enq_rsp_err(e_cmd, e_seq, ERR_PAYLOAD_LENGTH);
             else if (!tx_complete) begin
-                finish_tx;
+                finish_tx(1'b0);
                 session <= S_READY;
                 enq_rsp_err(e_cmd, e_seq, ERR_INCOMPLETE);
             end else if (digest_mismatch) begin
-                finish_tx;
+                finish_tx(1'b0);
                 session <= S_READY;
                 enq_rsp_err(e_cmd, e_seq, ERR_HASH_MISMATCH);
             end else begin
@@ -1913,7 +1866,7 @@ module patch_control #(
                     kbd_dur_r <= {staged_bank[KBD_DUR_SLOT][31:0], 9'd0};  // Q10.21 <<9 -> Q16.30
                 identity_r <= tx_identity << (8*(64 - tx_identity_len));
                 identity_len_r <= tx_identity_len;
-                finish_tx;
+                finish_tx(1'b0);
                 session <= S_READY;
                 enq_rsp(e_cmd, e_seq, 8'd0);
             end

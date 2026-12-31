@@ -10,10 +10,25 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tb"))
 import run_fpgaio as io
-from torchsynth_voice.patch_control_model import READY
+from torchsynth_voice.patch_control_model import READY, decode_rsp_frames
 
 
 class HostScriptTest(unittest.TestCase):
+    def test_patch_deadline_and_abort_recovery(self):
+        script = io.Script()
+        script.reset_model()
+        io.check_patch_recovery(script)
+
+        replies = decode_rsp_frames(bytes(script.rx))
+        commits = [(kind, payload) for kind, cmd, _, payload in replies
+                   if cmd == io.protocol.CMD_PATCH_COMMIT]
+        timeout = (io.protocol.KIND_ERROR, bytes([io.protocol.ErrorCode.TX_TIMEOUT]))
+        self.assertEqual(commits, [(io.protocol.KIND_RESPONSE, b""), timeout, timeout])
+        # The first three recovery transactions each had their abort ACK dropped.
+        aborts = [seq for _, cmd, seq, _ in replies if cmd == io.protocol.CMD_PATCH_ABORT]
+        self.assertEqual(aborts[:6], [6, 6, 12, 12, 18, 18])
+        self.assertEqual(script.receiver.session, READY)
+
     def test_patch_replay_leaves_fresh_slot_available_across_rollover(self):
         script = io.Script()
         client = script.reset_model(65532)

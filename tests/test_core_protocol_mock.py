@@ -536,7 +536,7 @@ class SessionSemanticsTests(HarnessTestCase):
         self.assertIs(core.state, SessionState.READY)
         self.expect_error(
             self.open_patch(core, 5, transaction_id=b"tx-1"),
-            ErrorCode.BAD_SEQUENCE,
+            ErrorCode.TX_TIMEOUT,
             command=CMD_PATCH_OPEN,
         )
         self.assertEqual(

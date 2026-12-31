@@ -769,10 +769,10 @@ def render_negative_frames(model, words: dict, clip_bytes: int) -> list:
 
     # --- a cached PATCH_ABORT, then a render: the replay must not resurrect
     #     the cached success while rendering (refinement 9).
-    abort_seq = seqs.next()
     frames.append(frame(CMD_PATCH_OPEN, seqs.next(),
                         encode_patch_open(b"tx-render-neg-02", CORE_IDENTITY,
                                           model.table_sha256, 1)))
+    abort_seq = seqs.next()
     frames.append(frame(CMD_PATCH_ABORT, abort_seq))
     frames.append(trig1())
     frames.append(frame(CMD_PATCH_ABORT, abort_seq))

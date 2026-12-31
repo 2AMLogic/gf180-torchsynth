@@ -55,13 +55,14 @@ Rules:
 - Host side: the host owns a per-command retransmission timeout. A retry
   re-sends the identical frame with the identical `sequence`; the
   idempotency rules make this safe.
-- Core side: an open patch transaction that receives no transaction frame for
-  `patch_timeout_ms` (from `READY`) expires. Every CRC-valid, admitted patch
-  command restarts the interval, including one that is then rejected. On
-  expiry all staged state is discarded and the core returns to `ready`. The expiry is recorded as `ERR_TX_TIMEOUT`
-  in the response to the next non-transaction command's error field only if
-  the host attempts to continue the expired transaction; expiry itself is
-  silent.
+- Core side: measure inactivity from the final CRC byte of each admitted,
+  CRC-valid patch command, starting with `PATCH_OPEN`. Before the deadline
+  even a subsequently rejected patch command restarts the interval. At or
+  after `patch_timeout_ms` the transaction expires **before** the arriving
+  command is processed. Expiry silently discards staged state and returns
+  the core to `ready`. Attempts to continue that transaction receive
+  `ERR_TX_TIMEOUT`, including a commit at the next sequence number.
+  A fresh open with a new transaction id starts a new interval.
 - A timeout must never leave partial patch state behind. Repeat and retry
   therefore cannot reuse stale state: a transaction resumed after expiry
   requires a fresh `PATCH_OPEN` with a fresh transaction id and full re-send
@@ -73,7 +74,10 @@ Rules:
   each idempotent class (`HELLO`, `RESET`, `PATCH_ABORT`) keyed by
   `sequence`. A re-received frame with an already-answered idempotent
   `sequence` and identical bytes replays the cached response and applies
-  nothing.
+  nothing. The next processed command of that class replaces its entry,
+  including an error response. An identical abort retry in `ready` can
+  therefore recover a lost ACK. After a different abort has been answered,
+  a forward sequence that wraps to the old number identifies a new abort.
 - Patch frames are idempotent within an open transaction: a repeated
   `PATCH_NAME` or `PATCH_VALUE` with the same transaction id, name, and bytes
   is acknowledged as a no-op. A sequence that does not advance the session
@@ -85,8 +89,10 @@ Rules:
   `ERR_BAD_SEQUENCE` and leave the transaction unchanged.
   A fresh request with different bytes for a name already staged answers
   `ERR_DUPLICATE_NAME` and leaves the staged slot unchanged.
-- After a transaction ends (commit, abort, timeout, or reset), replay of any
-  of its `sequence` values answers `ERR_BAD_SEQUENCE` and applies nothing.
+- After a transaction ends, its staged values cannot be replayed. A
+  continuation after expiry receives `ERR_TX_TIMEOUT`, and idempotent
+  commands follow the response-cache rule above. Other retired patch
+  frames receive `ERR_BAD_SEQUENCE`.
 - `PATCH_COMMIT` is atomic: it applies the staged patch only if every
   declared name is staged and the computed patch hash matches the declared
   hash ([PATCH-LOAD.md](PATCH-LOAD.md)). Otherwise nothing is applied. A

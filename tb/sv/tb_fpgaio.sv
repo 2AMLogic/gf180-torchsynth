@@ -151,6 +151,17 @@ module tb_fpgaio;
         repeat (DIV) @(negedge clk);
     endtask
 
+    // INTERVAL is measured at the two admitted high CRC bytes. Pace on UART
+    // frame ends, then independently check the receiver actually saw that gap.
+    integer interval_clocks = 0;
+    time last_tx_end, last_crc;
+    always @(posedge clk)
+        if (dut.receiver.frame_completing) begin
+            if (interval_clocks != 0 && $time - last_crc != 10 * time'(interval_clocks))
+                $fatal(1, "wrong CRC-to-CRC interval: %0t", $time - last_crc);
+            last_crc = $time;
+        end
+
     initial begin
         string op;
         bit ended;
@@ -171,22 +182,37 @@ module tb_fpgaio;
         rst = 0;
         while (!ended && $fscanf(commands, "%s", op) == 1) begin
             case (op)
+                "INTERVAL": begin
+                    if ($fscanf(commands, "%d", interval_clocks) != 1 || interval_clocks <= 0)
+                        $fatal(1, "invalid frame interval");
+                end
+                "BANK_WORD": begin
+                    if ($fscanf(commands, "%d %d", n, v) != 2 || dut.receiver.active_bank[n] !== v)
+                        $fatal(1, "active bank slot %0d expected %0d", n, v);
+                end
                 "F": begin
                     if ($fscanf(commands, "%d %d %d %d %d", n, nr, want_session, want_active, want_bytes) != 5)
                         $fatal(1, "short host command");
                     request_no++;
                     replies_before = reply_count;
+                    if (interval_clocks != 0) begin
+                        waited = interval_clocks - n * 10 * DIV - int'(($time - last_tx_end) / 10);
+                        if (waited < 0) $fatal(1, "missed requested UART interval");
+                        repeat (waited) @(negedge clk);
+                    end
                     repeat (n) begin
                         v = $fgetc(txfile);
                         if (v < 0) $fatal(1, "short UART stimulus");
                         send_byte(v[7:0]);
                     end
+                    last_tx_end = $time;
                     waited = 0;
                     while (reply_count < replies_before + nr && waited < 30000) begin
                         @(negedge clk);
                         waited++;
                     end
                     repeat (8) @(negedge clk);
+                    interval_clocks = 0;
                     if (reply_count != replies_before + nr || session != want_session[1:0] ||
                         patch_active != want_active[0] || all_bytes != want_bytes)
                         $fatal(1, "request %0d replies %0d/%0d state %0d/%0d active %0d/%0d bytes %0d/%0d",

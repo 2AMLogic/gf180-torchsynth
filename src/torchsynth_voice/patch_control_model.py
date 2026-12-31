@@ -32,9 +32,8 @@ cycle contract, which the RTL replicates:
   compress/compare phases) and enqueues its response request on the walk's
   last cycle;
 - the patch timer runs only while the session is ``patch_open``, reloads on
-  every admitted transaction frame's t0 (and when a transaction opens), and
-  expires silently after ``timeout_cycles`` consecutive non-reloaded
-  cycles, discarding the staged transaction;
+  each admitted transaction frame's t0 (including PATCH_OPEN), and expires
+  silently at ``timeout_cycles`` before processing a frame on that edge;
 - response ordering equals request-enqueue order; response content is a
   pure function of the request (the READY profile snapshot is the core's
   bound constants).
@@ -62,8 +61,8 @@ sentence; both sides of the shared test suite hold to them):
    ``patch_active`` asserts only when a hash-matching commit applies a
    complete 78-name patch.
 5. Transaction ids: re-opening a finished transaction's id answers
-   ``ERR_BAD_SEQUENCE``; an expired one's id, or any transaction frame
-   replaying a sequence of an expired transaction, answers
+   ``ERR_BAD_SEQUENCE``; an expired one's id, or an attempt to continue
+   the expired transaction before a fresh open, answers
    ``ERR_TX_TIMEOUT``; replaying a sequence of a finished (non-expired)
    transaction answers ``ERR_BAD_SEQUENCE``.
 6. ``RESET`` in ``closed`` is ``ERR_BAD_STATE`` (the lifecycle table allows
@@ -241,21 +240,15 @@ class PatchControlModel:
         self.render: Optional[dict] = None
         # transaction state
         self._tx_clear()
-        # idempotent-class replay caches: seq -> (frame bytes, request)
-        self._caches: Dict[int, Dict[str, object]] = {
-            CMD_HELLO: {},
-            CMD_RESET: {},
-            CMD_PATCH_ABORT: {},
-        }
+        self._timer = 0
+        # At most one (request bytes, response) per idempotent command.
+        self._caches: dict[int, tuple[bytes, dict]] = {}
         # done cache: the most recent finished transaction
         self._done_id = b""
         self._done_valid = False
         self._done_expired = False
-        self._done_seq_first = 0
-        self._done_seq_last = 0
 
     def _tx_clear(self) -> None:
-        self._tx_open = False
         self._tx_id = b""
         self._tx_want = 0
         self._tx_have = 0
@@ -263,8 +256,6 @@ class PatchControlModel:
         self._staged: Dict[int, int] = {}
         self._tx_identity = b""
         self._tx_seq_first = 0
-        self._tx_seq_last = 0
-        self._timer = self.timeout_cycles
 
     # ------------------------------------------------------------------
     # cycle-domain simulation
@@ -300,14 +291,23 @@ class PatchControlModel:
         self._req_queue: List[dict] = []
         self._rsp: List[int] = []
         self._builder_cycles = 0
+        self._drain_cycles = 0
 
-    def receive(self, data: bytes) -> bytes:
-        """Receive bytes, finish admitted work and return just this exchange's replies."""
+    def receive(self, data: bytes, *, interval_cycles: int | None = None) -> bytes:
+        """Optionally place the final byte an exact interval after the previous final byte."""
+        if interval_cycles is not None:
+            idle = interval_cycles - self._drain_cycles - len(data)
+            if idle < 0:
+                raise ValueError("receiver cannot complete this exchange in the requested interval")
+            for _ in range(idle):
+                self._cycle(None)
         self._rsp.clear()
         for byte in data:
             self._cycle(byte)
+        self._drain_cycles = 0
         while self._frame_full or self._engine_busy or self._req_queue:
             self._cycle(None)
+            self._drain_cycles += 1
         return bytes(self._rsp)
 
     def run(self, schedule: Sequence[Optional[int]]) -> Tuple[bytes, dict]:
@@ -430,11 +430,6 @@ class PatchControlModel:
             if received == p["crc"]:
                 self._frame_full = True
                 self._frame = (p["cmd"], p["seq"], bytes(p["payload"]))
-                if (
-                    self.session == PATCH
-                    and TX_CMD_LO <= p["cmd"] <= TX_CMD_HI
-                ):
-                    self._timer = self.timeout_cycles
                 p["state"] = "hunt"
                 p["prev"] = byte
                 return True  # frame completing this cycle
@@ -445,20 +440,13 @@ class PatchControlModel:
 
     # ---- patch timer ---------------------------------------------------
     def _timer_step(self, frame_completing: bool) -> None:
-        if self.session != PATCH:
-            return
-        if frame_completing:
-            return  # reload already applied at the t0 event
-        self._timer -= 1
-        if self._timer == 0:
-            # silent expiry: discard staged state, record the transaction
-            self._done_id = self._tx_id
-            self._done_seq_first = self._tx_seq_first
-            self._done_seq_last = self._tx_seq_last
-            self._done_valid = True
-            self._done_expired = True
-            self._tx_clear()
+        if self.session == PATCH and self._timer == 1:
+            self._finish_transaction(expired=True)
             self.session = READY
+        if frame_completing and TX_CMD_LO <= self._frame[0] <= TX_CMD_HI:
+            self._timer = self.timeout_cycles
+        elif self._timer:
+            self._timer -= 1
 
     # ---- engine ---------------------------------------------------------
     def _engine_step(self, frame_completing: bool) -> None:
@@ -650,16 +638,15 @@ class PatchControlModel:
         # excluded while rendering: refinement 9 answers ERR_BAD_STATE there
         # before the replay cache is consulted, exactly as the RTL's decide
         # checks the session state ahead of its cache hit.
-        if cmd in (CMD_HELLO, CMD_RESET, CMD_PATCH_ABORT) and not (
-            cmd == CMD_PATCH_ABORT and self.session == RENDER
-        ):
-            cached = self._caches[cmd].get(seq)
-            if cached is not None and cached["frame"] == self._frame_bytes(cmd, seq, payload):
-                self._enqueue(cached["request"])
-                return
+        cached = self._caches.get(cmd)
+        same_seq = cached is not None and cached[1]["seq"] == seq
+        if same_seq and cached[0] == payload and not (cmd == CMD_PATCH_ABORT and self.session == RENDER):
+            self._enqueue(cached[1])
+            return
 
+        fresh = self._last_sequence is None or sequence_follows(seq, self._last_sequence)
         if self.session != CLOSED and cmd not in (CMD_HELLO, CMD_RESET):
-            if self._last_sequence is None or sequence_follows(seq, self._last_sequence):
+            if fresh:
                 self._last_sequence = seq
                 # Same clamp as the RTL: the open stays within half the
                 # sequence space of the newest frame.
@@ -681,6 +668,9 @@ class PatchControlModel:
             if self.session == CLOSED:
                 self._enqueue_error(cmd, seq, ERR_BAD_STATE)
                 return
+            if payload or same_seq:
+                self._cached_error(cmd, seq, payload, ERR_PAYLOAD_LENGTH if payload else ERR_BAD_SEQUENCE)
+                return
             self._reset_all()
             self._last_sequence = seq
             self.session = READY
@@ -694,23 +684,29 @@ class PatchControlModel:
                 return
             if self.session == RENDER:
                 # refinement 9: an abort must not silently end a render
-                self._enqueue_error(cmd, seq, ERR_BAD_STATE)
+                self._cached_error(cmd, seq, payload, ERR_BAD_STATE)
                 return
-            if self.session != PATCH:
-                # ready or rendering: no transaction is open (refinement 9)
-                self._tx_seq_span_record(seq)
-                self._enqueue_error(cmd, seq, self._expired_or_bad_sequence())
-                return
-            self._finish_transaction(seq, expired=False)
-            self.session = READY
-            self._cache_idempotent(cmd, seq, payload, self._empty_rsp(cmd, seq))
-            self._enqueue(self._empty_rsp(cmd, seq))
+            if payload or same_seq:
+                request = self._error_rsp(cmd, seq, ERR_PAYLOAD_LENGTH if payload else ERR_BAD_SEQUENCE)
+            elif self.session != PATCH:
+                request = self._error_rsp(cmd, seq, self._expired_or_bad_sequence())
+            elif not fresh:
+                request = self._error_rsp(cmd, seq, ERR_BAD_SEQUENCE)
+            else:
+                self._finish_transaction()
+                self.session = READY
+                request = self._empty_rsp(cmd, seq)
+            self._cache_idempotent(cmd, seq, payload, request)
+            self._enqueue(request)
             return
 
         if cmd == CMD_HELLO:
             fields = self._parse_hello(payload)
             if fields is None:
-                self._enqueue_error(cmd, seq, ERR_PAYLOAD_LENGTH)
+                self._cached_error(cmd, seq, payload, ERR_PAYLOAD_LENGTH)
+                return
+            if same_seq:
+                self._cached_error(cmd, seq, payload, ERR_BAD_SEQUENCE)
                 return
             profile, source, contract, caps = fields
             if contract != self.contract_version:
@@ -755,7 +751,6 @@ class PatchControlModel:
                 code = ERR_TX_TIMEOUT if self._done_expired else ERR_BAD_SEQUENCE
                 self._enqueue_error(cmd, seq, code)
                 return
-            self._tx_open = True
             self._tx_id = tx_id
             self._tx_want = want
             self._tx_have = 0
@@ -763,8 +758,6 @@ class PatchControlModel:
             self._staged = {}
             self._tx_identity = identity
             self._tx_seq_first = seq
-            self._tx_seq_last = seq
-            self._timer = self.timeout_cycles
             self.session = PATCH
             self._enqueue(self._empty_rsp(cmd, seq))
             return
@@ -775,11 +768,9 @@ class PatchControlModel:
                 return
             if self.session != PATCH:
                 # ready or rendering: no transaction is open (refinement 9)
-                self._tx_seq_span_record(seq)
                 self._enqueue_error(cmd, seq, self._expired_or_bad_sequence())
                 return
             shape_ok, name = self._parse_name(payload)
-            self._tx_seq_span_record(seq)
             if not shape_ok:
                 self._enqueue_error(cmd, seq, ERR_PAYLOAD_LENGTH)
                 return
@@ -802,11 +793,9 @@ class PatchControlModel:
                 return
             if self.session != PATCH:
                 # ready or rendering: no transaction is open (refinement 9)
-                self._tx_seq_span_record(seq)
                 self._enqueue_error(cmd, seq, self._expired_or_bad_sequence())
                 return
             shape_ok, name, word_bytes = self._parse_value(payload)
-            self._tx_seq_span_record(seq)
             if not shape_ok:
                 self._enqueue_error(cmd, seq, ERR_PAYLOAD_LENGTH)
                 return
@@ -842,16 +831,14 @@ class PatchControlModel:
             return
         if self.session != PATCH:
             # ready or rendering: no transaction is open (refinement 9)
-            self._tx_seq_span_record(seq)
             self._enqueue_error(cmd, seq, self._expired_or_bad_sequence())
             return
         if len(payload) != 34 or payload[0] | (payload[1] << 8) != 32:
             self._enqueue_error(cmd, seq, ERR_PAYLOAD_LENGTH)
             return
         payload = payload[2:]
-        self._tx_seq_span_record(seq)
         if not self._patch_complete():
-            self._discard_transaction(seq)
+            self._finish_transaction()
             self.session = READY
             self._enqueue_error(cmd, seq, ERR_PATCH_INCOMPLETE)
             return
@@ -863,7 +850,7 @@ class PatchControlModel:
         }
         digest = patch_hash(entries, numeric_contract_version=self.contract_version)
         if digest != payload:
-            self._discard_transaction(seq)
+            self._finish_transaction()
             self.session = READY
             self._enqueue_error(cmd, seq, ERR_PATCH_HASH_MISMATCH)
             return
@@ -879,7 +866,7 @@ class PatchControlModel:
                 self._staged[self.kbd_duration_slot] << 9
             ) & ((1 << 47) - 1)
         self.identity = self._tx_identity
-        self._finish_transaction(seq, expired=False)
+        self._finish_transaction()
         self.session = READY
         self._enqueue(self._empty_rsp(cmd, seq))
         return
@@ -1036,16 +1023,6 @@ class PatchControlModel:
         word = int.from_bytes(value, "little", signed=True)
         return self._staged.get(self.slot_of[name]) == word
 
-    @staticmethod
-    def _frame_bytes(cmd: int, seq: int, payload: bytes) -> bytes:
-        body = (
-            struct.pack("<BBBH", PROTOCOL_VERSION, KIND_COMMAND, cmd, seq)
-            + struct.pack("<H", len(payload))
-            + payload
-        )
-        crc = crc16_ccitt_false(body)
-        return SYNC + body + struct.pack("<H", crc)
-
     def _empty_rsp(self, cmd: int, seq: int) -> dict:
         return {"kind": KIND_RESPONSE, "cmd": cmd, "seq": seq, "payload": b""}
 
@@ -1064,14 +1041,11 @@ class PatchControlModel:
         return {"kind": KIND_RESPONSE, "cmd": CMD_READY, "seq": seq, "payload": payload}
 
     def _enqueue_error(self, cmd: int, seq: int, code: int) -> None:
-        self._enqueue(
-            {
-                "kind": KIND_ERROR,
-                "cmd": cmd,
-                "seq": seq,
-                "payload": bytes([code]),
-            }
-        )
+        self._enqueue(self._error_rsp(cmd, seq, code))
+
+    @staticmethod
+    def _error_rsp(cmd: int, seq: int, code: int) -> dict:
+        return {"kind": KIND_ERROR, "cmd": cmd, "seq": seq, "payload": bytes([code])}
 
     def _enqueue(self, request: dict) -> None:
         if len(self._req_queue) >= REQ_QUEUE_DEPTH:
@@ -1082,32 +1056,19 @@ class PatchControlModel:
         self._req_queue.append(request)
 
     def _cache_idempotent(self, cmd: int, seq: int, payload: bytes, request: dict) -> None:
-        self._caches[cmd][seq] = {
-            "frame": self._frame_bytes(cmd, seq, payload),
-            "request": request,
-        }
+        self._caches[cmd] = (payload, request)
 
-    def _tx_seq_span_record(self, seq: int) -> None:
-        if self._tx_open:
-            self._tx_seq_last = seq
+    def _cached_error(self, cmd: int, seq: int, payload: bytes, code: int) -> None:
+        request = self._error_rsp(cmd, seq, code)
+        if self.session != CLOSED:
+            self._cache_idempotent(cmd, seq, payload, request)
+        self._enqueue(request)
 
     def _expired_or_bad_sequence(self) -> int:
-        if (
-            self._done_valid
-            and self._done_expired
-            and ((self._cur[1] - self._done_seq_first) & 0xffff)
-            <= ((self._done_seq_last - self._done_seq_first) & 0xffff)
-        ):
-            return ERR_TX_TIMEOUT
-        return ERR_BAD_SEQUENCE
+        return ERR_TX_TIMEOUT if self._done_expired else ERR_BAD_SEQUENCE
 
-    def _discard_transaction(self, seq: int) -> None:
-        self._finish_transaction(seq, expired=False)
-
-    def _finish_transaction(self, seq: int, *, expired: bool) -> None:
+    def _finish_transaction(self, *, expired: bool = False) -> None:
         self._done_id = self._tx_id
-        self._done_seq_first = self._tx_seq_first
-        self._done_seq_last = self._tx_seq_last
         self._done_valid = True
         self._done_expired = expired
         self._tx_clear()
