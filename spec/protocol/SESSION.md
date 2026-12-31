@@ -31,7 +31,10 @@ Rules:
 - The core processes commands in arrival order. There is one command stream;
   no out-of-order or parallel execution is defined in this subset.
 - The host must send `sequence` values strictly increasing within a session,
-  wrapping modulo 65536.
+  wrapping modulo 65536. For serial-number comparison, a forward step has
+  a modulo-65536 difference of 1 through 32767. A host incrementing by one
+  therefore advances normally from 65535 to 0. A stale render trigger or
+  noise chunk answers `ERR_BAD_SEQUENCE` without affecting the open clip.
 - Patch transaction frames of one transaction must not interleave with frames
   of another; a second `PATCH_OPEN` while a transaction is open is rejected
   with `ERR_PATCH_TX_ACTIVE` and changes nothing.

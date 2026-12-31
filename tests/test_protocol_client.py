@@ -502,23 +502,24 @@ class FramingAndRetryTests(unittest.TestCase, ClientHarness):
             },
         )
 
-    def test_repeated_or_excess_declaration_keeps_the_transaction_abortable(self):
+    def test_excess_declaration_rejects_commit_and_preserves_active_patch(self):
         core, _, client = self.make()
         client.negotiate()
         client.open_patch(b"tx-r", b"id", 1)
         client.declare_name("keyboard.midi_f0")
         client.declare_name("keyboard.midi_f0")
-        with self.assertRaises(ProtocolError) as caught:
-            client.declare_name("lfo_1.rate")
-        self.assertIs(caught.exception.code, ErrorCode.PATCH_INCOMPLETE)
-        self.assertEqual((client.state, client.transaction_id), ("patch_open", b"tx-r"))
-        client.abort_patch()
+        first = {"keyboard.midi_f0": struct.pack("<i", 8)}
+        client.stage_value("keyboard.midi_f0", first["keyboard.midi_f0"])
+        client.commit_patch(first)
         client.open_patch(b"tx-r2", b"id", 1)
         client.declare_name("keyboard.midi_f0")
+        client.declare_name("lfo_1.rate")
+        client.stage_value("keyboard.midi_f0", bytes(4))
         with self.assertRaises(ProtocolError) as caught:
             client.commit_patch({"keyboard.midi_f0": bytes(4)})
         self.assertIs(caught.exception.code, ErrorCode.PATCH_INCOMPLETE)
         self.assertEqual((client.state, client.transaction_id), ("ready", None))
+        self.assertEqual(core.active_patch["values"], first)
         client.open_patch(b"tx-r3", b"id", 1)
         self.assertEqual(core.state.value, "patch_open")
 

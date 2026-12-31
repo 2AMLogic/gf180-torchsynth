@@ -85,13 +85,13 @@ class Script:
         self.noise_count = 0
         self.pipeline_reset = False
 
-    def reset_model(self):
+    def reset_model(self, sequence_start=1):
         self.receiver.reset()
         self.mock = MockCore(name_table=self.receiver.names, name_table_sha256=self.receiver.table_sha256,
                              rx_queue_depth=1, patch_timeout_s=0.002, clock=lambda: 0,
                              require_full_patch=True)
         return HostClient(self, name_table_sha256=self.receiver.table_sha256, profile_id=patch.CORE_PROFILE_ID,
-                          source_version=patch.SOURCE_VERSION, capabilities=7)
+                          source_version=patch.SOURCE_VERSION, capabilities=7, sequence_start=sequence_start)
 
     def exchange(self, data, response):
         state = self.receiver.session
@@ -133,6 +133,12 @@ class Script:
         decoded = protocol.decode_frame(self.raw(bad))
         if decoded.kind != protocol.KIND_ERROR or decoded.payload != bytes([protocol.ErrorCode.BAD_FRAME]):
             raise ValueError("receiver mirror did not reject the corrupted CRC")
+
+    def reject_replay(self, frame):
+        self.send(frame)
+        reply = protocol.decode_frame(self.reply)
+        if reply.kind != protocol.KIND_ERROR or reply.payload != bytes([protocol.ErrorCode.BAD_SEQUENCE]):
+            raise ValueError("replayed frame did not receive BAD_SEQUENCE")
 
     def save(self, directory):
         (directory / "commands.txt").write_text("\n".join(self.commands + ["END"]) + "\n")
@@ -185,7 +191,8 @@ def feed_peak_pass(client, noise, start=0):
 
 def host_script(directory, scenario, values, noise):
     script = Script()
-    client = script.reset_model()
+    # The first one-name transaction crosses 65535 -> 0 between name and value.
+    client = script.reset_model(65532 if scenario == "binding-mismatch" else 1)
     digest = hashlib.sha256(noise).digest()
     if scenario == "binding-mismatch":
         # Junk before sync, then a stale peer.
@@ -201,21 +208,27 @@ def host_script(directory, scenario, values, noise):
         name = min(values)
         subpatch = {name: values[name]}
         stage(client, subpatch, b"one-name")
+        client.declare_name(name)  # duplicate declaration counts only once
         client.commit_patch(subpatch)
         # A one-name commit from cold leaves the render gate closed.
         expect_error(protocol.ErrorCode.BAD_STATE, client.render_trigger, 1, IDENTITY, digest)
+        client.reset()
+        reset = client.frames_sent[-1]
+        script.commands.append("SAVE_PATCH")
+        stage(client, subpatch, b"one-name")  # the retired ID belongs to the old session
+        script.send(reset)  # cached ACK preserves the open transaction
+        client.declare_name("lfo_1.frequency")
+        expect_error(protocol.ErrorCode.PATCH_INCOMPLETE, client.commit_patch, subpatch)
+        script.commands.append("PATCH_UNCHANGED")
         stage(client, values, b"partial")
         commit = patch.frame(protocol.CMD_PATCH_COMMIT, 500, protocol.encode_patch_commit(
             protocol.patch_hash(values, numeric_contract_version=client.numeric_contract_version)))
         script.raw(commit[:-1])
         script.commands.append("HARD")
-        client = script.reset_model()
+        # The trigger (65534) and first chunk (65535) precede the discard (0).
+        client = script.reset_model(65535 - (2 * len(values) + 4))
     client.negotiate()
-    if scenario == "binding-mismatch":
-        # Two answered HELLO retries place the collision on the queue wrap.
-        # Send the second after commit to exercise replay with the gate open.
-        hello = client.frames_sent[-1]
-        script.send(hello)
+    hello = client.frames_sent[-1]
     stage(client, values, b"main")
     if scenario == "binding-mismatch":
         script.bad_crc(commit)
@@ -223,18 +236,24 @@ def host_script(directory, scenario, values, noise):
     if scenario == "binding-mismatch":
         script.send(hello)
         client.render_trigger(1, IDENTITY, digest)
+        old_trigger = client.frames_sent[-1]
         client.send_noise(1, 0, noise[:17])
+        old_chunk = client.frames_sent[-1]
         expect_error(protocol.ErrorCode.NOISE_STREAM, client.send_noise, 1, 0, noise[:17])
+        script.reject_replay(old_trigger)
         script.commands.append("STALE_OFFSET")
         client.render_trigger(1, IDENTITY, digest)
-        bad_noise = patch.frame(protocol.CMD_NOISE_STREAM, 501,
-                                protocol.encode_noise_stream(1, 0, b"\x00" * 17))
-        script.bad_crc(bad_noise)
+        script.reject_replay(old_chunk)
+        script.commands.append("STALE_CHUNK")
         # At four clocks per bit, 351 bytes drain on the edge that admits the
         # header of a back-to-back RESET; both replies must survive.
         script.pipeline_reset = True
         client.send_noise(1, 0, noise[:351])
         script.commands.append("COLLIDED")
+        script.send(hello)
+        bad_noise = patch.frame(protocol.CMD_NOISE_STREAM, 501,
+                                protocol.encode_noise_stream(1, 351, noise[351:368]))
+        script.bad_crc(bad_noise)
         feed_peak_pass(client, noise, 351)
         script.commands.append("PASS1")
         expect_error(protocol.ErrorCode.RENDER_BINDING, client.render_trigger, 2, IDENTITY, bytes(32))
@@ -262,9 +281,7 @@ def host_script(directory, scenario, values, noise):
         script.commands.append("PARTIAL")
         client.reset()
         reset = client.frames_sent[-1]
-        script.send(stale)  # same sequence, offset and actual payload as before RESET
-        if protocol.decode_frame(script.reply).payload != bytes([protocol.ErrorCode.BAD_SEQUENCE]):
-            raise ValueError("stale pass-2 frame unexpectedly resumed the render")
+        script.reject_replay(stale)  # same sequence, offset and payload as before RESET
         script.commands.append("RESET_PARTIAL")
         stage(client, values, b"recovery")
         client.commit_patch(values)
@@ -344,7 +361,7 @@ def check_scenario(directory, scenario, expected):
         events.append({"event": name, **dict(zip(fields, map(int, numbers), strict=True))})
     result = {"result": "pass", "uart_response_bytes": len(comparator), "events": events}
     if scenario == "binding-mismatch":
-        names = ["STALE_OFFSET", "COLLIDED", "peak", "REJECTED",
+        names = ["PATCH_UNCHANGED", "STALE_OFFSET", "STALE_CHUNK", "COLLIDED", "peak", "REJECTED",
                  "PATCH_UNCHANGED", "PATCH_UNCHANGED", "END"]
         for clip in (1, 2):
             for tap in ("core", "left", "right"):

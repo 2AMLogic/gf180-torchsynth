@@ -335,6 +335,9 @@ module patch_control #(
     reg [2:0]  e_state;
     reg [7:0]  e_cmd;
     reg [15:0] e_seq, e_len, e_ptr, e_skip;
+    reg [15:0] last_seq;
+    wire [15:0] seq_delta = e_seq - last_seq;
+    wire seq_fresh = seq_delta != 0 && !seq_delta[15];
     reg [5:0]  e_phase;
     reg [15:0] e_cnt;
     reg [7:0]  e_err;
@@ -677,7 +680,7 @@ module patch_control #(
     function [7:0] expired_or_bad_seq(input [15:0] seq);
         begin
             if (done_valid && done_expired &&
-                (seq >= done_seq_first) && (seq <= done_seq_last))
+                ((seq - done_seq_first) <= (done_seq_last - done_seq_first)))
                 expired_or_bad_seq = ERR_TX_TIMEOUT;
             else
                 expired_or_bad_seq = ERR_BAD_SEQUENCE;
@@ -918,6 +921,7 @@ module patch_control #(
             render_start_pass <= 0;
             stream_ptr <= 0;
             session <= S_CLOSED;
+            last_seq <= 0;
             patch_active_r <= 1'b0;
             kbd_midi_r <= {C4_WIDTH{1'b0}}; kbd_dur_r <= 47'h0;
             identity_len_r <= 8'h0; identity_r <= 512'h0;
@@ -1676,7 +1680,17 @@ module patch_control #(
     task decide_step;
         reg hit;
         begin
-            case (e_cmd)
+            // Only processed frames advance the session sequence. A busy/CRC
+            // rejection never reaches decide. Cached session commands keep
+            // the current position, even when their original sequence wraps.
+            if (session != S_CLOSED && seq_fresh && e_err != ERR_UNSUPPORTED &&
+                e_cmd != CMD_HELLO && e_cmd != CMD_RESET && e_cmd != CMD_PATCH_ABORT)
+                last_seq <= e_seq;
+
+            if ((e_cmd == CMD_RENDER_TRIGGER || e_cmd == CMD_NOISE_STREAM) &&
+                e_err != ERR_UNSUPPORTED && session != S_CLOSED && !seq_fresh)
+                enq_rsp_err(e_cmd, e_seq, ERR_BAD_SEQUENCE);
+            else case (e_cmd)
                 CMD_RESET: begin
                     cache_match(e_cmd, e_seq, hit);
                     if (session == S_CLOSED)
@@ -1685,12 +1699,15 @@ module patch_control #(
                         enq_rsp(e_cmd, e_seq, 8'd0);
                     else begin
                         clear_session(S_READY);
+                        last_seq <= e_seq;
                         cache_store(e_cmd, e_seq);
                         enq_rsp(e_cmd, e_seq, 8'd0);
                     end
                 end
                 CMD_PATCH_ABORT: begin
                     cache_match(e_cmd, e_seq, hit);
+                    if (!hit && session != S_CLOSED && seq_fresh)
+                        last_seq <= e_seq;
                     if (session == S_CLOSED)
                         enq_rsp_err(e_cmd, e_seq, ERR_BAD_STATE);
                     else if (session == S_RENDER)
@@ -1736,6 +1753,7 @@ module patch_control #(
                 enq_rsp_err(e_cmd, e_seq, ERR_VERSION);
             end else begin
                 clear_session(S_READY);
+                last_seq <= e_seq;
                 caps_r <= cap_count & CAPS_GRANTED;  // negotiated
                 cache_store(e_cmd, e_seq);
                 enq_rsp_ready(e_seq, cap_count & CAPS_GRANTED);

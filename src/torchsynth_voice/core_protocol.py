@@ -188,6 +188,11 @@ class PayloadError(FrameError):
     pass
 
 
+def sequence_follows(sequence: int, previous: int) -> bool:
+    """Compare 16-bit serial numbers within the unambiguous forward half-range."""
+    return 0 < ((sequence - previous) & 0xffff) < 0x8000
+
+
 def crc16_ccitt_false(data: bytes) -> int:
     crc = 0xFFFF
     for byte in data:

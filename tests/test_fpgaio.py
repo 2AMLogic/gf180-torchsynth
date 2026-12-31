@@ -126,7 +126,9 @@ class FpgaIoEvidenceTest(unittest.TestCase):
             for name in ("uart_expected.bin", "uart_capture.bin"):
                 (directory / name).write_bytes(b"reply")
             (directory / "status.txt").write_text(
+                "PATCH_UNCHANGED 0 0 0 0 0 0 0 0\n"
                 "STALE_OFFSET 1 0 1 17 0 0 0 1\n"
+                "STALE_CHUNK 2 0 1 0 0 0 0 1\n"
                 "COLLIDED 2 0 1 351 0 0 0 1\n"
                 "peak 2 0 1 705600 0 0 0 2\n"
                 "REJECTED 2 0 2 705600 0 0 0 3\n"

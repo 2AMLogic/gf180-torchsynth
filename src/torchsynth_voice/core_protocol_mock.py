@@ -56,6 +56,7 @@ from .core_protocol import (
     encode_ready,
     numeric_contract_version_bound,
     patch_hash,
+    sequence_follows,
 )
 
 IDEMPOTENT_COMMANDS = frozenset({CMD_HELLO, CMD_RESET, CMD_PATCH_ABORT})
@@ -262,7 +263,7 @@ class MockCore:
         if (
             self._last_sequence is not None
             and command not in IDEMPOTENT_COMMANDS
-            and frame.sequence <= self._last_sequence
+            and not sequence_follows(frame.sequence, self._last_sequence)
         ):
             return self._respond(command, frame.sequence, ErrorCode.BAD_SEQUENCE)
 
@@ -281,8 +282,8 @@ class MockCore:
 
         if command in IDEMPOTENT_COMMANDS:
             self._replay_cache[key] = (frame_bytes, response)
-        if command != CMD_HELLO and (
-            self._last_sequence is None or frame.sequence > self._last_sequence
+        if self.state is not SessionState.CLOSED and (
+            self._last_sequence is None or sequence_follows(frame.sequence, self._last_sequence)
         ):
             self._last_sequence = frame.sequence
         return response
@@ -352,7 +353,11 @@ class MockCore:
     def _handle_reset(self, frame):
         if not self.granted_capabilities & CAP_RESET:
             return self._respond(frame.command, frame.sequence, ErrorCode.UNSUPPORTED_COMMAND)
-        self._retire_transaction()
+        self._transaction = None
+        self._finished_transaction_id = None
+        self._expired_transaction_id = None
+        self._replay_cache.clear()
+        self._last_sequence = frame.sequence
         self.render_enabled = False
         self._discard_render("reset")
         self.state = SessionState.READY
@@ -411,8 +416,6 @@ class MockCore:
             # SESSION.md idempotency: a repeated declaration is a no-op.
             self._touch()
             return self._success_frame(frame.command, frame.sequence)
-        if len(transaction["declared"]) >= transaction["declared_count"]:
-            return self._respond(frame.command, frame.sequence, ErrorCode.PATCH_INCOMPLETE)
         if name not in self._name_table:
             return self._respond(frame.command, frame.sequence, ErrorCode.UNKNOWN_NAME)
         transaction["declared"].append(name)

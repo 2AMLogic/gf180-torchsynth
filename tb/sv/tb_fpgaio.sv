@@ -210,6 +210,11 @@ module tb_fpgaio;
                         core_words != 0 || complete) $fatal(1, "duplicate offset spliced a render");
                     log_status(op);
                 end
+                "STALE_CHUNK": begin
+                    if (renders != 2 || rejects != 1 || pass_bytes != 0 || all_bytes != 17)
+                        $fatal(1, "replayed chunk entered the fresh render");
+                    log_status(op);
+                end
                 "REJECTED": begin
                     if (rejects != 2 || renders != 2 || second_passes != 0 || core_busy ||
                         core_done || core_words != 0 || left_count != 0 || right_count != 0 || complete)

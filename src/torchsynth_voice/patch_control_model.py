@@ -131,6 +131,7 @@ from .core_protocol import (
     crc16_ccitt_false,
     encode_ready,
     patch_hash,
+    sequence_follows,
 )
 from .core_protocol import Ready  # noqa: E402
 
@@ -224,6 +225,7 @@ class PatchControlModel:
     # ------------------------------------------------------------------
     def _reset_all(self) -> None:
         self.session = CLOSED
+        self._last_sequence = None
         self.active_bank: List[int] = [0] * self.num_params
         self.staged_bank: List[int] = [0] * self.num_params
         self.patch_active = False
@@ -656,11 +658,19 @@ class PatchControlModel:
                 self._enqueue(cached["request"])
                 return
 
+        if self.session != CLOSED and cmd not in (CMD_HELLO, CMD_RESET):
+            if self._last_sequence is None or sequence_follows(seq, self._last_sequence):
+                self._last_sequence = seq
+            elif cmd in (CMD_RENDER_TRIGGER, CMD_NOISE_STREAM):
+                self._enqueue_error(cmd, seq, ERR_BAD_SEQUENCE)
+                return
+
         if cmd == CMD_RESET:
             if self.session == CLOSED:
                 self._enqueue_error(cmd, seq, ERR_BAD_STATE)
                 return
             self._reset_all()
+            self._last_sequence = seq
             self.session = READY
             self._cache_idempotent(cmd, seq, payload, self._empty_rsp(cmd, seq))
             self._enqueue(self._empty_rsp(cmd, seq))
@@ -698,6 +708,7 @@ class PatchControlModel:
                 self._enqueue_error(cmd, seq, ERR_PROTOCOL_VERSION)
                 return
             self._reset_all()
+            self._last_sequence = seq
             self.session = READY
             self._session_caps = caps & self.granted_caps  # negotiated
             request = self._ready_rsp(seq, caps)
@@ -1058,7 +1069,8 @@ class PatchControlModel:
         if (
             self._done_valid
             and self._done_expired
-            and self._done_seq_first <= self._cur[1] <= self._done_seq_last
+            and ((self._cur[1] - self._done_seq_first) & 0xffff)
+            <= ((self._done_seq_last - self._done_seq_first) & 0xffff)
         ):
             return ERR_TX_TIMEOUT
         return ERR_BAD_SEQUENCE
