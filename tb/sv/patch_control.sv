@@ -290,6 +290,7 @@ module patch_control #(
     wire tx_complete = (tx_have == tx_want) && (|tx_declared_mask) &&
                        (tx_staged_mask == tx_declared_mask);
     reg [127:0]  tx_id;
+    reg [4:0]    tx_id_len;
     reg [511:0]  tx_identity;
     reg [7:0]    tx_identity_len;
     reg [15:0]   tx_seq_first;
@@ -297,6 +298,7 @@ module patch_control #(
 
     reg          done_valid, done_expired;
     reg [127:0]  done_id;
+    reg [4:0]    done_id_len;     // ids differ by length as well as bytes
 
     // Negotiated capability word (refinement 7): (requested & CAPS_GRANTED)
     // as of the last HELLO; 0 after rst and after a fatal.
@@ -360,6 +362,7 @@ module patch_control #(
     reg [C4_WIDTH-1:0] v_word;
 
     reg [127:0] cap_id;
+    reg [4:0]   cap_id_len;
     reg [511:0] cap_b;
     reg [255:0] cap_c;
     reg [15:0]  cap_count;
@@ -645,6 +648,7 @@ module patch_control #(
     task finish_tx(input expired);
         begin
             done_id <= tx_id;
+            done_id_len <= tx_id_len;
             done_valid <= 1'b1;
             done_expired <= expired;
             tx_want <= 16'd0; tx_have <= 16'd0;
@@ -1039,7 +1043,15 @@ module patch_control #(
         reg [15:0] data_len;
         integer guard;
         begin
-            case (cmd)
+            // Refinement 7: the capability gate is outermost. In `closed`
+            // nothing is granted and the lifecycle rule answers instead.
+            if (session != S_CLOSED &&
+                (((cmd == CMD_RESET) && !(caps_r & CAP_RESET)) ||
+                 ((cmd >= CMD_PATCH_OPEN) && (cmd <= CMD_PATCH_ABORT) &&
+                  !(caps_r & CAP_PATCH_LOAD)))) begin
+                e_err <= ERR_UNSUPPORTED;
+                e_state <= E_DECIDE;
+            end else case (cmd)
                 CMD_RESET, CMD_PATCH_ABORT: e_state <= E_DECIDE;
                 CMD_HELLO: e_state <= E_WALK;
                 CMD_PATCH_OPEN: begin
@@ -1238,6 +1250,7 @@ module patch_control #(
                             ({frame_ram[1], frame_ram[0]} > 16'd16))
                             e_err <= ERR_PAYLOAD_LENGTH; // 1..16 bytes
                         e_ptr <= 16'd2;
+                        cap_id <= 128'h0; // no bytes survive an earlier frame
                     end
                     e_cnt <= e_cnt + 16'd1;
                     if (e_cnt == 16'd1) begin
@@ -1247,6 +1260,7 @@ module patch_control #(
                 end
                 6'd1: begin // tx id copy
                     cap_id <= {cap_id[119:0], frame_ram[e_ptr]};
+                    cap_id_len <= e_flen_a[4:0];
                     e_ptr <= e_ptr + 16'd1;
                     e_cnt <= e_cnt + 16'd1;
                     if (e_cnt + 16'd1 >= e_flen_a[7:0]) begin
@@ -1647,8 +1661,10 @@ module patch_control #(
                     tx_seq_first <= e_seq - 16'h8000;
             end
 
-            if ((e_cmd == CMD_RENDER_TRIGGER || e_cmd == CMD_NOISE_STREAM) &&
-                e_err != ERR_UNSUPPORTED && session != S_CLOSED && !seq_fresh)
+            if (e_err == ERR_UNSUPPORTED)
+                enq_rsp_err(e_cmd, e_seq, ERR_UNSUPPORTED); // changes nothing
+            else if ((e_cmd == CMD_RENDER_TRIGGER || e_cmd == CMD_NOISE_STREAM) &&
+                session != S_CLOSED && !seq_fresh)
                 enq_rsp_err(e_cmd, e_seq, ERR_BAD_SEQUENCE);
             else case (e_cmd)
                 CMD_RESET, CMD_PATCH_ABORT: decide_reset_or_abort;
@@ -1718,13 +1734,15 @@ module patch_control #(
                     enq_rsp_ready(e_seq, caps_r);
             end else if (e_err == ERR_PAYLOAD_LENGTH)
                 cached_error(ERR_PAYLOAD_LENGTH);
-            else if (cache_same_seq)
-                cached_error(ERR_BAD_SEQUENCE);
             else if (cap_c != NUMERIC_CONTRACT_VERSION) begin
+                // Fatal even at a reused sequence: a recoverable conflict
+                // would leave the session open for a mismatched peer.
                 clear_session(S_CLOSED);  // fatal (refinement 1)
                 caps_r <= 16'd0;          // renegotiate (refinement 7)
                 enq_rsp_err(e_cmd, e_seq, ERR_VERSION);
-            end else begin
+            end else if (cache_same_seq)
+                cached_error(ERR_BAD_SEQUENCE);
+            else begin
                 clear_session(S_READY);
                 last_seq <= e_seq;
                 caps_r <= cap_count & CAPS_GRANTED;  // negotiated
@@ -1752,7 +1770,8 @@ module patch_control #(
                 enq_rsp_err(e_cmd, e_seq, ERR_PAYLOAD_LENGTH);
             else if (cap_c != NAME_TABLE_SHA256)
                 enq_rsp_err(e_cmd, e_seq, ERR_UNKNOWN_NAME);
-            else if (done_valid && (done_id == cap_id))
+            else if (done_valid && (done_id_len == cap_id_len) &&
+                     (done_id == cap_id))
                 enq_rsp_err(e_cmd, e_seq,
                     done_expired ? ERR_TX_TIMEOUT : ERR_BAD_SEQUENCE);
             else begin
@@ -1761,6 +1780,7 @@ module patch_control #(
                 tx_declared_mask <= {NUM_PARAMS{1'b0}};
                 tx_staged_mask <= {NUM_PARAMS{1'b0}};
                 tx_id <= cap_id;
+                tx_id_len <= cap_id_len;
                 tx_identity <= cap_b;
                 tx_identity_len <= e_flen_b[7:0];
                 tx_seq_first <= e_seq;

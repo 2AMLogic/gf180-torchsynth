@@ -72,6 +72,11 @@ PATCH_COMMANDS = frozenset(
 
 
 RENDER_COMMANDS = frozenset({CMD_RENDER_TRIGGER, CMD_NOISE_STREAM})
+_REQUIRED_CAPABILITY = {
+    CMD_RESET: CAP_RESET,
+    **dict.fromkeys(PATCH_COMMANDS, CAP_NAME_KEYED_PATCH_LOAD),
+    **dict.fromkeys(RENDER_COMMANDS, CAP_RENDER),
+}
 
 
 class SessionState(Enum):
@@ -272,6 +277,11 @@ class MockCore:
         if self.state is SessionState.CLOSED and command != CMD_HELLO:
             return self._respond(command, frame.sequence, ErrorCode.BAD_STATE)
 
+        # An ungranted command changes nothing: no sequence, cache or state.
+        needed = _REQUIRED_CAPABILITY.get(command, 0)
+        if needed & ~self.granted_capabilities:
+            return self._respond(command, frame.sequence, ErrorCode.UNSUPPORTED_COMMAND)
+
         if (
             self._last_sequence is not None
             and command not in IDEMPOTENT_COMMANDS
@@ -351,13 +361,14 @@ class MockCore:
         except FrameError:
             return self._respond(frame.command, frame.sequence, ErrorCode.PAYLOAD_LENGTH)
 
-        if self._cached_sequence(frame):
-            return self._respond(frame.command, frame.sequence, ErrorCode.BAD_SEQUENCE)
+        # A contract mismatch is fatal even at a reused sequence.
         if hello.numeric_contract_version != self._numeric_contract_version:
             self._fatal()
             return self._error_frame(
                 frame.command, frame.sequence, ErrorCode.PROTOCOL_VERSION
             )
+        if self._cached_sequence(frame):
+            return self._respond(frame.command, frame.sequence, ErrorCode.BAD_SEQUENCE)
 
         self._retire_transaction()
         self.render_enabled = False
@@ -380,8 +391,6 @@ class MockCore:
         return encode_frame(KIND_RESPONSE, CMD_READY, frame.sequence, encode_ready(ready))
 
     def _handle_reset(self, frame):
-        if not self.granted_capabilities & CAP_RESET:
-            return self._respond(frame.command, frame.sequence, ErrorCode.UNSUPPORTED_COMMAND)
         if frame.payload:
             return self._respond(frame.command, frame.sequence, ErrorCode.PAYLOAD_LENGTH)
         if self._cached_sequence(frame):
@@ -397,8 +406,6 @@ class MockCore:
         return self._success_frame(frame.command, frame.sequence)
 
     def _handle_patch_open(self, frame):
-        if not self.granted_capabilities & CAP_NAME_KEYED_PATCH_LOAD:
-            return self._respond(frame.command, frame.sequence, ErrorCode.UNSUPPORTED_COMMAND)
         if self.state is SessionState.PATCH_OPEN:
             return self._respond(frame.command, frame.sequence, ErrorCode.PATCH_TX_ACTIVE)
         if self.state is SessionState.RENDERING:
@@ -452,8 +459,6 @@ class MockCore:
         return transaction["staged"].get(name) == value
 
     def _handle_patch_name(self, frame):
-        if not self.granted_capabilities & CAP_NAME_KEYED_PATCH_LOAD:
-            return self._respond(frame.command, frame.sequence, ErrorCode.UNSUPPORTED_COMMAND)
         no_transaction = self._require_open_transaction(frame)
         if no_transaction is not None:
             return no_transaction
@@ -471,8 +476,6 @@ class MockCore:
         return self._success_frame(frame.command, frame.sequence)
 
     def _handle_patch_value(self, frame):
-        if not self.granted_capabilities & CAP_NAME_KEYED_PATCH_LOAD:
-            return self._respond(frame.command, frame.sequence, ErrorCode.UNSUPPORTED_COMMAND)
         no_transaction = self._require_open_transaction(frame)
         if no_transaction is not None:
             return no_transaction
@@ -493,8 +496,6 @@ class MockCore:
         return self._success_frame(frame.command, frame.sequence)
 
     def _handle_patch_commit(self, frame):
-        if not self.granted_capabilities & CAP_NAME_KEYED_PATCH_LOAD:
-            return self._respond(frame.command, frame.sequence, ErrorCode.UNSUPPORTED_COMMAND)
         no_transaction = self._require_open_transaction(frame)
         if no_transaction is not None:
             return no_transaction
@@ -529,8 +530,6 @@ class MockCore:
         return self._success_frame(frame.command, frame.sequence)
 
     def _handle_patch_abort(self, frame):
-        if not self.granted_capabilities & CAP_NAME_KEYED_PATCH_LOAD:
-            return self._respond(frame.command, frame.sequence, ErrorCode.UNSUPPORTED_COMMAND)
         if self.state is SessionState.RENDERING:
             # A patch abort must not silently end a render; RESET does that.
             return self._respond(frame.command, frame.sequence, ErrorCode.BAD_STATE)
@@ -556,8 +555,6 @@ class MockCore:
         return self._respond(frame.command, frame.sequence, code)
 
     def _handle_render_trigger(self, frame):
-        if not self.granted_capabilities & CAP_RENDER:
-            return self._respond(frame.command, frame.sequence, ErrorCode.UNSUPPORTED_COMMAND)
         if self.state is SessionState.PATCH_OPEN:
             return self._respond(frame.command, frame.sequence, ErrorCode.BAD_STATE)
         try:
@@ -606,8 +603,6 @@ class MockCore:
         return self._success_frame(frame.command, frame.sequence)
 
     def _handle_noise_stream(self, frame):
-        if not self.granted_capabilities & CAP_RENDER:
-            return self._respond(frame.command, frame.sequence, ErrorCode.UNSUPPORTED_COMMAND)
         if self.state is SessionState.PATCH_OPEN:
             return self._respond(frame.command, frame.sequence, ErrorCode.BAD_STATE)
         try:

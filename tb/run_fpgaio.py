@@ -258,6 +258,88 @@ def check_patch_recovery(script):
     send_ack(protocol.CMD_PATCH_ABORT, 7)
 
 
+def check_session_guards(script):
+    """Contract mismatch, transaction-ID identity and capability gating."""
+    client = script.client(0)
+    name = "keyboard.midi_f0"
+    slot = script.receiver.names.index(name)
+    contract = client.numeric_contract_version
+
+    def exchange(command, sequence, payload=b"", error=None):
+        script.send(patch.frame(command, sequence, payload))
+        reply = protocol.decode_frame(script.reply)
+        got = reply.payload[0] if reply.kind == protocol.KIND_ERROR else None
+        if got != error:
+            raise ValueError(f"command {command} at sequence {sequence}: error {got}, expected {error}")
+
+    def hello(sequence, caps=7, version=contract, error=None):
+        exchange(protocol.CMD_HELLO, sequence, protocol.encode_hello(
+            patch.CORE_PROFILE_ID, patch.SOURCE_VERSION, version, caps), error)
+
+    def open_one(sequence, transaction, error=None):
+        exchange(protocol.CMD_PATCH_OPEN, sequence, protocol.encode_patch_open(
+            transaction, b"guards", script.receiver.table_sha256, 1), error)
+
+    def stage_word(sequence, word, error=None):
+        exchange(protocol.CMD_PATCH_NAME, sequence, protocol.encode_patch_name(name), error)
+        exchange(protocol.CMD_PATCH_VALUE, sequence + 1, protocol.encode_patch_value(name, word), error)
+
+    def commit(sequence, word, error=None):
+        digest = protocol.patch_hash({name: word}, numeric_contract_version=contract)
+        exchange(protocol.CMD_PATCH_COMMIT, sequence, protocol.encode_patch_commit(digest), error)
+
+    def bank(word):
+        applied = int.from_bytes(word, "little")
+        if script.receiver.active_bank[slot] != applied:
+            raise ValueError(f"active bank {script.receiver.active_bank[slot]}, expected {applied}")
+        script.commands.append(f"BANK_WORD {slot} {applied}")
+
+    half, one, none = protocol.encode_param_word(0.5), protocol.encode_param_word(1), bytes(4)
+    errors = protocol.ErrorCode
+    # A mismatched contract is fatal even when it reuses the HELLO sequence.
+    hello(0)
+    open_one(1, b"stale")
+    stage_word(2, half)
+    hello(0)  # identical retry replays READY and keeps the transaction
+    hello(0, version=bytes(32), error=errors.PROTOCOL_VERSION)
+    commit(4, half, errors.BAD_STATE)
+    bank(none)
+
+    # IDs compare by length and bytes, independently of earlier frames.
+    hello(10)
+    for sequence, transaction in ((11, b"A"), (13, b"\x00")):
+        open_one(sequence, transaction)
+        script.next_interval = 200_001
+        open_one(sequence + 1, transaction, errors.TX_TIMEOUT)
+    open_one(15, b"\x00\x00")  # distinct from the expired one-byte ID
+    stage_word(16, half)
+    commit(18, half)
+    bank(half)
+    open_one(19, b"B")
+    exchange(protocol.CMD_PATCH_ABORT, 20)
+    open_one(21, b"B", errors.BAD_SEQUENCE)
+    bank(half)
+
+    # Patch loading only: RESET must not discard the transaction or the bank.
+    hello(30, caps=protocol.CAP_NAME_KEYED_PATCH_LOAD)
+    open_one(31, b"patch-only")
+    stage_word(32, one)
+    commit(34, one)
+    open_one(35, b"held")
+    exchange(protocol.CMD_RESET, 36, error=errors.UNSUPPORTED_COMMAND)
+    bank(one)
+    exchange(protocol.CMD_PATCH_ABORT, 37)
+
+    # Reset only: no patch command may change anything.
+    hello(40, caps=protocol.CAP_RESET)
+    open_one(41, b"reset-only", errors.UNSUPPORTED_COMMAND)
+    stage_word(42, half, errors.UNSUPPORTED_COMMAND)
+    commit(44, half, errors.UNSUPPORTED_COMMAND)
+    exchange(protocol.CMD_PATCH_ABORT, 45, error=errors.UNSUPPORTED_COMMAND)
+    bank(none)
+    exchange(protocol.CMD_RESET, 46)
+
+
 def reject_incomplete_patch(script, client, values, transaction):
     script.commands.append("SAVE_PATCH")
     client.open_patch(transaction, b"incomplete-patch", len(values))
@@ -299,6 +381,7 @@ def host_script(directory, scenario, values, noise):
             raise ValueError("receiver mirror answered inside a rejected frame")
         script.raw(oversize[-1:])
         check_patch_recovery(script)
+        check_session_guards(script)
         client.negotiate()
         client.reset()
         name = min(values)

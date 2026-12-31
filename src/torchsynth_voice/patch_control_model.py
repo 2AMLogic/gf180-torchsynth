@@ -521,6 +521,15 @@ class PatchControlModel:
         # take-time verdict ever leaks from the previous command.
         self._pending_unsupported = False
         self._pending_render_bad_state = False
+        # refinement 8: the capability gate is outermost and walk-free. In
+        # `closed` nothing is granted and the lifecycle rule answers instead.
+        needed = CAP_RESET if cmd == CMD_RESET else (
+            CAP_NAME_KEYED_PATCH_LOAD if CMD_PATCH_OPEN <= cmd <= CMD_PATCH_ABORT else 0
+        )
+        if self.session != CLOSED and needed & ~self._session_caps:
+            self._engine_busy = 1
+            self._pending_unsupported = True
+            return
         if cmd == CMD_RESET or cmd == CMD_PATCH_ABORT:
             self._engine_busy = 1
             return
@@ -705,10 +714,11 @@ class PatchControlModel:
             if fields is None:
                 self._cached_error(cmd, seq, payload, ERR_PAYLOAD_LENGTH)
                 return
-            if same_seq:
+            profile, source, contract, caps = fields
+            # A contract mismatch is fatal even at a reused sequence.
+            if same_seq and contract == self.contract_version:
                 self._cached_error(cmd, seq, payload, ERR_BAD_SEQUENCE)
                 return
-            profile, source, contract, caps = fields
             if contract != self.contract_version:
                 self._reset_all()
                 self.session = CLOSED

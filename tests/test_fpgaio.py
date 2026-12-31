@@ -29,6 +29,14 @@ class HostScriptTest(unittest.TestCase):
         self.assertEqual(aborts[:6], [6, 6, 12, 12, 18, 18])
         self.assertEqual(script.receiver.session, READY)
 
+    def test_contract_transaction_id_and_capability_guards(self):
+        script = io.Script()
+        script.reset_model()
+
+        io.check_session_guards(script)
+
+        self.assertEqual(script.receiver.session, READY)
+
     def test_patch_replay_leaves_fresh_slot_available_across_rollover(self):
         script = io.Script()
         client = script.reset_model(65532)
