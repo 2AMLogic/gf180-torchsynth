@@ -10,6 +10,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tb"))
 import run_fpgaio as io
+from torchsynth_voice.patch_control_model import READY
 
 
 class HostScriptTest(unittest.TestCase):
@@ -42,6 +43,26 @@ class HostScriptTest(unittest.TestCase):
         io.stage(client, subpatch, b"first")
         client.commit_patch(subpatch)
         check_gate(0)
+
+    def test_incomplete_patch_rejection_preserves_committed_state(self):
+        for active in (False, True):
+            with self.subTest(active=active):
+                script = io.Script()
+                client = script.reset_model()
+                client.negotiate()
+                values = dict.fromkeys(script.receiver.names, io.protocol.encode_param_word(1))
+                if active:
+                    io.stage(client, values, b"full")
+                    client.commit_patch(values)
+                bank = script.receiver.active_bank.copy()
+                identity = script.receiver.identity
+
+                io.reject_incomplete_patch(script, client, values, b"incomplete")
+
+                self.assertEqual(script.receiver.session, READY)
+                self.assertEqual(script.receiver.active_bank, bank)
+                self.assertEqual(script.receiver.identity, identity)
+                self.assertIs(script.receiver.patch_active, active)
 
 
 class FpgaIoEvidenceTest(unittest.TestCase):

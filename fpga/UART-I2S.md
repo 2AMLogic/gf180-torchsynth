@@ -30,6 +30,7 @@ The left slot carries the mono sample and the right slot carries digital zero. W
 | --- | --- | --- |
 | Framing and resync | Junk before sync, version-1 header, corrupt commit CRC, hardware reset one CRC byte short of a commit | Version/error replies match the oracle. The partial and corrupt commits leave the bank inactive. Fresh negotiation and a valid commit recover. |
 | Render gate | After RESET, commit one name. Retry the negotiated HELLO after a full commit and retry RESET after the recovery commit. | The one-name commit is acknowledged while the render gate stays closed. Both retries replay their replies, preserve the full patch and allow pass 1. |
+| Incomplete patch | Declare all 78 names, omit the value for `keyboard.duration`, and commit with the hash of the staged values. Try with the render gate open and again after RESET. | Both commits return `PATCH_INCOMPLETE` and preserve the bank, sound identity and render gate. |
 | Noise admission | Corrupt a noise CRC during pass 1 | Error reply and zero additional accepted C8 bytes. The next valid chunk starts at offset zero. |
 | Stale replay | Reuse offset zero after a 17-byte admission, then replay a retired pass-2 frame after RESET | The duplicate offset discards the active render. The stale frame cannot resume or inject bytes. |
 | Pass-2 binding | Change the declared digest after a complete peak pass | Binding error and discard pulse, zero core and I2S words for that render. |
