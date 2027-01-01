@@ -146,6 +146,58 @@ class ReadOpsRowsTest(unittest.TestCase):
                 tb_harness.read_ops_rows(Path(tmp), 1)
 
 
+class CompletedCaptureTest(unittest.TestCase):
+    """Completed captures can be read without staging or running a bench."""
+
+    def setUp(self):
+        self.workdir = Path(self.enterContext(tempfile.TemporaryDirectory()))
+
+    def write(self, name, text):
+        (self.workdir / name).write_text(text, encoding="utf-8")
+
+    def test_mix_streams_cycles_and_counters(self):
+        for run in range(2):
+            self.write("run%d_captured.txt" % run, "\n1 -2 x 4 5 6\n")
+            self.write("run%d_cycles.txt" % run, "%d\n" % (10 + run))
+        self.write("run0_ops.txt", "ops 7 x\n")
+        self.write("run1_ops.txt", " \n")
+
+        first, second = lane_mix.mix_read_captures(self.workdir, 2)
+        self.assertFalse((self.workdir / "runs.txt").exists())
+        self.assertEqual(first, {
+            "vco_1.post_vca": [1], "vco_2.post_vca": [-2], "noise.post_vca": [None],
+            "mixer.pre_normalization": [4], "abs": [5], "peak": [6],
+            "cycles": 10, "ops": [7, None],
+        })
+        self.assertEqual(second, dict(first, cycles=11, ops=None))
+
+    def test_mix_rejects_short_rows(self):
+        self.write("run0_captured.txt", "1 2 3\n")
+        with self.assertRaisesRegex(SystemExit, "does not carry 6 words"):
+            lane_mix.mix_read_captures(self.workdir, 1)
+
+    def test_modmatrix_routes_and_counter_rows(self):
+        self.write("runs.txt", "2\n")
+        self.write("run0_matrix.txt", "1 2 3 4 5\n\n")
+        self.write("run0_ops.txt", "matrix 1 2\n\naudio 3\n")
+        routes = lane_modmatrix.MOD_MATRIX_OUTPUTS
+        for index in range(len(routes)):
+            self.write("run0_audio%d.txt" % index, "%d\n\nx\n" % index)
+
+        (capture,) = lane_modmatrix.mm_read_captures(self.workdir, 1)
+        self.assertEqual((self.workdir / "runs.txt").read_text(encoding="utf-8"), "2\n")
+        self.assertEqual(capture["matrix"], [[1, 2, 3, 4, 5]])
+        self.assertEqual(capture["audio"], {
+            route: [index, None] for index, route in enumerate(routes)
+        })
+        self.assertEqual(capture["ops"], [["matrix", "1", "2"], ["audio", "3"]])
+
+    def test_modmatrix_requires_every_route_file(self):
+        self.write("run0_matrix.txt", "1 2 3 4 5\n")
+        with self.assertRaisesRegex(FileNotFoundError, "run0_audio0.txt"):
+            lane_modmatrix.mm_read_captures(self.workdir, 1)
+
+
 class CheckOwnerRowBudgetTest(unittest.TestCase):
     #: The real tables and labels ``check_adsr_budget`` / ``check_lfo_budget``
     #: hand the shared loop, with the lines they printed before #472.
@@ -286,12 +338,13 @@ class ReExportTest(unittest.TestCase):
         for name in (
             "mix", "MIX_DUT_SV", "MIX_FIXTURE_CASES", "MIX_RTL_MUTATIONS",
             "mix_derive_case", "mix_expected_ops", "mix_load_fixtures",
-            "mix_load_receipt", "mix_write_case", "dr", "mx",
+            "mix_load_receipt", "mix_write_case", "mix_simulate", "dr", "mx",
         ):
             with self.subTest(name=name):
                 self.assertIs(getattr(run_tb, name), getattr(lane_mix, name))
 
-    def test_run_tb_re_exports_mod_matrix_route_order(self):
+    def test_run_tb_re_exports_mod_matrix_simulator_and_route_order(self):
+        self.assertIs(run_tb.mm_simulate, lane_modmatrix.mm_simulate)
         self.assertIs(run_tb.MOD_MATRIX_INPUTS, lane_modmatrix.MOD_MATRIX_INPUTS)
         self.assertIs(run_tb.MOD_MATRIX_OUTPUTS, lane_modmatrix.MOD_MATRIX_OUTPUTS)
 

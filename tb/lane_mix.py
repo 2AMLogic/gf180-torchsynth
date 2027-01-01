@@ -249,6 +249,12 @@ def mix_simulate(workdir: Path, simulator: str, runs: int, dut_sv: Path,
     if max_n is not None:
         command.append("+max_n=%d" % max_n)
     _run(command, cwd=workdir)
+    return mix_read_captures(workdir, runs)
+
+
+def mix_read_captures(workdir: Path, runs: int) -> list:
+    """Read the six streams, cycle count and op counters for each completed run."""
+
     captures = []
     for run in range(runs):
         rows = {

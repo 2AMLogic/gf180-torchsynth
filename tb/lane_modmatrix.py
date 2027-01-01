@@ -241,6 +241,12 @@ def mm_simulate(workdir: Path, simulator: str, runs: int, dut_sv: Path,
     if max_j is not None:
         vvp_cmd.append("+max_j=%d" % max_j)
     _run(vvp_cmd, cwd=workdir)
+    return mm_read_captures(workdir, runs)
+
+
+def mm_read_captures(workdir: Path, runs: int) -> list:
+    """Read the matrix rows, upsampled audio and op counters for each completed run."""
+
     captures = []
     for run in range(runs):
         matrix = []

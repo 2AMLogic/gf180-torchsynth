@@ -8,10 +8,10 @@ compares the captures with the same golden-vector code ``tb/run_tb.py``
 uses. A bench that ends early through ``$finish`` (every TB-ERROR path) leaves
 the test unfinished, which cocotb reports as a failure.
 
-``run_tb`` re-exports every lane helper these modules call. A lane that
-replaces a simulation seam (``lane_mix``, ``lane_modmatrix``, ``lane_patch``)
-patches the lane module that defines it, because ``run_tb`` only re-exports
-a reference to the same function.
+The mixer and modulation-matrix tests read completed captures directly
+through ``lane_mix`` and ``lane_modmatrix``. The patch tests temporarily
+replace ``lane_patch.patch_simulate`` with a reader because ``compare_run``
+looks up the simulator in ``lane_patch``, even when called through ``run_tb``.
 """
 from __future__ import annotations
 
