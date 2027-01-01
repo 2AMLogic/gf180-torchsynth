@@ -18,9 +18,18 @@ undeclared-instance consumed evidence, the module-event operator/trace/slot
 binding, and the non-empty mandatory-detector predicate). Both families now
 route through the shared helpers, and each guard below refuses for BOTH
 families.
+
+The shared voice-ops helper tests are the standing regression guard for #633:
+the two adapters each carried an identical copy of the refusal, manifest-digest
+and binary32 slot-codec helpers. They now have one definition in the
+stdlib-only leaf ``voice_ops_common``, and the pinned workers must still load
+their adapter by file path on a host with no Torch and no importable package.
 """
 
+import ast
 import copy
+import json
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -33,7 +42,9 @@ from torchsynth_voice import mutations  # noqa: E402
 from torchsynth_voice import mutation_family_runtime as family  # noqa: E402
 from torchsynth_voice import mutations_signal_runtime as sr  # noqa: E402
 from torchsynth_voice import mutations_timing_runtime as tr  # noqa: E402
+from torchsynth_voice import signal_voice_ops as sops  # noqa: E402
 from torchsynth_voice import timing_voice_ops as tops  # noqa: E402
+from torchsynth_voice import voice_ops_common  # noqa: E402
 from torchsynth_voice.mutations import MutationError  # noqa: E402
 
 import test_mutations_signal_runtime as signal_fixtures  # noqa: E402
@@ -101,6 +112,217 @@ class SharedVoiceDataflowTests(unittest.TestCase):
         for producer in ("adsr_1.output", "adsr_2.output",
                          "lfo_1.post_control_vca", "lfo_2.post_control_vca"):
             self.assertEqual(family.VOICE_DATAFLOW[producer], routes)
+
+
+# The helpers the two adapters share. Named explicitly so that adding or
+# dropping one is a deliberate edit here, not a silent drift in one adapter.
+SHARED_HELPERS = (
+    "RealisationRefused",
+    "require",
+    "sha256",
+    "canonical",
+    "frozen_inventory_digest",
+    "_require_little_endian",
+    "floats",
+    "pack",
+    "to_binary32",
+    "numerically_equal",
+)
+VOICE_OPS_DIR = ROOT / "src/torchsynth_voice"
+COMMON_PATH = VOICE_OPS_DIR / "voice_ops_common.py"
+ADAPTER_PATHS = {
+    "signal": VOICE_OPS_DIR / "signal_voice_ops.py",
+    "timing": VOICE_OPS_DIR / "timing_voice_ops.py",
+}
+MANIFEST_REFUSAL = (
+    "campaign manifest is not runtime-family-campaign-v1 revision 3 with the"
+    " frozen inventory digest this {family} adapter realises"
+)
+
+# Runs in a fresh interpreter started with ``-I -S``: no ``src`` on sys.path,
+# no site-packages and no environment, so the package cannot be imported and
+# the only way to the shared helpers is the adapter's own by-path load.
+BY_PATH_PROBE = r"""
+import json
+import sys
+
+sys.modules["torch"] = None  # any ``import torch`` now raises ImportError
+root, worker_name = sys.argv[1], sys.argv[2]
+shared = sys.argv[3:]
+sys.path.insert(0, root + "/env/release-era")
+worker = __import__(worker_name)
+ops = worker.ops
+
+facts = {
+    "adapter": ops.__name__,
+    "adapter_package": ops.__package__,
+    "adapter_file": ops.__file__,
+    "registered": sys.modules.get(ops.__name__) is ops,
+    "defined_in": {},
+    "defined_as": {},
+}
+for name in shared:
+    value = getattr(ops, name)
+    if isinstance(value, type):
+        # The class ``require`` raises is the one the adapter re-exports.
+        home = ops.require.__globals__
+        facts["refusal_class_is_shared"] = home["RealisationRefused"] is value
+        facts["refusal_is_value_error"] = issubclass(value, ValueError)
+    else:
+        home = value.__globals__
+    facts["defined_in"][name] = home["__file__"]
+    facts["defined_as"][name] = home["__name__"]
+
+try:
+    ops.floats(b"\x00\x00\x00")
+    facts["slot_refusal"] = None
+except ops.RealisationRefused as refusal:
+    facts["slot_refusal"] = [type(refusal).__name__, str(refusal)]
+facts["slot_round_trip"] = list(ops.floats(ops.pack([0.5, -0.25]), 2))
+
+manifest, _ = worker.load_manifest()
+facts["manifest_accepted"] = (
+    ops.frozen_inventory_digest(manifest) == ops.MANIFEST_FROZEN_SHA256
+)
+manifest["cases"] = []
+try:
+    ops.require_manifest_binding(manifest)
+    facts["manifest_refusal"] = None
+except ValueError as refusal:
+    facts["manifest_refusal"] = [type(refusal).__name__, str(refusal)]
+
+facts["torch_blocked"] = sys.modules.get("torch", "absent") is None
+facts["foreign_modules"] = sorted(
+    name for name in sys.modules
+    if name.split(".")[0] in ("torchsynth", "torchsynth_voice", "numpy")
+)
+print(json.dumps(facts))
+"""
+
+
+def _top_level_definitions(path):
+    """Every name a top-level ``def``/``class`` binds, repeats included."""
+    return [node.name for node in ast.parse(path.read_text()).body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
+
+
+class SharedVoiceOpsHelpersTests(unittest.TestCase):
+    """One definition of the helpers both voice-ops adapters use (#633).
+
+    ``canonical``, ``frozen_inventory_digest`` and ``floats`` decide whether a
+    manifest is accepted and how slot bytes are decoded; two copies could
+    drift without any test failing. These tests keep the single definition in
+    place and keep it reachable the two ways it is actually reached: through
+    the package on the host, and by file path from the pinned workers.
+    """
+
+    def test_each_shared_helper_has_exactly_one_definition(self):
+        self.assertEqual(sorted(_top_level_definitions(COMMON_PATH)), sorted(SHARED_HELPERS))
+        for family_name, path in ADAPTER_PATHS.items():
+            with self.subTest(adapter=family_name):
+                redefined = set(_top_level_definitions(path)) & set(SHARED_HELPERS)
+                self.assertEqual(redefined, set())
+
+    def test_both_adapters_re_export_the_one_definition(self):
+        # Identity, not equality: a reintroduced copy in either adapter fails
+        # here even while the copy is still byte-identical.
+        for name in SHARED_HELPERS:
+            with self.subTest(helper=name):
+                shared = getattr(voice_ops_common, name)
+                self.assertIs(getattr(sops, name), shared)
+                self.assertIs(getattr(tops, name), shared)
+        self.assertIs(sr.ops, sops)
+        self.assertIs(tr.ops, tops)
+
+    def test_the_shared_module_is_a_stdlib_only_leaf(self):
+        tree = ast.parse(COMMON_PATH.read_text(), feature_version=(3, 9))
+        imported = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                self.assertEqual(node.level, 0, "package-relative import in the shared leaf")
+                imported.add(node.module.split(".")[0])
+            elif isinstance(node, ast.Import):
+                imported.update(alias.name.split(".")[0] for alias in node.names)
+        self.assertEqual(imported, {"array", "hashlib", "json", "math", "struct", "sys"})
+
+    def test_adapters_stay_python39_and_free_of_package_relative_imports(self):
+        for family_name, path in ADAPTER_PATHS.items():
+            with self.subTest(adapter=family_name):
+                tree = ast.parse(path.read_text(), feature_version=(3, 9))
+                relative = [node for node in ast.walk(tree)
+                            if isinstance(node, ast.ImportFrom) and node.level]
+                self.assertEqual(relative, [])
+
+    def test_refusals_raised_by_shared_helpers_are_the_adapters_own_class(self):
+        for ops in (sops, tops):
+            with self.subTest(adapter=ops.FAMILY):
+                self.assertTrue(issubclass(ops.RealisationRefused, ValueError))
+                with self.assertRaises(ops.RealisationRefused) as caught:
+                    ops.require(False, "declared precondition")
+                self.assertEqual(str(caught.exception), "declared precondition")
+                with self.assertRaises(ops.RealisationRefused) as caught:
+                    ops.floats(b"\x00\x00\x00")
+                self.assertEqual(str(caught.exception), "slot bytes are not binary32")
+                with self.assertRaises(ops.RealisationRefused) as caught:
+                    ops.floats(ops.pack([0.0, 1.0]), 3)
+                self.assertEqual(str(caught.exception),
+                                 "slot frame mismatch: declared 3 samples, observed 2")
+                with self.assertRaises(ops.RealisationRefused) as caught:
+                    ops.pack([float("inf")])
+                self.assertEqual(str(caught.exception), "nonfinite replacement value")
+
+    def test_manifest_binding_refusal_messages_are_unchanged(self):
+        for module, ops in ((sr, sops), (tr, tops)):
+            with self.subTest(adapter=ops.FAMILY):
+                manifest, _ = module.load_manifest(ROOT)
+                ops.require_manifest_binding(manifest)
+                expected = MANIFEST_REFUSAL.format(family=ops.FAMILY)
+                for tamper in (lambda m: m.update(revision=m["revision"] + 1),
+                               lambda m: m["frozen_inventory_digest"].update(sha256="0" * 64),
+                               lambda m: m.update(cases=[])):
+                    tampered = copy.deepcopy(manifest)
+                    tamper(tampered)
+                    # The binding refusal is a plain ValueError, never the
+                    # realisation refusal the worker turns into an event.
+                    with self.assertRaises(ValueError) as caught:
+                        ops.require_manifest_binding(tampered)
+                    self.assertIs(type(caught.exception), ValueError)
+                    self.assertEqual(str(caught.exception), expected)
+                    with self.assertRaises(MutationError) as wrapped:
+                        family.manifest_binding(tampered, "0" * 64, ops)
+                    self.assertEqual(str(wrapped.exception), expected)
+
+    def test_workers_load_their_adapter_by_path_without_torch(self):
+        for family_name in ("signal", "timing"):
+            with self.subTest(worker=family_name):
+                completed = subprocess.run(
+                    [sys.executable, "-I", "-S", "-c", BY_PATH_PROBE, str(ROOT),
+                     "mutation_worker_" + family_name, *SHARED_HELPERS],
+                    capture_output=True, text=True, timeout=120)
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                facts = json.loads(completed.stdout)
+                adapter = family_name + "_voice_ops"
+                # Loaded by path under a bare name: no parent package exists.
+                self.assertEqual(facts["adapter"], adapter)
+                self.assertEqual(facts["adapter_package"], "")
+                self.assertEqual(Path(facts["adapter_file"]), ADAPTER_PATHS[family_name])
+                self.assertTrue(facts["registered"])
+                self.assertEqual(facts["foreign_modules"], [])
+                self.assertTrue(facts["torch_blocked"])
+                # Every shared helper came from the one sibling file.
+                self.assertEqual(sorted(facts["defined_in"]), sorted(SHARED_HELPERS))
+                for name in SHARED_HELPERS:
+                    self.assertEqual(Path(facts["defined_in"][name]), COMMON_PATH, name)
+                    self.assertEqual(facts["defined_as"][name], "voice_ops_common", name)
+                self.assertTrue(facts["refusal_class_is_shared"])
+                self.assertTrue(facts["refusal_is_value_error"])
+                self.assertEqual(facts["slot_refusal"],
+                                 ["RealisationRefused", "slot bytes are not binary32"])
+                self.assertEqual(facts["slot_round_trip"], [0.5, -0.25])
+                self.assertTrue(facts["manifest_accepted"])
+                self.assertEqual(
+                    facts["manifest_refusal"],
+                    ["ValueError", MANIFEST_REFUSAL.format(family=family_name)])
 
 
 class PairedExactnessRowTests(unittest.TestCase):
