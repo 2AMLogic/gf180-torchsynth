@@ -37,22 +37,11 @@ for _run, (_case_id, _fz) in enumerate(PLAN):
 (WORKDIR / "runs.txt").write_text("%d\n" % len(PLAN), encoding="utf-8")
 
 
-def _read_captures():
-    """Reuse ``mix_simulate``'s capture parser; the simulation already ran."""
-    originals = (lane_mix._compile_iverilog, lane_mix._run)
-    lane_mix._compile_iverilog = lambda *a, **k: WORKDIR / "unused.vvp"
-    lane_mix._run = lambda *a, **k: None
-    try:
-        return lane_mix.mix_simulate(WORKDIR, "iverilog", len(PLAN), None)
-    finally:
-        lane_mix._compile_iverilog, lane_mix._run = originals
-
-
 @cocotb.test()
 async def test_mix_sample_exact(dut):
     """Every committed/fixture case: six streams and op counters exact."""
     await wait_for_bench(dut)
-    captures = _read_captures()
+    captures = lane_mix.mix_read_captures(WORKDIR, len(PLAN))
     failed = []
     log = io.StringIO()
     with contextlib.redirect_stdout(log):

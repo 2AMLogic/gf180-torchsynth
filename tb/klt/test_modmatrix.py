@@ -31,22 +31,11 @@ for _run, _case_id in enumerate(CASE_IDS):
 (WORKDIR / "runs.txt").write_text("%d\n" % len(CASE_IDS), encoding="utf-8")
 
 
-def _read_captures():
-    """Reuse ``mm_simulate``'s capture parser; the simulation already ran."""
-    originals = (lane_modmatrix._compile_iverilog, lane_modmatrix._run)
-    lane_modmatrix._compile_iverilog = lambda *a, **k: WORKDIR / "unused.vvp"
-    lane_modmatrix._run = lambda *a, **k: None
-    try:
-        return lane_modmatrix.mm_simulate(WORKDIR, "iverilog", len(CASE_IDS), None)
-    finally:
-        lane_modmatrix._compile_iverilog, lane_modmatrix._run = originals
-
-
 @cocotb.test()
 async def test_modmatrix_sample_exact(dut):
     """Every committed mod-matrix vector: matrix + upsampled audio exact."""
     await wait_for_bench(dut)
-    captures = _read_captures()
+    captures = lane_modmatrix.mm_read_captures(WORKDIR, len(CASE_IDS))
     failed = []
     log = io.StringIO()
     for run, case_id in enumerate(CASE_IDS):
