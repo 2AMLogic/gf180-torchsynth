@@ -14,7 +14,9 @@ Torch kernel.
 Constraints: Python 3.9 compatible and no package-relative imports, because
 the worker loads this file by path (the same way it loads
 ``trace_registry``/``trace_capture``). It imports nothing from the landed
-mutation framework and never renders a Voice.
+mutation framework and never renders a Voice. The helpers shared with the
+timing adapter are defined once in the stdlib-only sibling
+``voice_ops_common`` (#633) and re-exported here.
 
 The realisations are the frozen signal runtime cells of
 ``spec/reference/runtime-family-campaign-v1.json`` (DR-0012 and DR-0015):
@@ -43,12 +45,9 @@ has no writable seam (DR-0012 D3, authority question AQ-1), and a post-mixer
 replacement cannot express a decision fault.
 """
 
-import array
-import hashlib
-import json
+import importlib.util
 import math
-import struct
-import sys
+import os
 
 FAMILY = "signal"
 RUNTIME_SUFFIX = "@voice-v1"
@@ -176,35 +175,29 @@ RUNTIME_OPERATORS = {
 COMPOSITIONS = ((ROUND_STEP, SATURATION),)
 
 
-class RealisationRefused(ValueError):
-    """A declared realisation precondition does not hold; nothing is written."""
+def _load_common():
+    """The package's ``voice_ops_common``; the sibling file when loaded by path."""
+    name = "voice_ops_common"
+    if __package__:
+        return importlib.import_module(__package__ + "." + name)
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".py")
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
-def require(condition, reason):
-    if not condition:
-        raise RealisationRefused(reason)
-
-
-def sha256(data):
-    return hashlib.sha256(data).hexdigest()
-
-
-def canonical(value):
-    return json.dumps(
-        value, sort_keys=True, separators=(",", ":"), ensure_ascii=True
-    ).encode("ascii")
-
-
-def frozen_inventory_digest(manifest):
-    """The manifest's frozen digest, recomputed exactly as its validator does."""
-    body = {
-        "inventory": manifest["inventory"],
-        "sensitivity_inventory": manifest["sensitivity_inventory"],
-        "supporting": manifest["supporting"],
-        "cases": manifest["cases"],
-        "detectors": manifest["detectors"],
-    }
-    return sha256(canonical(body))
+_common = _load_common()
+RealisationRefused = _common.RealisationRefused
+require = _common.require
+sha256 = _common.sha256
+canonical = _common.canonical
+frozen_inventory_digest = _common.frozen_inventory_digest
+_require_little_endian = _common._require_little_endian
+floats = _common.floats
+pack = _common.pack
+to_binary32 = _common.to_binary32
+numerically_equal = _common.numerically_equal
 
 
 def require_manifest_binding(manifest):
@@ -237,46 +230,6 @@ def refused_operator(operator_id):
     if operator_id not in RUNTIME_OPERATORS:
         return "operator outside the signal runtime allowlist: " + operator_id
     return None
-
-
-def _require_little_endian():
-    require(sys.byteorder == "little", "realisations require little-endian binary32")
-
-
-def floats(data, frame=None):
-    """Decode little-endian binary32 slot bytes; optional exact frame check."""
-    _require_little_endian()
-    require(type(data) is bytes and len(data) % 4 == 0, "slot bytes are not binary32")
-    if frame is not None:
-        require(
-            len(data) == 4 * frame,
-            "slot frame mismatch: declared "
-            + str(frame)
-            + " samples, observed "
-            + str(len(data) // 4),
-        )
-    values = array.array("f")
-    values.frombytes(data)
-    require(all(math.isfinite(x) for x in values), "nonfinite slot value")
-    return values
-
-
-def pack(values):
-    """Round binary64 values to binary32 (nearest) and return the slot bytes."""
-    _require_little_endian()
-    out = array.array("f", values)
-    require(all(math.isfinite(x) for x in out), "nonfinite replacement value")
-    return out.tobytes()
-
-
-def to_binary32(value):
-    return struct.unpack("<f", struct.pack("<f", value))[0]
-
-
-def numerically_equal(left, right):
-    """Value equality of two binary32 slots (0.0 == -0.0), frame included."""
-    a, b = floats(left), floats(right)
-    return len(a) == len(b) and all(x == y for x, y in zip(a, b))
 
 
 def affected_samples(left, right):
