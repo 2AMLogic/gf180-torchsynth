@@ -3,6 +3,6 @@
 yowasp-yosys==0.70.0.0.post1259
 yowasp-nextpnr-ecp5==0.11.1.0.post826
 yowasp-runtime==1.96
-wasmtime==47.0.1
+wasmtime==51.0.0
 platformdirs==4.13.0
 click==8.5.0
