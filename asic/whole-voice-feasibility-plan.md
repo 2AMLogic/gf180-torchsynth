@@ -11,6 +11,11 @@ from a record are pinned to it by `tests/test_synth_feasibility_evidence.py`
 (see "Pinned figures" and "C4: unmapped per-engine path depth"). Anything
 not measured is marked **inferred, not measured**.
 
+**Update 2027-01-02.** The whole voice has since been mapped and timed with a
+different script and no RTL change: see the update in [`README.md`](README.md)
+and `asic/evidence/oneshot-whole-voice-map-v1.json`. The text below describes
+the earlier records and is left as written. C5 and C6 are still not run.
+
 ## Status of every #82 acceptance criterion
 
 The 2026-10-17 hold resolution keeps #82 open with its criteria unchanged.

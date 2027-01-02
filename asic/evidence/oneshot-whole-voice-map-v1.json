@@ -1,0 +1,884 @@
+{
+  "claims": {
+    "hardware_playback": false,
+    "layout": false,
+    "sample_exact_netlist": false,
+    "signoff": false,
+    "silicon": false,
+    "sound_fidelity": false,
+    "synthesis_feasibility": true
+  },
+  "engines": {
+    "adsr_engine": {
+      "area_um2": 470962.6,
+      "cells": 21787,
+      "elapsed_s": 9.1,
+      "fanout_buffers_added": 252,
+      "instances": 6,
+      "lockstep": {
+        "bits_compared": 459000,
+        "bits_mismatched": 0,
+        "bits_unknown_in_rtl": 0,
+        "cycles": 3000,
+        "distinct_output_rows": 1144,
+        "elapsed_s": 22.8,
+        "first_mismatch_cycle": null,
+        "status": "pass"
+      },
+      "memories": [],
+      "modules": {
+        "adsr_engine": {
+          "area_um2": 470962.6,
+          "cells": 21787,
+          "flip_flops": 163,
+          "latches": 0,
+          "sequential_area_um2": 10376.7
+        }
+      },
+      "netlist_sha256": "ca9932bd08d87a20387ebbd68713559cc4024065d3de7dae2ae1e727d835c2ad",
+      "no_counters_area_um2": 445871.5,
+      "no_counters_status": "ok",
+      "sta": {
+        "command": "klt sta asic/build/map/req/sta_adsr_engine.json --pdk gf180mcuD --pdk-root <ciel store> --format json",
+        "corners": {
+          "ff_n40C_5v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_42756_/D",
+            "fmax_mhz": 17.4963,
+            "startpoint": "sustain_entry[0]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.48497,
+            "worst_slack_ns": -17.1551
+          },
+          "ss_125C_4v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_42756_/D",
+            "fmax_mhz": 6.2678,
+            "startpoint": "sustain_entry[0]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 1.47624,
+            "worst_slack_ns": -119.547
+          },
+          "tt_025C_5v00": {
+            "constraint_completeness": "complete",
+            "endpoint": "_42756_/D",
+            "fmax_mhz": 11.3436,
+            "startpoint": "sustain_entry[0]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.78855,
+            "worst_slack_ns": -48.1556
+          }
+        },
+        "elapsed_s": 9.0,
+        "exit_code": 0,
+        "status": "ok",
+        "verdict": "not_met"
+      },
+      "status": "ok"
+    },
+    "audio_mix_engine": {
+      "area_um2": 486346.6,
+      "cells": 23073,
+      "elapsed_s": 12.4,
+      "fanout_buffers_added": 426,
+      "instances": 1,
+      "lockstep": {
+        "bits_compared": 1107000,
+        "bits_mismatched": 0,
+        "bits_unknown_in_rtl": 0,
+        "cycles": 3000,
+        "distinct_output_rows": 2952,
+        "elapsed_s": 26.0,
+        "first_mismatch_cycle": null,
+        "status": "pass"
+      },
+      "memories": [],
+      "modules": {
+        "audio_mix_engine": {
+          "area_um2": 486346.6,
+          "cells": 23073,
+          "flip_flops": 456,
+          "latches": 0,
+          "sequential_area_um2": 33244.1
+        }
+      },
+      "netlist_sha256": "efef4e62a91ed9d37717167cbf5f2e04914a0c1269b688394c8248b4a434a1d6",
+      "no_counters_area_um2": 457422.6,
+      "no_counters_status": "ok",
+      "sta": {
+        "command": "klt sta asic/build/map/req/sta_audio_mix_engine.json --pdk gf180mcuD --pdk-root <ciel store> --format json",
+        "corners": {
+          "ff_n40C_5v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_44412_/D",
+            "fmax_mhz": 22.4828,
+            "startpoint": "amp_vco_2[1]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.47833,
+            "worst_slack_ns": -4.47849
+          },
+          "ss_125C_4v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_44412_/D",
+            "fmax_mhz": 8.2842,
+            "startpoint": "amp_vco_2[1]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 1.45465,
+            "worst_slack_ns": -80.7112
+          },
+          "tt_025C_5v00": {
+            "constraint_completeness": "complete",
+            "endpoint": "_44412_/D",
+            "fmax_mhz": 14.8195,
+            "startpoint": "amp_vco_2[1]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.77307,
+            "worst_slack_ns": -27.4785
+          }
+        },
+        "elapsed_s": 9.8,
+        "exit_code": 0,
+        "status": "ok",
+        "verdict": "not_met"
+      },
+      "status": "ok"
+    },
+    "lfo_vca_engine": {
+      "area_um2": 1076873.0,
+      "cells": 51811,
+      "elapsed_s": 21.8,
+      "fanout_buffers_added": 792,
+      "instances": 2,
+      "lockstep": {
+        "bits_compared": 531000,
+        "bits_mismatched": 0,
+        "bits_unknown_in_rtl": 0,
+        "cycles": 3000,
+        "distinct_output_rows": 2666,
+        "elapsed_s": 55.0,
+        "first_mismatch_cycle": null,
+        "status": "pass"
+      },
+      "memories": [
+        "lfo_vca_engine/rom"
+      ],
+      "modules": {
+        "lfo_vca_engine": {
+          "area_um2": 835245.1,
+          "cells": 38472,
+          "flip_flops": 476,
+          "latches": 0,
+          "sequential_area_um2": 30302.5
+        },
+        "lfo_vca_engine_mem": {
+          "area_um2": 241627.9,
+          "cells": 13339,
+          "flip_flops": 0,
+          "latches": 0,
+          "sequential_area_um2": 0
+        }
+      },
+      "netlist_sha256": "b56f5bd0d215f992ab2728359163c7236dcf4ab11d41f6f569df95e6e0383078",
+      "no_counters_area_um2": 1055911.0,
+      "no_counters_status": "ok",
+      "sta": {
+        "command": "klt sta asic/build/map/req/sta_lfo_vca_engine.json --pdk gf180mcuD --pdk-root <ciel store> --format json",
+        "corners": {
+          "ff_n40C_5v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_75389_/D",
+            "fmax_mhz": 7.8152,
+            "startpoint": "rate_env[1]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.47238,
+            "worst_slack_ns": -87.9552
+          },
+          "ss_125C_4v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_75389_/D",
+            "fmax_mhz": 2.6579,
+            "startpoint": "rate_env[1]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 1.43952,
+            "worst_slack_ns": -336.237
+          },
+          "tt_025C_5v00": {
+            "constraint_completeness": "complete",
+            "endpoint": "_75389_/D",
+            "fmax_mhz": 4.92,
+            "startpoint": "rate_env[1]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.76862,
+            "worst_slack_ns": -163.254
+          }
+        },
+        "elapsed_s": 23.1,
+        "exit_code": 0,
+        "status": "ok",
+        "verdict": "not_met"
+      },
+      "status": "ok"
+    },
+    "mod_matrix_engine": {
+      "area_um2": 2098661.7,
+      "cells": 107178,
+      "elapsed_s": 29.3,
+      "fanout_buffers_added": 2460,
+      "instances": 1,
+      "lockstep": {
+        "bits_compared": 747000,
+        "bits_mismatched": 0,
+        "bits_unknown_in_rtl": 0,
+        "cycles": 3000,
+        "distinct_output_rows": 2960,
+        "elapsed_s": 135.5,
+        "first_mismatch_cycle": null,
+        "status": "pass"
+      },
+      "memories": [
+        "mod_matrix_engine/d_r4",
+        "mod_matrix_engine/d_r3",
+        "mod_matrix_engine/d_r2",
+        "mod_matrix_engine/d_r1",
+        "mod_matrix_engine/d_r0"
+      ],
+      "modules": {
+        "mod_matrix_engine": {
+          "area_um2": 2098661.7,
+          "cells": 107178,
+          "flip_flops": 900,
+          "latches": 0,
+          "sequential_area_um2": 60148.5
+        }
+      },
+      "netlist_sha256": "3fd470f0d3f0ca4c900c0656450504abaa4ef2205c209683b0a5b6796167f3af",
+      "no_counters_area_um2": 2079589.8,
+      "no_counters_status": "ok",
+      "sta": {
+        "command": "klt sta asic/build/map/req/sta_mod_matrix_engine.json --pdk gf180mcuD --pdk-root <ciel store> --format json",
+        "corners": {
+          "ff_n40C_5v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_207840_/D",
+            "fmax_mhz": 29.1619,
+            "startpoint": "col_adsr_1[0]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.46592,
+            "worst_slack_ns": 5.7087
+          },
+          "ss_125C_4v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_207840_/D",
+            "fmax_mhz": 11.2,
+            "startpoint": "col_adsr_1[0]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 1.42521,
+            "worst_slack_ns": -49.2859
+          },
+          "tt_025C_5v00": {
+            "constraint_completeness": "complete",
+            "endpoint": "_207840_/D",
+            "fmax_mhz": 19.6464,
+            "startpoint": "col_adsr_1[0]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.7554,
+            "worst_slack_ns": -10.8999
+          }
+        },
+        "elapsed_s": 32.0,
+        "exit_code": 0,
+        "status": "ok",
+        "verdict": "not_met"
+      },
+      "status": "ok"
+    },
+    "noise_stream_dut": {
+      "area_um2": 30533.0,
+      "cells": 1248,
+      "elapsed_s": 0.6,
+      "fanout_buffers_added": 6,
+      "instances": 1,
+      "lockstep": {
+        "bits_compared": 327000,
+        "bits_mismatched": 0,
+        "bits_unknown_in_rtl": 0,
+        "cycles": 3000,
+        "distinct_output_rows": 33,
+        "elapsed_s": 7.3,
+        "first_mismatch_cycle": null,
+        "status": "pass"
+      },
+      "memories": [],
+      "modules": {
+        "noise_stream_dut": {
+          "area_um2": 30533.0,
+          "cells": 1248,
+          "flip_flops": 168,
+          "latches": 0,
+          "sequential_area_um2": 10695.0
+        }
+      },
+      "netlist_sha256": "3dfd591276d84e939dbb0bd56b10c88fec265063532b757593ae7ee2fbb53c51",
+      "no_counters_area_um2": 30533.0,
+      "no_counters_status": "ok",
+      "sta": {
+        "command": "klt sta asic/build/map/req/sta_noise_stream_dut.json --pdk gf180mcuD --pdk-root <ciel store> --format json",
+        "corners": {
+          "ff_n40C_5v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_2293_/D",
+            "fmax_mhz": 62.2594,
+            "startpoint": "byte_in[0]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.47981,
+            "worst_slack_ns": 23.9382
+          },
+          "ss_125C_4v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_2300_/D",
+            "fmax_mhz": 29.9891,
+            "startpoint": "byte_in[0]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 1.4709,
+            "worst_slack_ns": 6.65458
+          },
+          "tt_025C_5v00": {
+            "constraint_completeness": "complete",
+            "endpoint": "_2300_/D",
+            "fmax_mhz": 47.0107,
+            "startpoint": "byte_in[0]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.78312,
+            "worst_slack_ns": 18.7283
+          }
+        },
+        "elapsed_s": 6.3,
+        "exit_code": 0,
+        "status": "ok",
+        "verdict": "met"
+      },
+      "status": "ok"
+    },
+    "normalization_replay_engine": {
+      "area_um2": 243098.6,
+      "cells": 9473,
+      "elapsed_s": 12.0,
+      "fanout_buffers_added": 186,
+      "instances": 1,
+      "lockstep": {
+        "bits_compared": 888000,
+        "bits_mismatched": 0,
+        "bits_unknown_in_rtl": 0,
+        "cycles": 3000,
+        "distinct_output_rows": 275,
+        "elapsed_s": 9.2,
+        "first_mismatch_cycle": null,
+        "status": "pass"
+      },
+      "memories": [],
+      "modules": {
+        "normalization_replay_engine": {
+          "area_um2": 243098.6,
+          "cells": 9473,
+          "flip_flops": 290,
+          "latches": 0,
+          "sequential_area_um2": 18461.6
+        }
+      },
+      "netlist_sha256": "e2de68272abccf0debe458057693f7a4f8737268bfb59fab695a0ae648151da7",
+      "no_counters_area_um2": 214881.5,
+      "no_counters_status": "ok",
+      "sta": {
+        "command": "klt sta asic/build/map/req/sta_normalization_replay_engine.json --pdk gf180mcuD --pdk-root <ciel store> --format json",
+        "corners": {
+          "ff_n40C_5v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_18197_/D",
+            "fmax_mhz": 6.6632,
+            "startpoint": "_18218_/Q",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.48013,
+            "worst_slack_ns": -110.078
+          },
+          "ss_125C_4v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_18197_/D",
+            "fmax_mhz": 2.171,
+            "startpoint": "_18218_/Q",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 1.47168,
+            "worst_slack_ns": -420.611
+          },
+          "tt_025C_5v00": {
+            "constraint_completeness": "complete",
+            "endpoint": "_18197_/D",
+            "fmax_mhz": 4.1001,
+            "startpoint": "_18218_/Q",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.78356,
+            "worst_slack_ns": -203.898
+          }
+        },
+        "elapsed_s": 7.7,
+        "exit_code": 0,
+        "status": "ok",
+        "verdict": "not_met"
+      },
+      "status": "ok"
+    },
+    "sine_vco_engine": {
+      "area_um2": 490115.8,
+      "cells": 24181,
+      "elapsed_s": 36.5,
+      "fanout_buffers_added": 485,
+      "instances": 1,
+      "lockstep": {
+        "bits_compared": 747000,
+        "bits_mismatched": 0,
+        "bits_unknown_in_rtl": 0,
+        "cycles": 3000,
+        "distinct_output_rows": 2952,
+        "elapsed_s": 34.5,
+        "first_mismatch_cycle": null,
+        "status": "pass"
+      },
+      "memories": [
+        "sine_vco_engine/rom"
+      ],
+      "modules": {
+        "sine_vco_engine": {
+          "area_um2": 258774.6,
+          "cells": 11689,
+          "flip_flops": 395,
+          "latches": 0,
+          "sequential_area_um2": 28427.8
+        },
+        "sine_vco_engine_mem": {
+          "area_um2": 231341.2,
+          "cells": 12492,
+          "flip_flops": 0,
+          "latches": 0,
+          "sequential_area_um2": 0
+        }
+      },
+      "netlist_sha256": "b87a6eaf950248d4a213af5c04436d548096f64a161c0e8e90fd25ca3fb2d3eb",
+      "no_counters_area_um2": 376915.9,
+      "no_counters_status": "ok",
+      "sta": {
+        "command": "klt sta asic/build/map/req/sta_sine_vco_engine.json --pdk gf180mcuD --pdk-root <ciel store> --format json",
+        "corners": {
+          "ff_n40C_5v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_22634_/D",
+            "fmax_mhz": 11.2302,
+            "startpoint": "fq_word[0]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.47833,
+            "worst_slack_ns": -49.0455
+          },
+          "ss_125C_4v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_22634_/D",
+            "fmax_mhz": 3.8979,
+            "startpoint": "fq_word[0]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 1.45465,
+            "worst_slack_ns": -216.55
+          },
+          "tt_025C_5v00": {
+            "constraint_completeness": "complete",
+            "endpoint": "_22634_/D",
+            "fmax_mhz": 7.1576,
+            "startpoint": "fq_word[0]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.77307,
+            "worst_slack_ns": -99.7117
+          }
+        },
+        "elapsed_s": 11.0,
+        "exit_code": 0,
+        "status": "ok",
+        "verdict": "not_met"
+      },
+      "status": "ok"
+    },
+    "square_saw_vco_engine": {
+      "area_um2": 1041433.6,
+      "cells": 51778,
+      "elapsed_s": 30.7,
+      "fanout_buffers_added": 927,
+      "instances": 1,
+      "lockstep": {
+        "bits_compared": 723000,
+        "bits_mismatched": 0,
+        "bits_unknown_in_rtl": 0,
+        "cycles": 3000,
+        "distinct_output_rows": 2948,
+        "elapsed_s": 66.6,
+        "first_mismatch_cycle": null,
+        "status": "pass"
+      },
+      "memories": [
+        "square_saw_vco_engine/lut_cos.rom",
+        "square_saw_vco_engine/lut_sin.rom"
+      ],
+      "modules": {
+        "square_saw_vco_engine": {
+          "area_um2": 580435.0,
+          "cells": 26911,
+          "flip_flops": 429,
+          "latches": 0,
+          "sequential_area_um2": 30263.0
+        },
+        "square_saw_vco_engine_mem": {
+          "area_um2": 460998.6,
+          "cells": 24867,
+          "flip_flops": 0,
+          "latches": 0,
+          "sequential_area_um2": 0
+        }
+      },
+      "netlist_sha256": "c2ab3d4f545dcf06155d29fcdfa4729140c1bf43eedac9e628e9b5b431da81fc",
+      "no_counters_area_um2": 1010856.7,
+      "no_counters_status": "ok",
+      "sta": {
+        "command": "klt sta asic/build/map/req/sta_square_saw_vco_engine.json --pdk gf180mcuD --pdk-root <ciel store> --format json",
+        "corners": {
+          "ff_n40C_5v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_52663_/D",
+            "fmax_mhz": 8.5004,
+            "startpoint": "fq_word[3]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.46592,
+            "worst_slack_ns": -77.6416
+          },
+          "ss_125C_4v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_52663_/D",
+            "fmax_mhz": 2.9038,
+            "startpoint": "fq_word[3]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 1.42521,
+            "worst_slack_ns": -304.375
+          },
+          "tt_025C_5v00": {
+            "constraint_completeness": "complete",
+            "endpoint": "_52663_/D",
+            "fmax_mhz": 5.3696,
+            "startpoint": "fq_word[3]",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.7554,
+            "worst_slack_ns": -146.234
+          }
+        },
+        "elapsed_s": 18.7,
+        "exit_code": 0,
+        "status": "ok",
+        "verdict": "not_met"
+      },
+      "status": "ok"
+    },
+    "upsample_engine": {
+      "area_um2": 6367212.7,
+      "cells": 148936,
+      "elapsed_s": 33.3,
+      "fanout_buffers_added": 6625,
+      "instances": 5,
+      "lockstep": {
+        "bits_compared": 843000,
+        "bits_mismatched": 0,
+        "bits_unknown_in_rtl": 0,
+        "cycles": 3000,
+        "distinct_output_rows": 596,
+        "elapsed_s": 136.7,
+        "first_mismatch_cycle": null,
+        "status": "pass"
+      },
+      "memories": [
+        "upsample_engine/mem"
+      ],
+      "modules": {
+        "upsample_engine": {
+          "area_um2": 193779.1,
+          "cells": 8576,
+          "flip_flops": 343,
+          "latches": 0,
+          "sequential_area_um2": 25600.4
+        },
+        "upsample_engine_mem": {
+          "area_um2": 6173433.6,
+          "cells": 140360,
+          "flip_flops": 42336,
+          "latches": 0,
+          "sequential_area_um2": 2695143.6
+        }
+      },
+      "netlist_sha256": "e5161e0dcd3768670f25c7ab015df96d4a4548995a3afce544c3780605a97fe5",
+      "no_counters_area_um2": 6330271.9,
+      "no_counters_status": "ok",
+      "sta": {
+        "command": "klt sta asic/build/map/req/sta_upsample_engine.json --pdk gf180mcuD --pdk-root <ciel store> --format json",
+        "corners": {
+          "ff_n40C_5v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_16513_/D",
+            "fmax_mhz": 15.0941,
+            "startpoint": "_16399_/Q",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.48021,
+            "worst_slack_ns": -26.2512
+          },
+          "ss_125C_4v50": {
+            "constraint_completeness": "complete",
+            "endpoint": "_16514_/D",
+            "fmax_mhz": 4.9253,
+            "startpoint": "_16399_/Q",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 1.46092,
+            "worst_slack_ns": -163.031
+          },
+          "tt_025C_5v00": {
+            "constraint_completeness": "complete",
+            "endpoint": "_16514_/D",
+            "fmax_mhz": 9.294,
+            "startpoint": "_16399_/Q",
+            "timing_status": "constrained",
+            "worst_hold_slack_ns": 0.77644,
+            "worst_slack_ns": -67.5959
+          }
+        },
+        "elapsed_s": 212.2,
+        "exit_code": 0,
+        "status": "ok",
+        "verdict": "not_met"
+      },
+      "status": "ok"
+    }
+  },
+  "estimates_not_measured": {
+    "after_top_three_fit": {
+      "0p5x0p5 (quarter)": {
+        "cell_area_over_core": 2.928,
+        "core_mm2": 1.733,
+        "die_mm2": 4.9
+      },
+      "0p5x1 (half, tall)": {
+        "cell_area_over_core": 1.138,
+        "core_mm2": 4.458,
+        "die_mm2": 9.916
+      },
+      "1x0p5 (half, wide)": {
+        "cell_area_over_core": 1.011,
+        "core_mm2": 5.02,
+        "die_mm2": 9.952
+      },
+      "1x1 (full)": {
+        "cell_area_over_core": 0.393,
+        "core_mm2": 12.917,
+        "die_mm2": 20.14
+      }
+    },
+    "area_reductions": [
+      {
+        "basis": "5 x measured column-memory module, less 48 enabled flip-flops (about 89 um2 each) per column",
+        "change": "Keep a two-word window per control column instead of 1,764 words, re-running the control walk in step with each audio pass",
+        "estimated_saving_um2": 30845808.0
+      },
+      {
+        "basis": "5 x ADSR and 1 x LFO measured combinational area (incl. one ROM); registers kept",
+        "change": "Time-share one ADSR and one LFO/VCA engine over their 6 and 2 instances",
+        "estimated_saving_um2": 3349500.0
+      },
+      {
+        "basis": "19/20 of the measured matrix combinational area, assuming it scales with products",
+        "change": "Serialize the 20 modulation-matrix products through one multiplier",
+        "estimated_saving_um2": 1936587.5
+      },
+      {
+        "basis": "three measured audio ROM copies reduced to one",
+        "change": "Share one quarter-wave ROM between the audio oscillators",
+        "estimated_saving_um2": 461840.5
+      }
+    ],
+    "whole_voice_after_top_three_um2": 5073944.8,
+    "whole_voice_without_counters_um2": 40608675.9
+  },
+  "identity": {
+    "git_head": "b68de637b49c5d3e5c4e64ccad27fb9622345ba8",
+    "rom_payload_sha256": {
+      "quarter_wave_audio.memh": "8818e98fbfcbdb1e179bfabce25bcaab010efade4292abc4fdd6c952aecd25a5",
+      "quarter_wave_control.memh": "c4e8d2b852309dca659c724096ce383c8b9a5a752d0ff12e8f8cfcd26d7a6f7a"
+    },
+    "rtl_sha256": {
+      "adsr_engine.sv": "d3d1dc8404cd0ed3949372814b49dd6d721e96cfc64b890448c42c4ec0a054c2",
+      "audio_mix_engine.sv": "9c2b043880a164ff2f3f42158dcca66d691bf240944a8c17a78346467440dc60",
+      "gf180_rtl_constants_pkg.sv": "ecf3af2799ea6b7ead3ac29d59914d3ecee1f4fc7df0cbcd0f2e8edb436d7bb7",
+      "lfo_vca_engine.sv": "fdd347eba0150822bd485444e1209a686df6c9741a664c06fcc7357392ae7021",
+      "mod_matrix_engine.sv": "de2f162e548804c7e236d3ec8ae4e944e8bc62f8ff4588cf2588ad7be741a7c9",
+      "noise_stream_dut.sv": "a20da409081056c60b892cfb7d1fddc3a13d89f5ac921ad67c936f97bc919c4d",
+      "normalization_replay_engine.sv": "eba4d47a0bab5886319e0f7f3f9f12e613d5ad9acfdd8c42810c1b78587a57f1",
+      "one_shot_voice_top.sv": "cba7aa50592dd8ce7215471744528a782add4b4579f225ed81bec606b30b1e95",
+      "quarter_wave_lut.sv": "ce933d1ba7f7d54342f9442054897e5023ccd4ff481358195d9b3f1499bea8a4",
+      "sine_vco_engine.sv": "a8eaa792a678b56b96a4cab03728ddd1da4c2333d191ad0dbedf93657ca9ffbd",
+      "square_saw_vco_engine.sv": "5f2b8d4eaa1b385abddea47c84698b05fdf92a351c2de60ac05a3b47b3e446e3",
+      "upsample_engine.sv": "0224a1283eaac23a2435c7b29b46d6f19256356d36ecf6086cf50c62488ac679"
+    },
+    "synthesis_view_sha256": {
+      "adsr_engine.sv": "792e0691e2014270b46b4876da4c730adffffd86e63038b376ea1945a263986e",
+      "audio_mix_engine.sv": "51389db1b777c4f337791c2efb5ea5857ec9a31154d617a153d03189d1b4d05e",
+      "gf180_rtl_constants_pkg.sv": "0d6d1818403a8a4c412e1c92f5718cfcc6d3186869bcea95de45f1fdace07620",
+      "lfo_vca_engine.sv": "9e63d7bd29053973923d6a9648dd2c93372dee33b1c0af9febfbe6f27e5f3e39",
+      "mod_matrix_engine.sv": "168d27a3201de4ca8b46f3d3e410deac09f6a70efca9150ee322810b7a1e0853",
+      "noise_stream_dut.sv": "26b9ef673e4258a782fae5ed6a8e08b5bc49247a1ce174f9c237e20bd96f2c3d",
+      "normalization_replay_engine.sv": "f0509c135b18b0a13497005d515cc9b2deb3414ae77043169282c53cc3cc65c7",
+      "one_shot_voice_top.sv": "c57ce0b76616db15979cf6eaf9a095abc72c4a65a5212dfe984c129086119c4d",
+      "quarter_wave_lut.sv": "8a498b24b6d91bef30fc5e2e334b9564735380db80227e175e5c635c85551b0d",
+      "sine_vco_engine.sv": "8437cc6804d2f781b1eba4cc2cb041c33f797cd28013fcb7279b82915274c29c",
+      "square_saw_vco_engine.sv": "4cefd08448cffea3ff011b2dd48d823e897e3528c5afaab4c8801ed09c42aa41",
+      "upsample_engine.sv": "7b0236a7d720eadb25ef200639dd77a5c653488cd72784b16bca060d6c8c2ac2"
+    },
+    "tool_sha256": "48bc075b8dd98a5cdaeb6fc5e224f5f6245b53a2a0b4b961a40758542038241e"
+  },
+  "label": "synthesis feasibility",
+  "library": {
+    "cell_library": "gf180mcu_fd_sc_mcu7t5v0",
+    "liberty_sha256": "330aa9439255e3870ad7adfb987cd4d7bcfa7b6f9fb0cd0a712400e9bd80e38a",
+    "open_pdks_version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+    "sta_corners": [
+      "tt_025C_5v00",
+      "ss_125C_4v50",
+      "ff_n40C_5v50"
+    ],
+    "synthesis_corner": "tt_025C_5v00"
+  },
+  "method": {
+    "abc_logic": "strash;ifraig;dc2;strash;&get,-n;&dch,-f;&nf,-R,10,-a,10;&put;buffer,-N,16;upsize;dnsize;stime,-p",
+    "abc_memory": "strash;&get,-n;&dch,-f;&nf,-p,-R,10,-a,10;&put;buffer,-N,16;upsize;dnsize;stime,-p",
+    "clock_note": "25 MHz evaluation point of the first record; not a selected clock",
+    "clock_period_ns": 40.0,
+    "counter_ports_removed_in_no_counters": [
+      "op_*",
+      "out_count",
+      "out_index"
+    ],
+    "dont_use": "gf180mcu_fd_sc_mcu7t5v0__dly*",
+    "fanout_buffer": "gf180mcu_fd_sc_mcu7t5v0__buf_4",
+    "input_delay_ns": 8.0,
+    "max_fanout": 16,
+    "output_delay_ns": 8.0,
+    "yosys_timeout_s_per_process": 300
+  },
+  "schedule": {
+    "basis": "tb/sv/one_shot_voice_top.sv phase contract (derived arithmetic; not a simulation-measured count)",
+    "clock_mhz_for_4s_clip_rendered_in": {
+      "0.4 s (10x)": 3.546,
+      "1 s": 1.418,
+      "4 s (1x real time)": 0.355
+    },
+    "cycles_per_clip": 1418256,
+    "cycles_per_output_sample_per_pass": 4,
+    "cycles_per_output_sample_total": 8.04,
+    "passes": 2,
+    "render_seconds_at_slowest_engine_fmax": {
+      "ff_n40C_5v50": 0.213,
+      "ss_125C_4v50": 0.653,
+      "tt_025C_5v00": 0.346
+    }
+  },
+  "schema": "gf180-torchsynth/whole-voice-map-v1",
+  "slots": {
+    "fit": {
+      "0p5x0p5 (quarter)": {
+        "cell_area_over_core": 23.782,
+        "core_mm2": 1.733,
+        "die_mm2": 4.9
+      },
+      "0p5x1 (half, tall)": {
+        "cell_area_over_core": 9.242,
+        "core_mm2": 4.458,
+        "die_mm2": 9.916
+      },
+      "1x0p5 (half, wide)": {
+        "cell_area_over_core": 8.208,
+        "core_mm2": 5.02,
+        "die_mm2": 9.952
+      },
+      "1x1 (full)": {
+        "cell_area_over_core": 3.19,
+        "core_mm2": 12.917,
+        "die_mm2": 20.14
+      }
+    },
+    "note": "ratio of unplaced cell area to slot core area; above about 0.6-0.7 a design is unlikely to route, above 1.0 it cannot fit",
+    "source": "wafer-space/gf180mcu-project-template@64d27127cdd64d12468e866a831aa6714f2be50a librelane/slots/"
+  },
+  "slowest_engine": {
+    "ff_n40C_5v50": {
+      "engine": "normalization_replay_engine",
+      "fmax_mhz": 6.6632
+    },
+    "ss_125C_4v50": {
+      "engine": "normalization_replay_engine",
+      "fmax_mhz": 2.171
+    },
+    "tt_025C_5v00": {
+      "engine": "normalization_replay_engine",
+      "fmax_mhz": 4.1001
+    }
+  },
+  "tools": {
+    "iverilog": "Icarus Verilog version 13.0 (stable) (v13_0)",
+    "klt": "klt 0.10.10",
+    "openroad": "26Q4-4490-g51b519df38",
+    "verilator": "Verilator 5.054 2026-11-01 rev vUNKNOWN-built20261101",
+    "yosys": "Yosys 0.72+post (git sha1 ce77108c5df1b0fb4cbe2edbc2953d702f792bff, Release, AppleClang clang++ 21.0.0.21000401)"
+  },
+  "whole_voice": {
+    "area_um2": 41205840.3,
+    "cells": 1195958,
+    "elapsed_s": 17.0,
+    "flip_flops": 217963,
+    "glue_area_um2": 65.9,
+    "latches": 0,
+    "netlist_sha256": "f8c070523393c21a9d33075eb1a8c91201b1c909a04942053c717fdb6d127485",
+    "sequential_area_um2": 13907825.2,
+    "sta": {
+      "command": "klt sta asic/build/map/req/sta_one_shot_voice_top.json --pdk gf180mcuD --pdk-root <ciel store> --format json",
+      "corners": {
+        "ff_n40C_5v50": {
+          "constraint_completeness": "complete",
+          "endpoint": "replay/_18197_/D",
+          "fmax_mhz": 6.6632,
+          "startpoint": "replay/_18218_/Q",
+          "timing_status": "constrained",
+          "worst_hold_slack_ns": 0.46592,
+          "worst_slack_ns": -110.078
+        },
+        "ss_125C_4v50": {
+          "constraint_completeness": "complete",
+          "endpoint": "replay/_18197_/D",
+          "fmax_mhz": 2.171,
+          "startpoint": "replay/_18218_/Q",
+          "timing_status": "constrained",
+          "worst_hold_slack_ns": 1.42521,
+          "worst_slack_ns": -420.611
+        },
+        "tt_025C_5v00": {
+          "constraint_completeness": "complete",
+          "endpoint": "replay/_18197_/D",
+          "fmax_mhz": 4.1001,
+          "startpoint": "replay/_18218_/Q",
+          "timing_status": "constrained",
+          "worst_hold_slack_ns": 0.7554,
+          "worst_slack_ns": -203.898
+        }
+      },
+      "elapsed_s": 1324.1,
+      "exit_code": 0,
+      "status": "ok",
+      "verdict": "not_met"
+    },
+    "status": "ok"
+  }
+}
