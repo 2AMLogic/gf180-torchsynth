@@ -48,9 +48,14 @@ trees.
   is derived from the top's phase contract. Real time needs 0.355 MHz and a 1 s
   render needs 1.418 MHz; both are below the 2.2 MHz SS estimate. **This design
   does not need 25 MHz**; no clock is selected here.
-* **Mapping check.** All nine engines match their RTL view bit for bit over
-  3,000 cycles of random stimulus. This checks the mapping only: neither the
-  view nor the netlist has been run against the #79 sample-exact cases.
+* **Mapping check.** No output bit differed between any of the nine engine
+  netlists and its RTL view over 3,000 cycles of random stimulus. **The
+  stimulus is weak for three engines.** `noise_stream_dut` and
+  `normalization_replay_engine` enter their sticky error state early: neither
+  emits a sample, and the divider that sets the clock above never fires.
+  `upsample_engine` loads 112 of its 1,764 column words. For those paths this
+  record shows no equivalence. Neither the view nor any netlist has been run
+  against the #79 sample-exact cases.
 * **No chip-level top exists.** `one_shot_voice_top` has thousands of port bits,
   and a host supplies its coefficient words, noise and sequencing. A host
   interface is not in the area above.
