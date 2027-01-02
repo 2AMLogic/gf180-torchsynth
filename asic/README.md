@@ -4,7 +4,97 @@
 hardware playback or sound fidelity.** Use `klt` for ASIC flow work (repository
 rule); `tb/run_tb.py` and `tb/run_voice.py` remain PDK-free conveniences.
 
-## Result in one paragraph
+## Update 2027-01-02: the whole voice maps, at 41.2 mm^2
+
+**The whole voice now maps to gf180mcu cells. It does not fit any wafer.space
+slot, and it misses the 25 MHz evaluation clock.** The record is
+`asic/evidence/oneshot-whole-voice-map-v1.json`, written by
+`tools/synth_voice_map.py`. The sections after this one describe the first
+record (`klt synthesize`, November) and are unchanged.
+
+The RTL view is the same. What changed is how it is mapped, still within 300 s
+per Yosys process: each engine is mapped once and instantiated as often as the
+top asks, each memory is split from the arithmetic around it, and Yosys'
+technology-blind ABC pass is skipped. Nets with more than 16 loads get buffer
+trees.
+
+| Module | Instances | Area each (um^2) | Total (mm^2) | Flip-flops each | TT / SS fmax (MHz) |
+|---|---|---|---|---|---|
+| `upsample_engine` | 5 | 6,367,213 | 31.836 | 42,679 | 9.3 / 4.9 |
+| of which column memory | 5 | 6,173,434 | 30.867 | 42,336 | |
+| `adsr_engine` | 6 | 470,963 | 2.826 | 163 | 11.3 / 6.3 |
+| `lfo_vca_engine` | 2 | 1,076,873 | 2.154 | 476 | 4.9 / 2.7 |
+| `mod_matrix_engine` | 1 | 2,098,662 | 2.099 | 900 | 19.6 / 11.2 |
+| `square_saw_vco_engine` | 1 | 1,041,434 | 1.041 | 429 | 5.4 / 2.9 |
+| `sine_vco_engine` | 1 | 490,116 | 0.490 | 395 | 7.2 / 3.9 |
+| `audio_mix_engine` | 1 | 486,347 | 0.486 | 456 | 14.8 / 8.3 |
+| `normalization_replay_engine` | 1 | 243,099 | 0.243 | 290 | 4.1 / 2.2 |
+| `noise_stream_dut` | 1 | 30,533 | 0.031 | 168 | 47.0 / 30.0 |
+| **Whole voice** | | | **41.206** | **217,963** | **4.1 / 2.2** |
+
+* **Memories.** No SRAM macro is used. Each 1,764 x 24 control column is
+  flip-flops plus a read multiplexer, and the five columns are 75 % of the area.
+  The five quarter-wave ROM copies are logic, 1.18 mm^2 in total.
+* **Fit.** Cell area over slot core area (core = die less the 442 um pad ring):
+  quarter slot 23.8, half slot 9.2 (tall) or 8.2 (wide), full slot 3.2. A ratio
+  above 1.0 cannot fit, and a routable design needs about 0.6 to 0.7 or less.
+* **Timing.** `klt sta` on the whole netlist, all endpoints constrained: TT
+  -203.9 ns, SS -420.6 ns, FF -110.1 ns setup slack at 40 ns; no hold
+  violations. The worst path is the unrolled divider in
+  `normalization_replay_engine`. There are no wires in this estimate, so a
+  routed result would be slower.
+* **Schedule.** 4 cycles per sample per pass, two passes and a 7,056-cycle
+  control walk: 1,418,256 cycles per 4 s clip, or 8.04 per output sample. That
+  is derived from the top's phase contract. Real time needs 0.355 MHz and a 1 s
+  render needs 1.418 MHz; both are below the 2.2 MHz SS estimate. **This design
+  does not need 25 MHz**; no clock is selected here.
+* **Mapping check.** All nine engines match their RTL view bit for bit over
+  3,000 cycles of random stimulus. This checks the mapping only: neither the
+  view nor the netlist has been run against the #79 sample-exact cases.
+* **No chip-level top exists.** `one_shot_voice_top` has thousands of port bits,
+  and a host supplies its coefficient words, noise and sequencing. A host
+  interface is not in the area above.
+
+### The three largest area reductions (estimates, not measured)
+
+Each is arithmetic on the measured parts. Each is an upper bound, because the
+control and multiplexers that sharing needs are not designed.
+
+| Change | Estimated saving (mm^2) |
+|---|---|
+| Keep a two-word window per control column and re-run the control walk in step with each audio pass | 30.8 |
+| Time-share one ADSR and one LFO/VCA engine over their 6 and 2 instances | 3.3 |
+| Serialize the 20 modulation-matrix products through one multiplier | 1.9 |
+
+Together they would leave about 5.1 mm^2: 0.39 of a full slot's core, but still
+1.0 to 1.1 of a half slot and 2.9 of a quarter slot. A half slot needs further
+serialization of the audio path. All three change the schedule or memory
+structure, so each needs a decision record amending DR-0010 first.
+
+```sh
+python3 tools/synth_voice_map.py run      # about 30 min; 22 of them are the whole-voice STA
+python3 -m unittest tests.test_synth_voice_map -v
+```
+
+A containerised `openroad` needs about 5 GB for the whole-voice STA.
+
+## Audition sounds
+
+`tools/render_fixed_audition.py` renders development sounds from the
+**fixed-point model** (`fixed-voice-v1`, software) to 24-bit WAV. It refuses to
+write a sound unless its parameters and all 32 traces hash to
+`sim/reference/fixed-voice-golden-v1.json`, and it refuses indices 96 and above,
+so the sealed holdout stays unrendered. The WAVs are not committed. They are not
+RTL output or hardware playback, and make no claim about fidelity to TorchSynth.
+
+| Sound (`render_batch_index`, slot) | Upstream name | Character | WAV SHA-256 |
+|---|---|---|---|
+| 41 (1, 9) | `synth1B1-0-41` | dark, about 54 Hz, long decay | `599622d4886d7ca52d71f8f6ac9d1e6d6c0ea5ad27c1f953daa8ca3e7d9f3c20` |
+| 52 (1, 20) | `synth1B1-0-52` | broadband swell, about 2.8 s | `5fd2fb6cda0ff84f5380f0434410508de37de3a7dc675c8073ed94a0092f8454` |
+| 63 (1, 31) | `synth1B1-0-63` | short low thud, about 0.7 s | `6bb2477da7b53a762991825d9f5182bbb5301d46d32faeff140c570d43590838` |
+| 85 (2, 21) | `synth1B1-0-85` | bright, sustained, about 1.1 kHz | `41241a0c361825f66c4e6be8f3483322096f0e793b543291f4aa1855bce840ac` |
+
+## First record in one paragraph (November 2026)
 
 The whole-voice RTL that issue #79 proved bit-exact in simulation
 (`tb/sv/one_shot_voice_top.sv`) **did not synthesize to gf180mcu cells**
@@ -188,9 +278,12 @@ worker's pinned tools.
   tool versions, constraints, exact commands, per-target results, audits).
 * `asic/evidence/scripts/` -- `klt`-generated Yosys scripts (commit-safe).
 * `asic/klt-friction.md` -- generic `klt` friction, separated for upstream
-  filing in `2AMLogic/klayout-tools` (F1-F12).
+  filing in `2AMLogic/klayout-tools` (F1-F14).
 * `tools/synth_view.py`, `tools/synthesize_oneshot.py`,
   `tests/test_synth_feasibility_evidence.py`.
+* `asic/evidence/oneshot-whole-voice-map-v1.json`, `tools/synth_voice_map.py`,
+  `tests/test_synth_voice_map.py` -- the whole-voice map of 2027-01-02.
+* `tools/render_fixed_audition.py` -- audition WAVs from the fixed-point model.
 
 ## Open follow-ups this record does not close
 
@@ -198,7 +291,8 @@ worker's pinned tools.
   DR-0010 schedule decision, not something this issue may change.
 * A larger or differently-scripted ABC budget (friction F2, F4) might yield
   mapped numbers for the remaining divider-bearing engines and the top (the
-  two completed divider modules took 17-30 minutes each); none exist today.
+  two completed divider modules took 17-30 minutes each). Closed on
+  2027-01-02 by the differently scripted map at the top of this file.
 * Re-running the #79 simulation lane on the synthesis view, or a gate-level
   simulation, to tie the mapped logic to the sample-exact evidence.
 * The ranked bottleneck table, the sample-identity gap analysis and the

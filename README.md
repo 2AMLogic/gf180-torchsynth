@@ -183,7 +183,8 @@ README, is the evidence. Detail lives in [`tb/README.md`](tb/README.md) and
 | Whole voice, F1 and F2 | `python3 tb/run_voice.py --profile regression\|directed\|full` | `sim/evidence/oneshot-whole-voice-full-v1.json` |
 | Recorded evidence integrity | `python3 tools/verify_oneshot_evidence.py` | the two `sim/evidence` records above |
 | Synthesis feasibility (partial, no whole-voice netlist) | `python3 tools/synthesize_oneshot.py run`, then `record` | `asic/evidence/oneshot-synth-feasibility-v1.json` |
-| C1, T1, A1, PW1 | not yet run; no whole-voice netlist or power report exists | pending #82/#83 |
+| Whole-voice map: area, pre-layout STA (41.2 mm², fits no slot) | `python3 tools/synth_voice_map.py run` | `asic/evidence/oneshot-whole-voice-map-v1.json` |
+| C1, T1, A1, PW1 | not yet run; no qualified whole-voice netlist or power report exists | pending #82/#83 |
 | T1 item 10 attestation | `uvx --from "klayout-tools==0.9.2" klt signoff --attest 10 --inventory evidence/item10-inventory.json --check evidence/item10-attestation.json` | `evidence/item10-attestation.json` |
 
 Simulation needs Icarus Verilog; the synthesis flow needs the worker's pinned

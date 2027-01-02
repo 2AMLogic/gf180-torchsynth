@@ -26,6 +26,8 @@ status in its own section below supersedes its row here.
 | F10 | `still present` | `unfiled` |
 | F11 | `not re-checked` | `unfiled` |
 | F12 | `still present` | `unfiled` |
+| F13 | new 2027-01-02 | #12647 (open) |
+| F14 | new 2027-01-02 | #12647 (open; "Related gap") |
 
 The `unfiled` rows each carry a paste-ready upstream title in their section
 below; a later pass files them (filing upstream issues was out of scope for
@@ -650,3 +652,19 @@ provenance, and refused a hand-written `3601` with
 got 3601`. The probe produced no new committed evidence and left the #82
 record unchanged. Its three 2,700 s `command` fields identify the retired
 invocation. The F3 reaper still runs after every `klt synthesize` call.
+
+## F13: `abc_fast` fails on most of these engines (2027-01-02)
+
+With `synthesis.abc_fast: true`, `klt synthesize` 0.10.10 exits 1 for seven of
+the ten engine modules. ABC's log, read for `audio_mix_engine` (also at 0.10.18),
+ends in `buffer` with `node 8536 has no fanout`; the other six exit right after
+flip-flop mapping, and their ABC logs were not read. `noise_stream_dut`, `quarter_wave_lut`
+and `mod_matrix_engine` map. Filed as 2AMLogic/klayout-tools#12647.
+
+## F14: a custom `abc_script` still runs the generic ABC pass (2027-01-02)
+
+`synthesis.abc_script` (0.10.18) replaces only the liberty mapping. Yosys'
+technology-blind ABC pass still runs first, and it alone exceeds 300 s on
+`adsr_engine`, `mod_matrix_engine` and `sine_vco_engine`. Workaround:
+`tools/synth_voice_map.py` runs Yosys directly for mapping and `klt sta` for
+timing. Noted in 2AMLogic/klayout-tools#12647.
